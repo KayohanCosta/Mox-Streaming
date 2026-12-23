@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
 import audit from "@/data/availability.json";
+import { redeMuviAPI } from "./redemuvi";
 
 export type TitleAvailability = "available" | "upcoming" | "checking";
 type ResolvedAvailability = Exclude<TitleAvailability, "checking">;
 type Entry = { status: ResolvedAvailability; expires: number };
 
-const API = import.meta.env.VITE_PLAYBACK_API_URL?.replace(/\/$/, "");
+const API = redeMuviAPI || import.meta.env.VITE_PLAYBACK_API_URL?.replace(/\/$/, "");
 const entries = new Map<string, Entry>();
 const listeners = new Map<string, Set<(status: TitleAvailability) => void>>();
 const waiting: string[] = [];
 const queued = new Set<string>();
 let active = 0;
 
-if (API) {
+if (API && !redeMuviAPI) {
   const checkedAt = Date.parse(audit.checked_at);
   const expires = checkedAt + 30 * 60_000;
   if (expires > Date.now()) {
