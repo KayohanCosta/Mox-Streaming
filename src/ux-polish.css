@@ -590,3 +590,28 @@ html.tv-mode .entry-spinner{animation-duration:1.2s}
   .welcome-footer{flex-direction:column;align-items:flex-start}
   .entry-stage{padding:36px 16px 28px}.entry-card{padding:22px 18px}.entry-plan{padding:22px}
 }
+
+/* 30. Violet-tinted graphite surfaces; purple kept as a soft accent only */
+.entry{background:radial-gradient(ellipse 80% 38% at 50% 0,#7c4ae01c,transparent 70%),#0c0b11}
+.entry-spinner{border-color:#b9a6e033;border-top-color:#d6c8f2}
+.entry-card{background:#19171f;border:1px solid #b9a6e01f}
+.entry-card input{background:#121017;border-color:#b9a6e04d}
+.entry-card input:focus{border-color:#cbbcec;box-shadow:0 0 0 1px #cbbcec}
+.entry-primary,.entry-primary:hover,.entry-primary:focus-visible{background:#dcd6e8;color:#15121c}
+.entry-primary:hover,.entry-primary:focus-visible{background:#f1edf8}
+.entry-inline{color:#c9b8ee}
+.entry-link:hover,.entry-link:focus-visible{border-bottom-color:#cbbcec}
+.billing-toggle{border-bottom-color:#b9a6e026}
+.billing-toggle button[aria-selected="true"]{border-bottom-color:#b9a6e0}
+.billing-toggle em{color:#c9b8ee}
+.entry-plan{background:#19171f;border:2px solid #b9a6e014}
+.entry-plan:hover{background:#201d29}
+.entry-plan li{border-top-color:#b9a6e01f}
+.entry-plan li svg{color:#c9b8ee}
+.entry-plan:focus-visible,.entry-plan.is-selected{border-color:#b9a6e0b3;box-shadow:none}
+.plan-card{background:#19171f}
+.plan-card:hover{background:#201d29}
+.plan-card li svg{color:#d6cdea}
+.plan-free{color:#c9b8ee}
+.welcome-tile{background:#19171f;border-color:#b9a6e014}
+.welcome-tile small{color:#c9b8ee}
