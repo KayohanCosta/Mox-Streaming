@@ -1,0 +1,368 @@
+/*
+ * MOX · polimento de UX/UI e hierarquia visual
+ * Carregado depois de index.css (ver main.tsx). Para desfazer tudo:
+ * remova o import em main.tsx e apague este arquivo.
+ */
+
+/* 1. Títulos de destaque: o tracking de -.055em fazia as letras do peso 800
+      encostarem umas nas outras. -.035em mantém o impacto e devolve a leitura. */
+.hero-copy h1,
+.premium-home .hero-copy h1,
+.title-detail-page .details-title,
+.premium-detail-hero .details-title,
+.browse-title {
+  letter-spacing: -.035em;
+}
+
+/* 2. Texto pequeno (<= 14px) não deve ter tracking negativo. */
+.title-detail-page .credit-character,
+.title-detail-page .detail-facts dt,
+.title-detail-page .detail-facts dd,
+.title-detail-page .detail-episode-card p,
+.detail-source-note,
+.watch-provider-group h3,
+.title-preview-meta {
+  letter-spacing: 0;
+}
+
+/* 3. Rótulos mínimos: 11px -> 12px (a versão TV já usa tamanhos maiores). */
+.title-detail-page .detail-eyebrow { font-size: 12px; }
+.title-preview-meta { font-size: 12px; }
+
+/* 4. Medida de leitura do banner: ~56 caracteres por linha e a coluna de texto
+      mais estreita, para a sinopse não correr por cima da arte. */
+.title-detail-page .premium-detail-hero .details-copy { max-width: 640px; }
+.title-detail-page .detail-synopsis .detail-hero-summary {
+  max-width: 56ch;
+  text-shadow: 0 1px 16px #100e17cc;
+}
+
+/* 5. Elenco: nome e papel formam um bloco só. Antes o nome reservava sempre
+      duas linhas (min-height: 2.6em), abrindo um vão entre nome e papel. */
+.title-detail-page .credit-person strong {
+  min-height: 0;
+  margin: 10px 0 2px;
+}
+.title-detail-page .credit-person .credit-character {
+  min-height: 0;
+  color: #d8d0e0;
+}
+
+/* 6. Celular: as abas de seção ficam em uma linha só, com rolagem lateral,
+      em vez de quebrar "Relacionados" para uma segunda linha. */
+@media (max-width: 700px) {
+  .title-detail-page .detail-section-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+  .title-detail-page .detail-section-nav::-webkit-scrollbar { display: none; }
+  .title-detail-page .detail-section-nav > a {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+}
+
+/* 7. Chips de gênero (Filmes, Séries, Animes...): alinhados à margem do título
+      (antes começavam ~47px mais para dentro) e com fade na borda direita,
+      para indicar que a fila continua e rola para o lado. */
+.category-discovery .category-genre-track {
+  margin-left: -10px;
+  padding-right: 40px;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+}
+
+/* 8. Top 10: no hover/foco o card cresce POR CIMA do número. Antes o número
+      ganhava z-index:3 e ficava na frente do pôster, cobrindo título e botões. */
+html .unified-card.ranked-card:hover .rank-badge,
+html .unified-card.ranked-card:focus-within .rank-badge {
+  z-index: 0;
+}
+
+/* 9. Player premium: botão central de play.
+      Núcleo roxo que "respira" + dois anéis de arcos girando em sentidos
+      opostos. Aparece com o vídeo pausado e some ao reproduzir. */
+.mox-center-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 25;
+  width: 148px;
+  height: 148px;
+  margin: -74px 0 0 -74px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: mox-play-in .32s cubic-bezier(.2, .75, .25, 1) both;
+}
+.mox-center-play-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px #8f5cf288);
+}
+.mox-center-play-ring circle { fill: none; stroke-linecap: round; }
+.mox-ring-cw { animation: mox-spin 9s linear infinite; }
+.mox-ring-cw circle { stroke: #b896ff; stroke-width: 3; stroke-dasharray: 88 88; }
+.mox-ring-ccw { animation: mox-spin 6.5s linear infinite reverse; }
+.mox-ring-ccw circle { stroke: #8f5cf2; stroke-width: 2.5; stroke-dasharray: 50 94.5; }
+.mox-center-play-core {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: radial-gradient(circle at 30% 25%, #b794ff, #7a3fe8 55%, #5b29c2);
+  box-shadow: 0 0 0 1px #ffffff2e inset, 0 10px 36px #7a3fe88c, 0 0 56px #7a3fe844;
+  animation: mox-breathe 2.8s ease-in-out infinite;
+  transition: filter .2s ease;
+}
+.mox-center-play-core svg { width: 30px; height: 30px; margin-left: 4px; }
+.mox-center-play:hover .mox-center-play-core { filter: brightness(1.14); }
+@keyframes mox-breathe {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 1px #ffffff2e inset, 0 10px 36px #7a3fe88c, 0 0 56px #7a3fe844; }
+  50% { transform: scale(1.08); box-shadow: 0 0 0 1px #ffffff2e inset, 0 12px 48px #7a3fe8cc, 0 0 84px #7a3fe877; }
+}
+@keyframes mox-spin { to { transform: rotate(360deg); } }
+@keyframes mox-play-in { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
+@media (max-width: 600px) {
+  .mox-center-play { width: 116px; height: 116px; margin: -58px 0 0 -58px; }
+  .mox-center-play-core { width: 60px; height: 60px; }
+  .mox-center-play-core svg { width: 24px; height: 24px; margin-left: 3px; }
+}
+html.tv-mode .mox-center-play { width: 190px; height: 190px; margin: -95px 0 0 -95px; }
+html.tv-mode .mox-center-play-core { width: 98px; height: 98px; }
+html.tv-mode .mox-center-play-core svg { width: 38px; height: 38px; }
+@media (prefers-reduced-motion: reduce) {
+  .mox-center-play, .mox-center-play-core, .mox-center-play-ring { animation: none; }
+}
+
+/* 10. Trailer premium: moldura, barra de progresso e controles */
+.trailer-backdrop {
+  background: radial-gradient(ellipse at 50% 38%, #2b1253d9, #030206f0 72%);
+  backdrop-filter: blur(22px) saturate(1.2);
+}
+.trailer-dialog {
+  border-color: #b896ff2e;
+  box-shadow: 0 40px 140px #000c, 0 0 0 1px #00000080, 0 0 120px #7c3aed26;
+}
+.mox-trailer .player-picture {
+  background: linear-gradient(110deg, #0d0b14 30%, #1c1633 50%, #0d0b14 70%) 0 0 / 220% 100%;
+  animation: mox-shimmer 2s linear infinite;
+}
+.mox-trailer .premium-player-heading h3::before {
+  color: #b896ff; font-size: 10.5px; font-weight: 700; letter-spacing: .2em;
+}
+.mox-trailer .premium-player-console {
+  background: linear-gradient(180deg, #0b0a0f, #08070c);
+  border-top: 1px solid #ffffff12;
+}
+.mox-trailer .premium-timeline > .group {
+  height: 5px; cursor: pointer; transition: height .18s ease;
+}
+.mox-trailer .premium-timeline > .group::before { content: ""; position: absolute; inset: -12px 0; }
+.mox-trailer .premium-timeline > .group:hover { height: 8px; }
+.mox-trailer .premium-timeline .bg-purple-500 {
+  background: linear-gradient(90deg, #7c3aed, #c4a3ff);
+  box-shadow: 0 0 14px #a06cf599;
+}
+.mox-trailer .premium-timeline .bg-white.shadow-lg {
+  width: 14px; height: 14px; margin-left: -7px; box-shadow: 0 0 0 4px #a06cf540, 0 2px 8px #000a;
+}
+.mox-trailer .player-button-row button:not(.premium-play-toggle) {
+  border-radius: 50%; transition: background-color .18s ease, transform .18s ease, color .18s ease;
+}
+.mox-trailer .player-button-row button:not(.premium-play-toggle):hover {
+  background: #ffffff1a; transform: scale(1.08);
+}
+html .mox-trailer .premium-play-toggle {
+  border-radius: 50%; color: #fff; border: 0;
+  background: linear-gradient(145deg, #a874ff, #6d2fd8);
+  box-shadow: 0 6px 22px #7c3aed66, inset 0 1px 0 #ffffff40;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+html .mox-trailer .premium-play-toggle:hover {
+  transform: scale(1.1); box-shadow: 0 8px 28px #8f5cf299, inset 0 1px 0 #ffffff50;
+}
+@keyframes mox-shimmer { to { background-position: -220% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .mox-trailer .player-picture { animation: none; }
+}
+
+/* 11. Capa do trailer: imagem do TMDB até o primeiro play (esconde o título do YouTube) */
+.mox-trailer-cover {
+  position: absolute; inset: 0; z-index: 20; cursor: pointer; overflow: hidden;
+  background: #0b0a0f; transition: opacity .6s ease, visibility 0s linear 0s;
+}
+.mox-trailer-cover img { width: 100%; height: 100%; object-fit: cover; filter: brightness(.78) saturate(1.05); }
+.mox-trailer-cover::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 45%, #0b0a0fb3 100%),
+              linear-gradient(180deg, transparent 55%, #0b0a0fcc);
+}
+.mox-trailer-cover.is-off { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .6s ease, visibility 0s linear .6s; }
+@media (prefers-reduced-motion: reduce) { .mox-trailer-cover, .mox-trailer-cover.is-off { transition: none; } }
+
+/* 12. Sistema de foco TV (controle remoto): branco, sóbrio, baseado em escala e sombra.
+   Tiles = anel branco + elevação. Botões = preenchimento branco. Header = traço embaixo. */
+html.tv-mode {
+  --mox-focus-color: #fff;
+  --mox-focus-width: 3px;
+  --mox-focus-offset: 0px;
+  --mox-focus-glow: 0 24px 56px #000c;
+}
+/* Tiles com imagem */
+html.tv-mode[data-input="remote"] :is(.unified-card > .media-card-link, .editorial-card, .watch-provider-card, .detail-episode-card, .tv-channel-card):focus {
+  outline: 3px solid #fff !important; outline-offset: 0 !important;
+  box-shadow: 0 24px 56px #000c !important;
+}
+/* Botões e ações: preenchimento branco, texto escuro */
+html.tv-mode[data-input="remote"] :is(button, .action-primary, .action-secondary):focus:not(:where(.mox-navbar *, .nav-drawer *, .tv-keyboard-dialog *, .mox-player *, .trailer-dialog *, .profile-option, .detail-synopsis-toggle)) {
+  outline: none !important; background: #fff !important; color: #0e0b14 !important; border-color: #fff !important;
+  box-shadow: 0 12px 34px #000a !important; transform: scale(1.06);
+  transition: background-color .15s ease, color .15s ease, transform .2s ease, box-shadow .2s ease;
+}
+/* Prateleiras: o item em foco se destaca */
+html.tv-mode[data-input="remote"] :is(.editorial-rail, .catalog-track) { padding-block: 18px; margin-block: -18px; }
+html.tv-mode[data-input="remote"] :is(.editorial-rail, .catalog-track):focus-within > :not(:focus-within) {
+  filter: brightness(.62) saturate(.85); transition: filter .25s ease;
+}
+html.tv-mode[data-input="remote"] :is(.editorial-rail, .catalog-track) > :focus-within { filter: none; transition: filter .25s ease; }
+
+/* 13. Header no modo TV: sem anel; o foco é só o traço branco embaixo (logo sem destaque) */
+html.tv-mode[data-input="remote"] .mox-navbar.mox-navbar :is(a, button):focus {
+  outline: none !important; box-shadow: none !important; transform: none;
+}
+html.tv-mode[data-input="remote"] .mox-navbar.mox-navbar .mox-header-brand:focus { background: none; }
+html.tv-mode[data-input="remote"] .mox-navbar .mox-header-links .nav-item:focus { color: #fff; }
+html.tv-mode[data-input="remote"] .mox-navbar .mox-header-links .nav-item:focus::after {
+  content: ""; position: absolute; height: 3px; bottom: 10px; left: 2px; right: 2px;
+  border-radius: 999px; background: #fff;
+}
+html.tv-mode[data-input="remote"] .mox-navbar .mox-header-actions :is(.nav-icon, .nav-profile):focus {
+  position: relative; background: transparent; border-color: transparent; color: #fff;
+}
+html.tv-mode[data-input="remote"] .mox-navbar .mox-header-actions :is(.nav-icon, .nav-profile):focus::after {
+  content: ""; position: absolute; height: 3px; bottom: -8px; left: 20%; right: 20%;
+  border-radius: 999px; background: #fff;
+}
+html.tv-mode[data-input="remote"] .mox-header-links:has(.nav-item:focus) .nav-item.nav-active:not(:focus)::after { opacity: .3; }
+
+/* 14. Top 10: numeral vazado; no foco o pôster ganha anel branco e o número acende */
+.premium-home .top-ten .ranked-card .rank-badge {
+  color: #0b0a0f; -webkit-text-fill-color: #0b0a0f;
+  -webkit-text-stroke: clamp(3px, .26vw, 5px) #8b6fc4; paint-order: stroke fill; text-shadow: none;
+}
+.premium-home .top-ten .ranked-card:is(:hover, :focus-within) .rank-badge {
+  -webkit-text-fill-color: #fff; -webkit-text-stroke-color: #fff; background: none;
+}
+html[data-input="remote"] .premium-home .top-ten .ranked-card > a:focus { outline: none !important; }
+.premium-home .top-ten .ranked-card .media-card-art { border-radius: 12px; }
+html[data-input="remote"] .premium-home .top-ten .ranked-card:focus-within .media-card-art {
+  border-color: transparent; outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 24px 56px #000c;
+}
+html .premium-home .top-ten .top-ten-track { padding-block: 28px 36px; margin-block: -14px -16px; }
+html.tv-mode .unified-card.ranked-card .card-focus-title { display: none; }
+html.tv-mode .unified-card.ranked-card { padding-bottom: 0; }
+html.tv-mode .unified-card.ranked-card .title-card-actions { bottom: 14px; }
+
+/* 15. Perfis: o seletor é só o círculo branco; o avatar cresce levemente */
+html .profile-screen.profile-screen .profile-option:is(:focus, :focus-visible) {
+  outline: none !important; box-shadow: none !important; background: none; transform: translateY(-4px) scale(1.06);
+}
+html .profile-screen .profile-option:is(:focus, :focus-visible) .profile-avatar-wrap { border-color: #fff; border-width: 3px; box-shadow: none; }
+html .profile-screen .profile-option:is(:focus, :focus-visible) .profile-name { color: #fff; }
+html .profile-screen .profile-option.profile-add:is(:focus, :focus-visible) .profile-avatar-add {
+  outline: 3px solid #fff; outline-offset: 5px; border-color: transparent;
+}
+
+/* 16. Links de texto, logos e busca: sem caixa; sublinhado branco (links) ou nada (logos) */
+html.tv-mode[data-input="remote"] a:focus:not(:where(.unified-card > .media-card-link, .editorial-card, .credit-person, .watch-provider-card, .detail-episode-card, .tv-channel-card, .ranked-card > a, .mox-navbar *, .nav-drawer *, .tv-keyboard-dialog *, .mox-player *, .trailer-dialog *, .action-primary, .action-secondary)) {
+  outline: none !important; box-shadow: none !important; color: #fff !important;
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px;
+}
+html.tv-mode[data-input="remote"] a.brand-wordmark:focus,
+html.tv-mode[data-input="remote"] a.mox-header-brand:focus {
+  outline: none !important; box-shadow: none !important; text-decoration: none;
+}
+html.tv-mode[data-input="remote"] a.tv-preview-link:focus { text-decoration: none; border-bottom-color: #fff; }
+html.tv-mode[data-input="remote"] .mox-navbar.mox-navbar input:focus { outline: none !important; box-shadow: none !important; }
+html.tv-mode .premium-search-field:focus-within { border-color: #fff; box-shadow: 0 0 0 1px #fff; }
+
+/* 17. Resultados da busca: o foco é uma linha destacada com barra branca à esquerda */
+html .mox-navbar .search-results-panel.search-results-panel button:is(:focus, :focus-visible),
+html.tv-mode[data-input="remote"] .mox-navbar.mox-navbar .search-results-panel button:focus {
+  background: #ffffff29 !important; box-shadow: inset 4px 0 0 #fff !important; outline: none !important; transform: none;
+}
+html .search-results-panel button:is(:focus, :focus-visible) p { color: #fff; }
+
+/* 18. Barras de rolagem: finas, discretas e sem setas */
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  background: #ffffff26; border: 3px solid transparent; background-clip: content-box; border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover { background: #ffffff52; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:active { background: #ffffff73; background-clip: content-box; }
+*::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+*::-webkit-scrollbar-corner { background: transparent; }
+.nav-drawer-links, .tv-channel-rail { scrollbar-width: auto; }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: #ffffff30 transparent; }
+}
+
+/* 19. Botão de texto ("Ler sinopse completa"): sublinhado branco, sem caixa */
+html.tv-mode[data-input="remote"] .detail-synopsis-toggle:focus,
+.detail-synopsis-toggle:focus-visible {
+  outline: none !important; box-shadow: none !important; background: none !important; color: #fff !important;
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px;
+}
+
+/* 20. Elenco: o anel fica só no retrato; o nome acende */
+html .title-detail-page.title-detail-page .credit-person:is(:focus, :focus-visible) {
+  outline: none !important; box-shadow: none !important;
+}
+html .title-detail-page .credit-person:is(:focus, :focus-visible) .credit-portrait {
+  outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 22px 48px #000c; transform: scale(1.04);
+}
+html .title-detail-page .credit-person:is(:focus, :focus-visible) strong { color: #fff; }
+.title-detail-page .credit-person .credit-portrait { transition: transform .22s cubic-bezier(.2,.75,.25,1), box-shadow .22s ease; }
+
+/* 21. Menu lateral: linhas limpas, página atual com marcador branco, foco em pílula branca */
+.nav-drawer {
+  background: linear-gradient(165deg, #1b1426 0%, #120e19 38%, #0b0910 100%);
+  border-left-color: #ffffff14; box-shadow: -24px 0 80px #000c;
+}
+.nav-drawer-header { border-bottom-color: #ffffff0f; }
+.nav-drawer-links { gap: 4px; padding: 16px 14px 26px; }
+.nav-drawer-link {
+  min-height: 56px; padding: 12px 16px; border: 0; border-radius: 14px; color: #cfc7da;
+  transition: background-color .15s ease, color .15s ease;
+}
+.nav-drawer-link > svg:first-child { color: #8f84a0; transition: color .15s ease; }
+.nav-drawer-link .nav-drawer-chevron { opacity: 0; transform: translateX(-4px); transition: opacity .15s ease, transform .15s ease; }
+.nav-drawer-link:hover { background: #ffffff0d; color: #fff; border: 0; }
+.nav-drawer-link:hover .nav-drawer-chevron { opacity: .8; transform: none; }
+.nav-drawer-link.is-active { background: #ffffff14; border: 0; color: #fff; }
+.nav-drawer-link.is-active > svg:first-child { color: #fff; }
+.nav-drawer-link.is-active .nav-drawer-chevron { opacity: 0; }
+.nav-drawer-link.is-active::before { left: 6px; top: 17px; bottom: 17px; background: #fff; }
+.nav-drawer-links > a:nth-child(8) { margin-top: 20px; }
+.nav-drawer-links > a:nth-child(8)::after { content: ""; position: absolute; left: 16px; right: 16px; top: -11px; height: 1px; background: #ffffff14; }
+html .nav-drawer.nav-drawer .nav-drawer-link:is(:focus, :focus-visible) {
+  background: #fff !important; color: #0e0b14 !important; outline: none !important; box-shadow: none !important; border: 0;
+}
+html .nav-drawer.nav-drawer .nav-drawer-link:is(:focus, :focus-visible) > svg:first-child,
+html .nav-drawer.nav-drawer .nav-drawer-link:is(:focus, :focus-visible) .nav-drawer-chevron { color: #0e0b14; opacity: 1; transform: none; }
+html .nav-drawer.nav-drawer .nav-drawer-link:is(:focus, :focus-visible)::before { background: #0e0b14; }

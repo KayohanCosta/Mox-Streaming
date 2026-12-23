@@ -1,5 +1,6 @@
 import { CONTENT_UNAVAILABLE_MESSAGE } from "@/lib/redecanais";
 import { useEffect, useRef, useState, useCallback } from "react";
+import { connectYouTube, type TrailerPlayer } from "@/lib/youtube";
 import type Hls from "hls.js";
 import type { MovieLanguage, MovieLanguageOption } from "@/lib/redecanais";
 import type { Episode, Season } from "@/lib/tmdb";
@@ -22,9 +23,10 @@ import {
   SkipForward,
 } from "lucide-react";
 
-interface IPTVPlayerProps {
+interface PlayerOptions {
   contentTitle: string;
   year?: string;
+  coverUrl?: string | null;
   source: string;
   season?: number;
   episode?: number;
@@ -38,6 +40,7 @@ interface IPTVPlayerProps {
   onPrepareLanguage?: (language:MovieLanguage, signal?:AbortSignal)=>Promise<string>;
   certification?: string;
   onClose?: () => void;
+  onRetry?: () => void;
   liveMode?: boolean;
   channelNumber?: number;
   audioOptions?: MovieLanguageOption[];
@@ -58,7 +61,12 @@ interface IPTVPlayerProps {
   nextPreparing?: boolean;
 }
 
+type IPTVPlayerProps = (PlayerOptions & { youtubeId?: never }) |
+  (Omit<PlayerOptions, "getStreamUrl"> & { youtubeId: string; getStreamUrl?: never });
+
 export default function IPTVPlayer({
+  youtubeId,
+  coverUrl,
   contentTitle,
   year,
   source,
@@ -68,6 +76,7 @@ export default function IPTVPlayer({
   onPrepareLanguage,
   certification,
   onClose,
+  onRetry,
   liveMode = false,
   channelNumber,
   audioOptions,
@@ -116,9 +125,13 @@ export default function IPTVPlayer({
   const setLanguage=(value:MovieLanguage)=>setAudioSelection({key:playbackKey,value});
   const [showEpisodes,setShowEpisodes]=useState(false);
   const [autoplayBlocked,setAutoplayBlocked]=useState(false);
+  const [coverDismissed,setCoverDismissed]=useState(false);
+  useEffect(()=>{if(isPlaying)setCoverDismissed(true);},[isPlaying]);
   const [streamRevision, setStreamRevision] = useState(0);
   const [hoverProgress, setHoverProgress] = useState<number | null>(null);
 
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const youtube = useRef<TrailerPlayer | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -171,9 +184,39 @@ export default function IPTVPlayer({
     scheduleHide();
   }, [scheduleHide]);
 
+  // Both sources use the same MOX controls. Trailers never enter the film progress history.
+  useEffect(() => {
+    if (!youtubeId || !frameRef.current) return;
+    const disconnect = connectYouTube(frameRef.current, player => {
+      youtube.current = player;
+      const state = player.getPlayerState();
+      setLoading(false);
+      setIsPlaying(state === 1 || state === 3);
+      setDuration(player.getDuration() || 0);
+      setCurrentTime(player.getCurrentTime() || 0);
+      setVolume((player.getVolume() ?? 100) / 100);
+      setIsMuted(player.isMuted());
+    }, () => {
+      setLoading(false);
+      setError("Não foi possível carregar o trailer.");
+    });
+    return () => {
+      disconnect();
+      youtube.current = null;
+    };
+  }, [youtubeId]);
+
+  useEffect(() => {
+    const root = containerRef.current;
+    if (youtubeId && !loading && root?.querySelector("[data-dialog-close]") === document.activeElement) {
+      root.querySelector<HTMLButtonElement>(".premium-play-toggle")?.focus({ preventScroll: true });
+    }
+  }, [youtubeId, loading]);
+
   /* ================= STREAM ================= */
 
   useEffect(() => {
+    if (youtubeId) return;
     let active = true;
     const controller = new AbortController();
     const progressCallback=callbacksRef.current.onProgress;
@@ -219,7 +262,7 @@ export default function IPTVPlayer({
       active = false;
       controller.abort();
     };
-  }, [getStreamUrl, source, season, episode, language, playbackKey, initialTime]);
+  }, [youtubeId, getStreamUrl, source, season, episode, language, playbackKey, initialTime]);
 
   /* ================= VIDEO EVENTS ================= */
 
@@ -421,8 +464,9 @@ export default function IPTVPlayer({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const target=e.target as HTMLElement|null;
-      if(target?.closest('[role="dialog"]')||target?.matches('input,select,textarea,button'))return;
+      const target = e.target;
+      if (!(target instanceof Element) || (!youtubeId && target.closest('[role="dialog"]')) ||
+          target.matches("input,select,textarea,button")) return;
       if (
         !containerRef.current?.contains(document.activeElement) &&
         document.activeElement !== document.body
@@ -465,11 +509,17 @@ export default function IPTVPlayer({
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [volume, currentTime]);
+  }, [volume, currentTime, youtubeId, duration]);
 
   /* ================= CONTROLS ================= */
 
   const togglePlay = () => {
+    const p = youtube.current;
+    if (p) {
+      if ([1, 3].includes(p.getPlayerState())) p.pauseVideo();
+      else p.playVideo();
+      return;
+    }
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
@@ -480,6 +530,12 @@ export default function IPTVPlayer({
   };
 
   const seekTo = (time: number) => {
+    if (youtube.current) {
+      const target = Math.max(0, Math.min(duration, time));
+      youtube.current.seekTo(target, true);
+      setCurrentTime(target);
+      return;
+    }
     const video = videoRef.current;
     if (!video) return;
     video.currentTime = Math.max(0, Math.min(duration, time));
@@ -529,15 +585,25 @@ export default function IPTVPlayer({
 
   const changeVolume = (v: number) => {
     const video = videoRef.current;
-    if (!video) return;
     const clamped = Math.max(0, Math.min(1, v));
-    video.volume = clamped;
-    video.muted = clamped === 0;
+    if (youtube.current) {
+      youtube.current.setVolume(Math.round(clamped * 100));
+      if (clamped) youtube.current.unMute();
+      else youtube.current.mute();
+    } else if (video) {
+      video.volume = clamped;
+      video.muted = clamped === 0;
+    } else return;
     setVolume(clamped);
     setIsMuted(clamped === 0);
   };
 
   const toggleMute = () => {
+    if (youtube.current) {
+      if (isMuted || !volume) changeVolume(volume || 0.6);
+      else { youtube.current.mute(); setIsMuted(true); }
+      return;
+    }
     if (isMuted) {
       changeVolume(0.6);
       setIsMuted(false);
@@ -554,7 +620,7 @@ export default function IPTVPlayer({
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     } else {
-      containerRef.current.requestFullscreen().catch(() => {});
+      containerRef.current.requestFullscreen?.().catch(() => {});
     }
     handleActivity();
   };
@@ -602,13 +668,24 @@ export default function IPTVPlayer({
     <div
       ref={containerRef}
       onFocusCapture={handleActivity}
-      className={`mox-player relative flex flex-col w-full h-full select-none bg-black overflow-hidden outline-none ${
+      className={`mox-player ${youtubeId ? "mox-trailer" : ""} relative flex flex-col w-full h-full select-none bg-black overflow-hidden outline-none ${
         showOverlay ? "cursor-default" : "cursor-none"
       }`}
       tabIndex={0}
     >
       {/* VIDEO */}
-      <div className="absolute inset-0 bg-black flex items-center justify-center">
+      <div className="player-picture absolute inset-0 bg-black flex items-center justify-center">
+        {youtubeId && !error && (
+          <iframe ref={frameRef} title={`Trailer de ${contentTitle}`}
+            src={`https://www.youtube.com/embed/${encodeURIComponent(youtubeId)}?controls=0&autoplay=0&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
+            referrerPolicy="strict-origin-when-cross-origin"
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
+        )}
+        {youtubeId && !!coverUrl && !error && (
+          <div className={`mox-trailer-cover${coverDismissed ? " is-off" : ""}`} aria-hidden="true" onClick={() => togglePlay()}>
+            <img src={coverUrl} alt="" decoding="async" />
+          </div>
+        )}
         {streamUrl && (
           <video
             ref={videoRef}
@@ -618,12 +695,23 @@ export default function IPTVPlayer({
             playsInline
           />
         )}
-        {visibleError&&<div role="alert" className="flex flex-col items-center gap-3"><AlertTriangle className="w-10 h-10 text-red-400"/><p className="max-w-sm px-5 text-center text-sm text-white">{visibleError}</p></div>}
+        {!isPlaying && !loading && !error && !isBuffering && !autoplayBlocked && (!!streamUrl || !!youtubeId) && (
+          <div className="mox-center-play" aria-hidden="true" onClick={(e) => { e.stopPropagation(); togglePlay(); }}>
+            <svg className="mox-center-play-ring mox-ring-cw" viewBox="0 0 140 140" focusable="false"><circle cx="70" cy="70" r="56" /></svg>
+            <svg className="mox-center-play-ring mox-ring-ccw" viewBox="0 0 140 140" focusable="false"><circle cx="70" cy="70" r="46" /></svg>
+            <span className="mox-center-play-core"><Play fill="currentColor" strokeWidth={0} /></span>
+          </div>
+        )}
+        {visibleError && <div role="alert" className="relative z-30 flex flex-col items-center gap-4">
+          <AlertTriangle className="h-9 w-9 text-purple-300" aria-hidden="true" />
+          <p className="max-w-md px-5 text-center text-base leading-relaxed text-white">{visibleError}</p>
+          {onRetry && <button type="button" onClick={onRetry} className="action-primary">Tentar novamente</button>}
+        </div>}
       </div>
-      {((showSpinner&&!error)||(!!error&&!visibleError))&&<div role="status" aria-label="Carregando vídeo" className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary"/><span className="sr-only">Carregando vídeo</span></div>}
+      {!youtubeId && ((showSpinner&&!error)||(!!error&&!visibleError))&&<div role="status" aria-label="Carregando vídeo" className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary"/><span className="sr-only">Carregando vídeo</span></div>}
 
       {/* CENTER CLICK AREA */}
-      {streamUrl && (
+      {streamUrl && !error && (
         <div
           className="absolute inset-0 z-20"
           onClick={(e) => {
@@ -635,7 +723,7 @@ export default function IPTVPlayer({
 
       {/* TOP OVERLAY */}
       <div
-        className={`absolute top-0 left-0 right-0 z-30 pointer-events-none transition-opacity duration-500 ${
+        className={`player-heading absolute top-0 left-0 right-0 z-30 pointer-events-none transition-opacity duration-500 ${
           showOverlay ? "opacity-100" : "opacity-0"
         }`}
         style={{
@@ -651,7 +739,8 @@ export default function IPTVPlayer({
                 <button
                   onClick={onClose || (() => window.history.back())}
                   className="pointer-events-auto mr-2 p-1.5 rounded-md hover:bg-white/10 transition-colors"
-                  aria-label="Voltar"
+                  data-dialog-close={youtubeId ? true : undefined}
+                  aria-label={youtubeId ? "Fechar trailer" : "Voltar"}
                 >
                   <ArrowLeft className="w-7 h-7 text-white drop-shadow-lg" />
                 </button>
@@ -674,7 +763,7 @@ export default function IPTVPlayer({
                     {!liveMode&&season!==undefined&&episode!==undefined&&<p className="mt-1 text-sm text-white/70">T{season} Ep.{episode}</p>}
               </div>
             </div>
-                {!liveMode && (
+                {!liveMode && (!youtubeId || certification) && (
                   <div
                     className={`${getCertColor()} text-white font-bold text-base px-3 py-4 rounded-lg drop-shadow-lg flex items-center justify-center mr-6`}
                     style={{ minWidth: 56, minHeight: 44 }}
@@ -687,7 +776,7 @@ export default function IPTVPlayer({
       </div>
 
       {/* BOTTOM CONTROLS */}
-      {streamUrl && (
+      {(streamUrl || (youtubeId && !error)) && (
         <div
           className={`player-controls absolute bottom-0 left-0 right-0 z-30 transition-opacity duration-500 ${
             showOverlay ? "opacity-100" : "opacity-0 pointer-events-none"
@@ -706,6 +795,12 @@ export default function IPTVPlayer({
               </span>
               <div
                 className="group relative flex-1 h-[5px] rounded-full cursor-pointer hover:h-[8px] transition-all"
+                role={youtubeId ? "slider" : undefined}
+                aria-label={youtubeId ? "Posição do trailer" : undefined}
+                aria-valuemin={youtubeId ? 0 : undefined}
+                aria-valuemax={youtubeId ? duration : undefined}
+                aria-valuenow={youtubeId ? currentTime : undefined}
+                tabIndex={youtubeId ? 0 : undefined}
                 onMouseMove={(e) => {
                   const rect = e.currentTarget.getBoundingClientRect();
                   setHoverProgress(
@@ -769,6 +864,7 @@ export default function IPTVPlayer({
                     e.stopPropagation();
                     togglePlay();
                   }}
+                  disabled={!!youtubeId && loading}
                   className="premium-play-toggle"
                   aria-label={isPlaying ? "Pausar" : "Reproduzir"}
                 >
@@ -813,6 +909,7 @@ export default function IPTVPlayer({
                   )}
                 </button>
                 <input
+                  aria-label="Volume"
                   type="range"
                   min={0}
                   max={1}
@@ -830,7 +927,7 @@ export default function IPTVPlayer({
 
               {/* RIGHT: Audio, Subs, Fullscreen */}
               <div className="flex items-center gap-3 min-w-[140px] justify-end relative">
-                {!liveMode && (
+                {!liveMode && !youtubeId && (
                   <>
                 {/* Audio Track */}
                 <div className="relative">
