@@ -34,6 +34,52 @@ const faq = [
   { q: 'Posso instalar como app?', a: 'Sim, o MOX é um PWA: use "Instalar" ou "Adicionar à tela inicial" no navegador.' },
 ];
 
+
+const monthlyPrice = (price: string) => Number(price.replace(/[^\d,]/g, '').replace(',', '.'));
+const money = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace('.', ',')}`;
+
+function EntryFlow({ step, goSignin, goPlans, finish }: { step: 'loading' | 'signin' | 'plans'; goSignin: () => void; goPlans: () => void; finish: () => void }) {
+  const [contact, setContact] = useState('');
+  const [billing, setBilling] = useState<'annual' | 'monthly'>('monthly');
+  const [selected, setSelected] = useState('premium');
+  useEffect(() => { document.title = step === 'plans' ? 'Escolha seu plano | MOX' : 'Entrar | MOX'; }, [step]);
+  if (step === 'loading') return <main className="entry entry-loading" aria-busy="true"><span className="entry-spinner" role="status" aria-label="Carregando" /></main>;
+  const brand = <header className="entry-header"><span className="brand-wordmark">mox<span>•</span></span>{step === 'signin' && <button type="button" className="entry-link" onClick={goPlans}>Cadastre-se agora</button>}</header>;
+  if (step === 'signin') return <main className="entry">
+    {brand}
+    <section className="entry-stage" aria-labelledby="entry-title">
+      <h1 id="entry-title">Entre</h1>
+      <p className="entry-sub">Digite seu e-mail ou número de celular para entrar.</p>
+      <form className="entry-card" onSubmit={e => { e.preventDefault(); goPlans(); }}>
+        <label htmlFor="entry-contact">E-mail ou número de celular</label>
+        <input id="entry-contact" data-tv-initial-focus autoComplete="username" inputMode="email" value={contact} onChange={e => setContact(e.target.value)} />
+        <button type="submit" className="entry-primary">Continue</button>
+      </form>
+      <p className="entry-aside"><strong>Ainda não tem uma conta MOX?</strong><span>Você pode explorar agora, sem cadastro. <button type="button" className="entry-inline" onClick={goPlans}>Conheça os planos</button>.</span></p>
+      <p className="entry-fine">O MOX ainda não tem contas: o que você digitar aqui não é enviado nem salvo.</p>
+    </section>
+    <footer className="entry-footer"><nav aria-label="Rodapé"><Link to="/termos" onClick={markWelcomeSeen}>Termos de Uso</Link><Link to="/privacidade" onClick={markWelcomeSeen}>Política de Privacidade</Link><Link to="/contato" onClick={markWelcomeSeen}>Ajuda</Link></nav><span>MOX © {new Date().getFullYear()}</span></footer>
+  </main>;
+  return <main className="entry">
+    {brand}
+    <section className="entry-stage entry-stage-wide" aria-labelledby="entry-plans">
+      <h1 id="entry-plans">Escolha seu plano</h1>
+      <p className="entry-sub">Filmes, séries, animes, doramas e TV ao vivo em um só lugar.</p>
+      <div className="billing-toggle" role="tablist" aria-label="Cobrança"><button type="button" role="tab" aria-selected={billing === 'annual'} onClick={() => setBilling('annual')}>Anual parcelado <em>Economize 25%</em></button><button type="button" role="tab" aria-selected={billing === 'monthly'} onClick={() => setBilling('monthly')}>Mensal</button></div>
+      <div className="entry-plans" role="radiogroup" aria-label="Planos">{plans.map(plan => {
+        const base = Math.round(monthlyPrice(plan.price) * 100); const price = billing === 'annual' ? Math.round(base * 0.75) : base;
+        return <button key={plan.id} type="button" role="radio" aria-checked={selected === plan.id} className={`entry-plan${selected === plan.id ? ' is-selected' : ''}`} onClick={() => setSelected(plan.id)}>
+          <h2>{plan.name}</h2>
+          <p className="entry-plan-price"><strong>{money(price)}</strong> <span>/mês</span></p>
+          <ul>{plan.features.map(f => <li key={f.text}><f.icon size={18} aria-hidden="true" /><span>{f.text}</span></li>)}</ul>
+        </button>;
+      })}</div>
+      <p className="entry-fine entry-fine-center">Sem cobrança no acesso antecipado. Os valores mostram como será a oferta do MOX. Recursos como telas simultâneas ainda não são limitados pelo app.</p>
+      <button type="button" className="entry-primary entry-continue" onClick={finish}>Continuar</button>
+    </section>
+  </main>;
+}
+
 export function markWelcomeSeen() {
   try { sessionStorage.setItem(WELCOME_KEY, '1'); } catch { /* storage may be blocked */ }
 }
@@ -41,7 +87,10 @@ export function welcomeSeen() {
   try { return sessionStorage.getItem(WELCOME_KEY) === '1'; } catch { return true; }
 }
 
-export default function WelcomeLanding({ onEnter }: { onEnter: () => void }) {
+export default function WelcomeLanding({ onEnter: finish }: { onEnter: () => void }) {
+  const [step, setStep] = useState<'landing' | 'loading' | 'signin' | 'plans'>('landing');
+  const onEnter = () => setStep('loading');
+  useEffect(() => { if (step !== 'loading') return; const t = setTimeout(() => setStep('signin'), 600); return () => clearTimeout(t); }, [step]);
   const [items, setItems] = useState<MediaItem[]>([]);
   const [slide, setSlide] = useState(0);
   useEffect(() => {
@@ -59,6 +108,7 @@ export default function WelcomeLanding({ onEnter }: { onEnter: () => void }) {
   const upcoming = items.slice(1, 7);
   const featured = items.slice(6, 12);
   const current = featured.length ? featured[((slide % featured.length) + featured.length) % featured.length] : undefined;
+  if (step !== 'landing') return <EntryFlow step={step} goSignin={() => setStep('signin')} goPlans={() => setStep('plans')} finish={finish} />;
   return <main className="welcome">
     <header className="welcome-header"><span className="brand-wordmark">mox<span>•</span></span><button type="button" className="welcome-enter welcome-enter-small" onClick={onEnter}>Entrar</button></header>
     <section className="welcome-hero" aria-labelledby="welcome-title">

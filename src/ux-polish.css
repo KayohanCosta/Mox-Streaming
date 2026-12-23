@@ -466,3 +466,47 @@ html.tv-mode .plan-card{box-shadow:none}
 .welcome-hero::after{background:linear-gradient(#08080d99,#08080d66 40%,#08080dee 88%,#08080d),radial-gradient(ellipse at 50% 48%,#08080dcc,#08080d55 70%)}
 @media(max-width:760px){.welcome-mosaic{grid-template-columns:repeat(4,1fr);grid-auto-rows:clamp(80px,22vw,120px)}}
 html.tv-mode .welcome-mosaic{gap:6px}
+
+/* 26. Entry flow: loading, sign-in, plan picker */
+.entry{min-height:100svh;display:flex;flex-direction:column;color:#f4f2f8;background:radial-gradient(ellipse 120% 70% at 50% 0,#2a2a2d,#141416 45%,#000 85%)}
+.entry-loading{align-items:center;justify-content:center}
+.entry-spinner{width:56px;height:56px;border-radius:50%;border:5px solid #ffffff2e;border-top-color:#fff;animation:mox-entry-spin .9s linear infinite}
+@keyframes mox-entry-spin{to{transform:rotate(360deg)}}
+.entry-header{display:flex;align-items:center;justify-content:space-between;padding:26px clamp(20px,4vw,60px)}
+.entry-link{background:none;border:0;color:#fff;font-weight:700;font-size:15px;cursor:pointer;padding:8px 4px;border-bottom:2px solid transparent}
+.entry-link:hover,.entry-link:focus-visible{border-bottom-color:#fff;outline:none}
+.entry-stage{width:100%;max-width:600px;margin:0 auto;padding:56px 20px 40px;flex:1;text-align:center;display:flex;flex-direction:column;align-items:center}
+.entry-stage-wide{max-width:1240px;padding-top:36px}
+.entry-stage h1{margin:0;font-size:clamp(28px,4vw,38px);font-weight:800;letter-spacing:-.02em}
+.entry-sub{margin:12px 0 28px;color:#dcd8e6;font-size:15.5px}
+.entry-card{width:100%;display:grid;gap:10px;text-align:left;padding:28px 30px 30px;border-radius:12px;background:#222226}
+.entry-card label{font-weight:700;font-size:15px;color:#e6e2ee}
+.entry-card input{height:54px;border-radius:6px;border:1px solid #6b6b73;background:#17171a;color:#fff;font-size:17px;padding:0 14px;margin-bottom:12px}
+.entry-card input:focus{outline:none;border-color:#fff;box-shadow:0 0 0 2px #fff}
+.entry-primary{border:0;border-radius:8px;background:#d9d9dc;color:#111;font-weight:700;font-size:16px;padding:14px 38px;cursor:pointer;justify-self:start;transition:transform .2s ease,background-color .2s ease}
+.entry-primary:hover,.entry-primary:focus-visible{background:#fff;transform:scale(1.04);outline:none}
+.entry-aside{width:100%;text-align:left;margin:26px 0 0;display:grid;gap:4px;font-size:15px}
+.entry-aside span{color:#dcd8e6}
+.entry-inline{background:none;border:0;padding:0;color:#7fb8ff;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.entry-fine{margin:22px 0 0;color:#8f8a9f;font-size:12.5px;line-height:1.6;max-width:640px}
+.entry-fine-center{text-align:center;margin:26px auto 22px}
+.entry-footer{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;padding:28px clamp(20px,4vw,60px) 34px;font-size:13px;color:#a9a3b8}
+.entry-footer nav{display:flex;gap:22px;flex-wrap:wrap}.entry-footer a{color:#e6e2ee;font-weight:700;text-decoration:none}
+.entry-footer a:hover,.entry-footer a:focus-visible{text-decoration:underline;outline:none}
+.billing-toggle{display:flex;gap:0;margin:6px 0 30px;border-bottom:1px solid #ffffff26}
+.billing-toggle button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:#cfcadb;font-size:15px;padding:10px 16px;cursor:pointer}
+.billing-toggle button[aria-selected="true"]{color:#fff;font-weight:700;border-bottom-color:#fff}
+.billing-toggle em{font-style:normal;font-size:12px;font-weight:700;color:#7fb8ff;margin-left:8px}
+.entry-plans{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;text-align:left}
+.entry-plan{display:flex;flex-direction:column;gap:0;text-align:left;color:inherit;font:inherit;padding:30px;min-height:330px;border-radius:12px;border:2px solid transparent;background:linear-gradient(#2c2c30,#222226);cursor:pointer;transition:transform .2s ease,border-color .2s ease}
+.entry-plan:hover{transform:translateY(-3px)}
+.entry-plan:focus-visible,.entry-plan.is-selected{border-color:#fff;outline:none}
+.entry-plan h2{margin:0;font-size:24px;font-weight:800}
+.entry-plan-price{margin:18px 0 14px}.entry-plan-price strong{font-size:24px;font-weight:800}.entry-plan-price span{color:#b9b3c8;font-size:14px}
+.entry-plan ul{list-style:none;margin:0;padding:0}
+.entry-plan li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #ffffff24;font-size:16px}
+.entry-plan li:first-child{border-top:0}
+.entry-plan li svg{flex:none}
+.entry-continue{justify-self:center}
+@media(max-width:900px){.entry-plans{grid-template-columns:1fr}.entry-plan{min-height:0}}
+html.tv-mode .entry-spinner{animation-duration:1.2s}
