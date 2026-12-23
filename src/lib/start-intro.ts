@@ -1,6 +1,6 @@
 import logoUrl from '../assets/mox.webp';
 import { createIntroScene, INTRO_DURATION } from './intro-scene';
-import { remoteKey } from './tv-navigation';
+import { isTVMode, remoteKey } from './tv-navigation';
 
 const seenKey = 'mox.opening.seen';
 const fadeDuration = 540;
@@ -9,7 +9,7 @@ const fadeDuration = 540;
 export function startIntro(root: HTMLElement) {
   if (!['/', '/profiles'].includes(location.pathname) || location.hash) return;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (motion.matches || document.hidden) return;
+  if (motion.matches || document.hidden || isTVMode()) return;
   const replay = new URLSearchParams(location.search).get('intro') === '1';
   try { if (!replay && sessionStorage.getItem(seenKey)) return; } catch { /* Storage is optional. */ }
 

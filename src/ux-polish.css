@@ -404,3 +404,13 @@ html .nav-drawer.nav-drawer .nav-drawer-link:is(:focus, :focus-visible)::before 
 .welcome-footer{display:flex;flex-wrap:wrap;gap:16px 28px;justify-content:space-between;padding:32px clamp(20px,5vw,80px);border-top:1px solid #ffffff14;color:#a9a3b8;font-size:13px}
 .welcome-footer nav{display:flex;gap:22px}.welcome-footer a{color:inherit}
 @media(max-width:600px){.welcome-hero{min-height:78svh}.welcome-carousel button{width:36px;height:36px}}
+
+/* 23. TV performance: cheap compositing only (no blur, no per-tile filters, no ambient animation) */
+html.tv-mode *, html.tv-mode *::before, html.tv-mode *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.tv-mode[data-input="remote"] :is(.editorial-rail, .catalog-track):focus-within > :not(:focus-within) { filter: none !important; opacity: .55; transition: opacity .18s ease; }
+html.tv-mode[data-input="remote"] :is(.editorial-rail, .catalog-track) > :focus-within { opacity: 1; transition: opacity .18s ease; }
+html.tv-mode .mox-trailer-cover img { filter: none; }
+html.tv-mode .mox-center-play svg, html.tv-mode .mox-center-play-core, html.tv-mode .hero-backdrop, html.tv-mode .mox-shimmer { animation: none !important; }
+html.tv-mode .welcome-hero-art { filter: none; }
+html.tv-mode img { image-rendering: auto; }
+html.tv-mode .scrollbar-hide, html.tv-mode * { scroll-behavior: auto !important; }
