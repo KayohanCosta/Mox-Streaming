@@ -10,7 +10,7 @@ self.addEventListener('install', event => {
     const cache = await caches.open(CACHE);
     try {
       const assets = await Promise.all(STATIC.map(async path => {
-        const response = await fetch(new Request(path, { cache: 'reload', credentials: 'omit' }));
+        const response = await fetch(new Request(path, { cache: path.startsWith('/assets/') ? 'force-cache' : 'reload', credentials: 'omit' }));
         if (!response.ok || response.redirected) throw new Error(`Cannot cache ${path}`);
         const type = response.headers.get('Content-Type') || '';
         if (!path.endsWith('.html') && type.includes('text/html')) throw new Error(`Invalid static response for ${path}`);

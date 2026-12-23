@@ -6,7 +6,7 @@ import { setPageMetadata } from "@/lib/page-metadata";
 import CatalogImage from "@/components/CatalogImage";
 import { EpisodeSkeletons } from "@/components/CatalogSkeleton";
 import CatalogNotice from "@/components/CatalogNotice";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Link,useParams,useSearchParams,useNavigate,useNavigationType } from "react-router-dom";
 import { fetchDetails, fetchSeasonEpisodes, fetchSimilar, fetchCertification, MediaDetails, MediaItem, Episode, getTitle, getYear, getRating, backdropUrl, posterUrl } from "@/lib/tmdb";
 import { completeEpisodeList } from "@/lib/episode-list";
@@ -253,11 +253,18 @@ export default function DetailsPage() {
     if (seasonNum>1 && current && episodeNum>current.episode_count) return episodeNum;
     return seasons.reduce((total,s)=>total+s.episode_count,0)+episodeNum;
   },[details]);
+  const sourceIndex = useMemo(() => {
+    const keys = new Set<string>();
+    for (const source of seriesSources?.episodes ?? []) {
+      if (source.language === "pt" || source.language === "en") keys.add(`${source.season}:${source.episode}`);
+    }
+    return keys;
+  }, [seriesSources]);
   const episodeHasSource = useCallback((season: number, episode: number) => {
     if (embedPreview) return true;
     if (seriesSources?.tmdb_id !== Number(id)) return false;
-    return seriesSources.episodes.some(source => (source.language === "pt" || source.language === "en") && ((source.season === season && source.episode === episode) || (source.season === null && source.episode === absoluteEpisode(season, episode))));
-  }, [embedPreview, seriesSources, id, absoluteEpisode]);
+    return sourceIndex.has(`${season}:${episode}`) || sourceIndex.has(`null:${absoluteEpisode(season, episode)}`);
+  }, [embedPreview, seriesSources, id, absoluteEpisode, sourceIndex]);
   const movieHasSource = embedPreview || (movieLookupResolvedKey === id && !!audioOptions?.some(option => option.available && (option.id === "pt" || option.id === "en")));
   const canOpenPlayer = type === "movie" ? movieHasSource : embedPreview || (seriesSources?.tmdb_id === Number(id) && seriesSources.episodes.some(source => source.language === "pt" || source.language === "en"));
   const openPlayer = useCallback((seasonNum?: number, episodeNum?: number, resume = true) => {
@@ -425,6 +432,7 @@ export default function DetailsPage() {
   const runtime = details.runtime || (details.episode_run_time?.[0] ?? 0);
   const directors = (details.credits?.crew ?? []).filter((p) => p.job === "Director");
   const cast = details.credits?.cast ?? [];
+  const tvMode = document.documentElement.classList.contains("tv-mode");
   const facts = titleFacts(details, displayCertification);
 
   const trailerSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} ${year} trailer oficial dublado legendado português`)}`;
@@ -503,12 +511,12 @@ export default function DetailsPage() {
 
       {/* Hero */}
       <div className="details-hero premium-detail-hero relative w-full min-h-[70vh]">
-        <CatalogImage src={backdropUrl(details.backdrop_path)} alt="" loading="eager" width={1280} height={720} className="detail-hero-backdrop absolute inset-0 w-full h-full" />
+        <CatalogImage src={backdropUrl(details.backdrop_path, tvMode ? "w1280" : "original")} alt="" loading="eager" width={1280} height={720} className="detail-hero-backdrop absolute inset-0 w-full h-full" />
         <div className="detail-hero-scrim absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" aria-hidden="true" />
 
         <button type="button" ref={backButton} className="detail-back" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate("/") }><ArrowLeft size={18} /> Voltar ao catálogo</button>
         <div className="relative z-10 flex items-end min-h-[70vh] pb-12">
-          <div className="details-poster"><CatalogImage src={posterUrl(details.poster_path)} alt={title} loading="eager" width={500} height={750}/></div>
+          <div className="details-poster"><CatalogImage src={posterUrl(details.poster_path, tvMode ? "w342" : "w500")} alt={title} loading="eager" width={500} height={750}/></div>
           <div className="details-copy px-4 md:px-12 max-w-3xl">
             <span className="eyebrow detail-eyebrow">{type === "movie" ? "Filme" : "Série"}{year && ` · ${year}`}</span>
             <h1 className="details-title mb-4">{title}</h1>

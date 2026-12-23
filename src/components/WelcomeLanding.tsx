@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import CatalogImage from './CatalogImage';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { backdropUrl, fetchTrending, getTitle, getYear, posterUrl, type MediaItem } from '@/lib/tmdb';
@@ -58,13 +59,13 @@ export default function WelcomeLanding({ onEnter }: { onEnter: () => void }) {
     </section>
     {upcoming.length > 0 && <section className="welcome-section" aria-labelledby="welcome-new">
       <h2 id="welcome-new">Em alta agora</h2>
-      <ul className="welcome-posters">{upcoming.map(item => <li key={`${item.media_type}-${item.id}`}><img src={posterUrl(item.poster_path, 'w342')} alt={getTitle(item)} loading="lazy" decoding="async" /><span>{getTitle(item)}</span><small>{getYear(item)}</small></li>)}</ul>
+      <ul className="welcome-posters">{upcoming.map(item => <li key={`${item.media_type}-${item.id}`}><CatalogImage src={posterUrl(item.poster_path, 'w342')} alt={getTitle(item)} width={342} height={513} /><span>{getTitle(item)}</span><small>{getYear(item)}</small></li>)}</ul>
       <button type="button" className="welcome-enter" onClick={onEnter}>Entrar para assistir</button>
     </section>}
     {current && <section className="welcome-section welcome-feature" aria-labelledby="welcome-all">
       <h2 id="welcome-all">Tudo isso e muito mais</h2>
       <div className="welcome-carousel"><button type="button" aria-label="Anterior" onClick={() => setSlide(slide - 1)}><ChevronLeft size={22} /></button>
-        <figure><img src={backdropUrl(current.backdrop_path, 'w780')} alt="" decoding="async" /><figcaption>{getTitle(current)}</figcaption></figure>
+        <figure><CatalogImage src={backdropUrl(current.backdrop_path, 'w780')} alt="" width={780} height={439} /><figcaption>{getTitle(current)}</figcaption></figure>
         <button type="button" aria-label="Próximo" onClick={() => setSlide(slide + 1)}><ChevronRight size={22} /></button></div>
     </section>}
     <section className="welcome-section" aria-labelledby="welcome-faq">

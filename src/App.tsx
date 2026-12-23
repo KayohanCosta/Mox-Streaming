@@ -11,7 +11,7 @@ import ViewportMotion from "./components/ViewportMotion";
 const SourceCatalogPage=lazy(()=>import("./pages/SourceCatalogPage"));
 const SourceDetailsPage=lazy(()=>import("./pages/SourceDetailsPage"));
 const MyListPage=lazy(()=>import("./pages/MyListPage"));
-import Index from "./pages/Index";
+const Index=lazy(()=>import("./pages/Index"));
 const SearchPage=lazy(()=>import("./pages/SearchPage"));
 const DetailsPage=lazy(()=>import("./pages/DetailsPage"));
 const CategoryPage=lazy(()=>import("./pages/CategoryPage"));

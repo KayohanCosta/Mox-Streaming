@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import CatalogImage from "./CatalogImage";
 import { ChevronLeft, ChevronRight, UserRound } from "lucide-react";
 import { posterUrl, type CastMember, type MediaDetails } from "@/lib/tmdb";
 import { pageHomeShelf, revealHomeShelfCard } from "@/lib/home-shelf";
@@ -10,7 +11,7 @@ function Portrait({ person }: { person: Credit }) {
   return (
     <span className="credit-portrait" aria-hidden="true">
       {person.profile_path && !failed ? (
-        <img src={posterUrl(person.profile_path, "w185")} alt="" loading="lazy" width={185} height={278}
+        <CatalogImage src={posterUrl(person.profile_path, "w185")} alt="" loading="lazy" width={185} height={278}
           decoding="async" onError={() => setFailed(true)} />
       ) : <UserRound size={38} strokeWidth={1.4}/>}
     </span>

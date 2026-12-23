@@ -51,24 +51,18 @@ function HorizontalMediaCard({ item, type, href, label }: CardProps) {
 function PosterMediaCard({ item, type, rank, unavailable = false, showSeasons = false, href, label, posterSrc, progress }: CardProps) {
   const [failedPoster,setFailedPoster]=useState<string|null>(null);
   const timer=useRef<ReturnType<typeof setTimeout>>();
-  const canPrepare = type === "movie" && !unavailable && !redeMuviMovieAPI;
+  const tv = document.documentElement.classList.contains("tv-mode");
+  const canPrepare = !tv && type === "movie" && !unavailable && !redeMuviMovieAPI;
   const article=useRef<HTMLElement>(null);
   const title = getTitle(item);
   const destination = href || `/details/${type}/${item.id}`;
-  const source = posterSrc || (item.poster_path ? (/^https?:\/\//i.test(item.poster_path) ? item.poster_path : posterUrl(item.poster_path)) : "");
+  const source = posterSrc || (item.poster_path ? (/^https?:\/\//i.test(item.poster_path) ? item.poster_path : posterUrl(item.poster_path, tv ? "w342" : "w500")) : "");
   const year = getYear(item);
   const genre = genresFor(type === "movie" ? "movie" : "tv").find(value => value[type === "movie" ? "movie" : "tv"].includes(item.genre_ids?.[0]))?.label;
   const score = Number.isFinite(item.vote_average) && item.vote_average > 0 ? getRating(item) : null;
   const seasons = showSeasons && item.number_of_seasons ? `, ${item.number_of_seasons} ${item.number_of_seasons === 1 ? "temporada" : "temporadas"}` : "";
   const accessibleName = label || (rank ? `${rank}º lugar: ${title}${score !== null ? `, avaliação ${score}%` : ""}` : title + seasons);
-  const [visible,setVisible]=useState(false);
-  useEffect(()=>{
-    if (!canPrepare || !article.current) return;
-    if (!("IntersectionObserver" in window)) { setVisible(true); return; }
-    const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){setVisible(true);observer.disconnect();}},{rootMargin:"300px"});
-    observer.observe(article.current);
-    return()=>observer.disconnect();
-  },[canPrepare]);
+  const visible = useNearViewport(article, canPrepare, 300, true);
   const status=useTitleAvailability(type,item.id,canPrepare && visible);
   const cancel=()=>clearTimeout(timer.current);
   useEffect(()=>()=>clearTimeout(timer.current),[]);

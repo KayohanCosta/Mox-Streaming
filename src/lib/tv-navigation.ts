@@ -9,7 +9,7 @@ export function isTVMode() {
     const saved = sessionStorage.getItem(TV_KEY);
     if (saved !== null) return saved === "1";
   } catch { /* storage unavailable */ }
-  return /SmartTV|Smart-TV|Tizen|Web0S|WebOS|Android TV|BRAVIA|AFT|NetCast|HbbTV/i.test(navigator.userAgent);
+  return /Smart[ -]?TV|Tizen|Web0S|WebOS|Android TV|GoogleTV|BRAVIA|AFT|NetCast|HbbTV|Viera|VIDAA|Hisense|\bTV Safari\b/i.test(navigator.userAgent);
 }
 const legacyKeys: Record<number, string> = {
   13: "Enter", 27: "Escape", 37: "ArrowLeft", 38: "ArrowUp", 39: "ArrowRight", 40: "ArrowDown",

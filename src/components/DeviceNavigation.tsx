@@ -152,10 +152,19 @@ export default function DeviceNavigation() {
         return;
       }
       const root = dialog || document;
+      const active = document.activeElement as HTMLElement;
+      const horizontal = key === "ArrowLeft" || key === "ArrowRight";
+      const sign = key === "ArrowLeft" || key === "ArrowUp" ? -1 : 1;
+      // Walking a shelf only needs the adjacent item, not a layout of every card.
+      if (!dialog && !playerActive && horizontal && active && moveHomeShelfFocus(active, sign)) {
+        event.preventDefault(); event.stopPropagation();
+        const current = document.activeElement as HTMLElement;
+        if (current !== active) revealRemoteControl(current);
+        return;
+      }
       const items = options(root);
       if (!items.length) return;
       event.preventDefault(); event.stopPropagation();
-      const active = document.activeElement as HTMLElement;
       if (!items.includes(active) && !active?.matches("[data-section-heading]")) { focus(preferred(root) || items[0]); return; }
       if (!dialog && key === "ArrowDown" && active.classList.contains("card-save")) {
         const title = active.closest(".media-card")?.querySelector<HTMLElement>("a[href]");
@@ -163,9 +172,6 @@ export default function DeviceNavigation() {
       }
       const from = active.getBoundingClientRect();
       const x = from.x + from.width / 2, y = from.y + from.height / 2;
-      const horizontal = key === "ArrowLeft" || key === "ArrowRight";
-      const sign = key === "ArrowLeft" || key === "ArrowUp" ? -1 : 1;
-      if (!dialog && horizontal && moveHomeShelfFocus(active, sign)) { const current = document.activeElement as HTMLElement; if(current !== active) revealRemoteControl(current); return; }
       // When navigating vertically, do not jump into cards that are horizontally clipped.
       const activeHeader = active.closest(".mox-navbar");
       const ranked = items.filter(el => el !== active && (!horizontal || !activeHeader || activeHeader.contains(el))).map(el => {

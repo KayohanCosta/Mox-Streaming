@@ -15,7 +15,11 @@ export function moxPwa(): Plugin {
   return { name: 'mox-static-pwa', apply: 'build', enforce: 'post', configResolved(value) { config = value; },
     async closeBundle() {
       const out = resolve(config.root, config.build.outDir);
-      const assets = (await list(join(out, config.build.assetsDir), `${config.build.assetsDir}/`)).filter(name => allowedStatic.test(name));
+      // Only the initial document's assets belong to the shell. Lazy routes
+      // and playback libraries should never be downloaded at installation.
+      const html = await readFile(join(out, 'index.html'), 'utf8');
+      const assets = (await list(join(out, config.build.assetsDir), `${config.build.assetsDir}/`))
+        .filter(name => allowedStatic.test(name) && html.includes(`"/${name}"`));
       const files = [...publicShell, ...assets].sort();
       const template = await readFile(resolve(config.root, 'build/pwa-worker.js'), 'utf8');
       const hash = createHash('sha256').update(template);
