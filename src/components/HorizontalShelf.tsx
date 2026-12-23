@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { revealHomeShelfCard } from "@/lib/home-shelf";
 
 interface Props {
   title: string;
@@ -19,6 +20,6 @@ export default function HorizontalShelf({ title, eyebrow, children, className = 
         <button type="button" aria-label={`Rolar ${title} para a direita`} onClick={() => move(1)}><ChevronRight size={20} /></button>
       </div>
     </div>
-    <div ref={track} className="mox-shelf-track" tabIndex={0} aria-label={`Lista horizontal de ${title}`}>{children}</div>
+    <div ref={track} className="mox-shelf-track" tabIndex={0} aria-label={`Lista horizontal de ${title}`} onFocusCapture={e => revealHomeShelfCard(e.target)}>{children}</div>
   </section>;
 }

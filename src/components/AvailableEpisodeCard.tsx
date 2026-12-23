@@ -1,50 +1,32 @@
-import { useEffect, useRef, useState } from "react";
+import CatalogImage from "./CatalogImage";
 import { Play } from "lucide-react";
 import { posterUrl, type Episode } from "@/lib/tmdb";
-import { useEpisodeAvailability, type TitleAvailability } from "@/lib/titleAvailability";
 
 interface Props {
   episode: Episode;
-  titleId: number;
   season: number;
-  titleStatus: TitleAvailability;
-  onPlay: (season: number, episode: number) => void;
+  playable: boolean;
+  progress?: number;
+  onPlay: (season: number, episode: number, origin: HTMLElement) => void;
 }
 
-export default function AvailableEpisodeCard({ episode, titleId, season, titleStatus, onPlay }: Props) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const node = cardRef.current;
-    if (!node) return;
-    if (typeof IntersectionObserver === "undefined") { setVisible(true); return; }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) { setVisible(true); observer.disconnect(); }
-    }, { rootMargin: "300px" });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  const episodeStatus = useEpisodeAvailability(titleId, season, episode.episode_number, visible && titleStatus === "available");
-  const status = titleStatus === "available" ? episodeStatus : titleStatus;
-  const playable = status === "available";
-  const play = () => { if (playable) onPlay(season, episode.episode_number); };
+export default function AvailableEpisodeCard({ episode, season, playable, progress, onPlay }: Props) {
+  const play = (origin: HTMLElement) => { if (playable) onPlay(season, episode.episode_number, origin); };
   return (
-    <div ref={cardRef} onClick={play} role="button" tabIndex={playable ? 0 : -1}
-      aria-disabled={!playable} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); play(); } }}
+    <div onClick={event => play(event.currentTarget)} role="button" tabIndex={playable ? 0 : -1}
+      aria-label={`${playable ? "Assistir episódio" : "Episódio"} ${episode.episode_number}: ${episode.name}`}
+      aria-disabled={!playable} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); play(event.currentTarget); } }}
       className="detail-episode-card group">
-      <div className="aspect-video relative bg-secondary">
-        <img src={episode.still_path ? posterUrl(episode.still_path, "w500") : "/placeholder.svg"}
-          alt={episode.name} className="w-full h-full object-cover" />
-        {!playable && <span className={`media-unavailable-overlay${status === "checking" ? " is-checking" : ""}`}>
-          <span>{status === "checking" ? "Verificando" : "Em Breve na MOX"}</span>
-        </span>}
-        {playable && <div className="absolute inset-0 flex items-center justify-center bg-background/40 opacity-0 group-hover:opacity-100 transition-opacity">
-          <Play className="w-10 h-10 text-primary fill-current" />
-        </div>}
+      <span className="episode-number" aria-hidden="true">{String(episode.episode_number).padStart(2, "0")}</span>
+      <div className="aspect-video relative bg-secondary episode-art">
+        <CatalogImage width={500} height={281} src={episode.still_path ? posterUrl(episode.still_path, "w500") : "/placeholder.svg"}
+          alt="" loading="lazy" className="w-full h-full object-cover" />
+        {playable && <div className="episode-play-overlay" aria-hidden="true"><span><Play size={19} fill="currentColor" /></span></div>}
+        {typeof progress === "number" && progress > 0 && progress < 100 && <div className="episode-progress" role="progressbar" aria-label="Progresso assistido" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}><span style={{width:`${progress}%`}} /></div>}
       </div>
-      <div className="p-4">
-        <h4 className="text-base font-bold truncate">E{episode.episode_number} - {episode.name}</h4>
-        {episode.overview && <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{episode.overview}</p>}
+      <div className="episode-copy">
+        <div className="episode-heading"><h4>{episode.name}</h4>{!!episode.runtime && <span className="episode-runtime">{episode.runtime} min</span>}</div>
+        {episode.overview && <p>{episode.overview}</p>}
       </div>
     </div>
   );

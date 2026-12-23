@@ -1,12 +1,25 @@
-import { Link } from "react-router-dom";
-import { ArrowUpRight, Play } from "lucide-react";
-import { MediaItem, backdropUrl, getTitle, getYear } from "@/lib/tmdb";
-import { useTitleAvailability } from "@/lib/titleAvailability";
-function EditorialCard({item,index}:{item:MediaItem;index:number}){
- const type=item.media_type==='movie'||item.release_date?'movie':'tv';
- const availability=useTitleAvailability(type,item.id);
- return <Link to={`/details/${type}/${item.id}`} className="editorial-card"><img src={backdropUrl(item.backdrop_path)} alt="" loading="lazy"/><div className="editorial-shade"/>{availability!=="available"&&<span className={`media-unavailable-overlay${availability==="checking"?" is-checking":""}`}><span>{availability==="checking"?"Verificando":"Em Breve na MOX"}</span></span>}<span className="editorial-index">0{index+1} / EM DESTAQUE</span><div><span className="eyebrow">{getYear(item)} · {type==='movie'?'CINEMA':'SÉRIES'}</span><h3>{getTitle(item)}</h3><span className="editorial-cta"><Play size={14} fill="currentColor"/> Conheça a história <ArrowUpRight size={15}/></span></div></Link>;
-}
-export default function EditorialShelf({ items }: { items: MediaItem[] }) {
- return <section className="editorial-shelf"><div className="section-heading"><div><span className="eyebrow">DÊ PLAY EM OUTRA PERSPECTIVA</span><h2>Uma história muda tudo.</h2></div></div><div className="editorial-grid">{items.filter(i=>i.backdrop_path).slice(0,3).map((item,i)=><EditorialCard key={item.id} item={item} index={i}/>)}</div></section>;
+import { useRef } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { SkeletonBlock } from './CatalogSkeleton';
+import MediaCard from './MediaCard';
+import { pageHomeShelf, revealHomeShelfCard } from '@/lib/home-shelf';
+import { homeMediaKey } from '@/lib/home-catalog-order';
+import type { MediaItem } from '@/lib/tmdb';
+
+export default function EditorialShelf({ items, isLoading }: { items: MediaItem[]; isLoading?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const titles = items.filter(item => item.backdrop_path).slice(0, 10);
+  if (!isLoading && !titles.length) return null;
+  return <section className="catalog-section editorial-shelf" aria-label="Em alta">
+    <div className="section-heading"><h2>Em alta<span className="heading-dot">.</span></h2>
+      <div className="row-arrows">
+        <button type="button" aria-label="Anteriores: Em alta" disabled={!!isLoading} onClick={() => pageHomeShelf(ref.current, -1)}><ChevronLeft size={18}/></button>
+        <button type="button" aria-label="Próximos: Em alta" disabled={!!isLoading} onClick={() => pageHomeShelf(ref.current, 1)}><ChevronRight size={18}/></button>
+      </div>
+    </div>
+    <div ref={ref} className="editorial-grid editorial-rail scrollbar-hide" data-home-shelf aria-busy={!!isLoading} onFocusCapture={event => revealHomeShelfCard(event.target)}>
+      {isLoading ? Array.from({length:4}, (_, index) => <div className="editorial-skeleton horizontal-placeholder" key={index} aria-hidden="true"><SkeletonBlock/></div>)
+        : titles.map(item => <MediaCard key={homeMediaKey(item)} item={item} type={item.media_type === 'movie' || (!item.media_type && item.release_date) ? 'movie' : 'tv'} variant="horizontal"/>)}
+    </div>
+  </section>;
 }

@@ -2,7 +2,7 @@ import { profileStorageKey, PROFILE_EVENT } from "@/lib/profiles";
 import { useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { getTitle, getYear, type MediaItem } from '@/lib/tmdb';
-export interface SavedTitle { id:number; type:'movie'|'tv'; title:string; year:string; poster_path:string|null; backdrop_path:string|null; vote_average:number; savedAt:number }
+export interface SavedTitle { id:number; type:'movie'|'tv'; title:string; year:string; poster_path:string|null; backdrop_path:string|null; vote_average:number; genre_ids?:number[]; savedAt:number }
 const KEY='mox.saved.v1';const listeners=new Set<()=>void>();let cache:SavedTitle[]|undefined;let cacheKey='';
 function load():SavedTitle[]{try{const data:unknown=JSON.parse(localStorage.getItem(profileStorageKey(KEY))||'[]');if(!Array.isArray(data))return[];return data.filter((x):x is SavedTitle=>!!x&&Number.isSafeInteger(x.id)&&x.id>0&&['movie','tv'].includes(x.type)&&typeof x.title==='string'&&typeof x.savedAt==='number');}catch{return[];}}
 function read(){const key=profileStorageKey(KEY);if(cacheKey!==key){cacheKey=key;cache=undefined;}return cache??(cache=load());}
@@ -16,7 +16,7 @@ function write(items:SavedTitle[]){try{localStorage.setItem(profileStorageKey(KE
 export function toggleSavedTitle(item:MediaItem,type:'movie'|'tv'){
  const originKey=profileStorageKey(KEY);const current=read();const old=current.find(x=>x.id===item.id&&x.type===type);
  if(old){if(write(current.filter(x=>x!==old)))toast('Título removido da sua lista',{action:{label:'Desfazer',onClick:()=>{if(profileStorageKey(KEY)!==originKey)return;if(!read().some(x=>x.id===old.id&&x.type===old.type))write([old,...read()]);}}});return;}
- const entry:SavedTitle={id:item.id,type,title:getTitle(item),year:getYear(item),poster_path:item.poster_path,backdrop_path:item.backdrop_path,vote_average:item.vote_average||0,savedAt:Date.now()};
+ const entry:SavedTitle={id:item.id,type,title:getTitle(item),year:getYear(item),poster_path:item.poster_path,backdrop_path:item.backdrop_path,vote_average:item.vote_average||0,genre_ids:item.genre_ids || (item as MediaItem & {genres?:{id:number}[]}).genres?.map(genre=>genre.id),savedAt:Date.now()};
  if(write([entry,...current]))toast.success('Adicionado à sua lista');
 }
-export function savedAsMedia(item:SavedTitle):MediaItem{return{id:item.id,title:item.title,poster_path:item.poster_path,backdrop_path:item.backdrop_path,overview:'',popularity:0,vote_average:item.vote_average,media_type:item.type,release_date:item.type==='movie'?item.year:undefined,first_air_date:item.type==='tv'?item.year:undefined};}
+export function savedAsMedia(item:SavedTitle):MediaItem{return{id:item.id,title:item.title,poster_path:item.poster_path,backdrop_path:item.backdrop_path,overview:'',popularity:0,vote_average:item.vote_average,genre_ids:item.genre_ids,media_type:item.type,release_date:item.type==='movie'?item.year:undefined,first_air_date:item.type==='tv'?item.year:undefined};}

@@ -1,5 +1,7 @@
-import { useState, useEffect } from "react";
-import { fetchTrending, fetchTop10Brasil, fetchCategory, CATEGORIES, MediaItem } from "@/lib/tmdb";
+import { claimHomeTitles } from "@/lib/home-catalog-order";
+import PlatformCatalogRows from "@/components/PlatformCatalogRows";
+import CatalogNotice from "@/components/CatalogNotice";
+import { useHomeCatalog } from "@/hooks/useHomeCatalog";
 import EditorialShelf from "@/components/EditorialShelf";
 import CollectionTiles from "@/components/CollectionTiles";
 import HeroBanner from "@/components/HeroBanner";
@@ -9,52 +11,62 @@ import ContinueWatchingRow from "@/components/ContinueWatchingRow";
 import SiteFooter from "@/components/SiteFooter";
 import Navbar from "@/components/Navbar";
 import { useSavedTitles,savedAsMedia } from "@/hooks/useSavedTitles";
-import { RefreshCw } from "lucide-react";
 import { useWatchProgress } from "@/hooks/useWatchProgress";
 
 const Index = () => {
-  const [trending, setTrending] = useState<MediaItem[]>([]);
-  const [top10, setTop10] = useState<MediaItem[]>([]);
-  const [movies, setMovies] = useState<MediaItem[]>([]);
-  const [series, setSeries] = useState<MediaItem[]>([]);
-  const [anime, setAnime] = useState<MediaItem[]>([]);
-  const [doramas, setDoramas] = useState<MediaItem[]>([]);
-  const [novelas, setNovelas] = useState<MediaItem[]>([]);
-  const [pending,setPending]=useState<Record<string,boolean>>({trending:true,top10:true,movies:true,series:true,anime:true,doramas:true,novelas:true});
-  const [failed,setFailed]=useState<string[]>([]);
-  const [attempt,setAttempt]=useState(0);
+  const { highlights,nowPlaying,trending,top10,movies,series,anime,doramas,novelas,pending,failed,genreRows,retry } = useHomeCatalog();
   const saved=useSavedTitles();
   const { items: watchProgress } = useWatchProgress();
-
-  useEffect(() => {
-    let active=true;setFailed([]);setPending({trending:true,top10:true,movies:true,series:true,anime:true,doramas:true,novelas:true});
-    const run=<T,>(key:string,promise:Promise<T>,apply:(data:T)=>void)=>{void promise.then(data=>{if(active)apply(data);}).catch(()=>{if(active)setFailed(old=>[...old,key]);}).finally(()=>{if(active)setPending(old=>({...old,[key]:false}));});};
-    run('trending',fetchTrending(),setTrending);run('top10',fetchTop10Brasil(),setTop10);
-    run('movies',fetchCategory(CATEGORIES.movies),data=>setMovies(data.results));
-    run('series',fetchCategory(CATEGORIES.series),data=>setSeries(data.results));
-    run('anime',fetchCategory(CATEGORIES.anime),data=>setAnime(data.results));
-    run('doramas',fetchCategory(CATEGORIES.doramas),data=>setDoramas(data.results));
-    run('novelas',fetchCategory(CATEGORIES.novelas),data=>setNovelas(data.results));
-    return()=>{active=false;};
-  }, [attempt]);
+  // Personal rows keep their shortcuts; public rows claim in specified priority order.
+  const seen = new Set<string>();
+  const resume = watchProgress.filter(item => {
+    if (item.completed || item.progress >= 100) return false;
+    const key = item.type + ':' + item.id;
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  });
+  const savedItems = claimHomeTitles(saved.map(savedAsMedia), seen);
+  const editorial = claimHomeTitles(trending, seen, 10, item => Boolean(item.backdrop_path));
+  const ranked = claimHomeTitles(top10, seen, 10);
+  const cinema = claimHomeTitles(nowPlaying, seen, 12);
+  // Leave some of the existing candidate pool available for genre shelves.
+  const popularMovies = claimHomeTitles(movies.map(item => ({...item, media_type: 'movie'})), seen, 12);
+  const popularSeries = claimHomeTitles(series.map(item => ({...item, media_type: 'tv'})), seen, 12);
 
   return (
     <div className="premium-home min-h-screen bg-background">
       <Navbar />
-      <div className="home-intro"><span className="eyebrow">MOX / SEU UNIVERSO DE HISTÓRIAS</span><span>Escolha o que faz seu tempo valer.</span></div>
-      <HeroBanner items={trending} isLoading={pending.trending} />
+      <div className="home-top-space" aria-hidden="true" />
+      <HeroBanner items={highlights} isLoading={(pending.trending || pending.nowPlaying) && !highlights.length} />
       <main className="home-catalog">
-        <CollectionTiles />
-        {failed.length>0&&<div className="catalog-notice home-notice"><span>Algumas coleções não carregaram. Você pode continuar explorando as demais.</span><button onClick={()=>setAttempt(n=>n+1)}><RefreshCw size={13}/> Atualizar</button></div>}
-        <ContinueWatchingRow items={watchProgress} />
-        <Top10Row items={top10} isLoading={pending.top10} />
-        {saved.length>0&&<ContentRow title="Sua lista, seu momento" items={saved.map(savedAsMedia)} mediaType="saved"/>}
-        <EditorialShelf items={trending.slice(2)} />
-        <ContentRow title="Filmes Populares" items={movies} mediaType="filme" isLoading={pending.movies} />
-        <ContentRow title="Séries Mais Bem Avaliadas" items={series} mediaType="serie" isLoading={pending.series} />
-        <ContentRow title="Animes" items={anime} mediaType="anime" isLoading={pending.anime} />
-        <ContentRow title="Doramas" items={doramas} mediaType="dorama" isLoading={pending.doramas} />
-        <ContentRow title="Novelas" items={novelas} mediaType="novela" isLoading={pending.novelas} />
+        {failed.length>0&&<CatalogNotice className="home-notice" onRetry={retry}>Algumas coleções não carregaram. Você pode continuar explorando as demais.</CatalogNotice>}
+        <ContinueWatchingRow items={resume} />
+        {savedItems.length>0&&<ContentRow title="Sua lista, seu momento" items={savedItems} mediaType="saved"/>}
+        <EditorialShelf items={editorial} isLoading={pending.trending && !editorial.length} />
+        <Top10Row items={ranked} isLoading={pending.top10 && !ranked.length} />
+        <ContentRow title="Em cartaz no Brasil" items={cinema} mediaType="filme" isLoading={pending.nowPlaying && !cinema.length} />
+        <CollectionTiles sources={{movies, series, anime, doramas}} />
+        <ContentRow title="Filmes Populares" items={popularMovies} mediaType="filme" isLoading={pending.movies && !popularMovies.length} />
+        <ContentRow title="Séries Mais Bem Avaliadas" items={popularSeries} mediaType="serie" isLoading={pending.series && !popularSeries.length} />
+        <PlatformCatalogRows scope="all" excludeKeys={seen} afterRows={previous => {
+          const claimed = new Set(previous);
+          const genres = genreRows.flatMap(genre => {
+            const candidate = new Set(claimed);
+            const items = claimHomeTitles(genre.items, candidate, 12);
+            if (items.length < 4) return [];
+            candidate.forEach(key => claimed.add(key));
+            return [{title:genre.title, items}];
+          });
+          const animation = claimHomeTitles(anime.map(item => ({...item,media_type:'tv'})), claimed, 12);
+          const dramas = claimHomeTitles(doramas.map(item => ({...item,media_type:'tv'})), claimed, 12);
+          const soaps = claimHomeTitles(novelas.map(item => ({...item,media_type:'tv'})), claimed, 12);
+          return <>
+            {genres.map(genre => <ContentRow key={genre.title} title={genre.title} items={genre.items} mediaType="genre" />)}
+            <ContentRow title="Animes" items={animation} mediaType="anime" isLoading={pending.anime && !animation.length} />
+            <ContentRow title="Doramas" items={dramas} mediaType="dorama" isLoading={pending.doramas && !dramas.length} />
+            <ContentRow title="Novelas" items={soaps} mediaType="novela" isLoading={pending.novelas && !soaps.length} />
+          </>;
+        }} />
       </main>
       <SiteFooter />
     </div>

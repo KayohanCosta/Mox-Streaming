@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import ProfileGate from "./components/ProfileGate";
 import DeviceNavigation from "./components/DeviceNavigation";
+import ViewportMotion from "./components/ViewportMotion";
 const SourceCatalogPage=lazy(()=>import("./pages/SourceCatalogPage"));
 const SourceDetailsPage=lazy(()=>import("./pages/SourceDetailsPage"));
 const MyListPage=lazy(()=>import("./pages/MyListPage"));
@@ -17,6 +18,7 @@ const CategoryPage=lazy(()=>import("./pages/CategoryPage"));
 const TVPage=lazy(()=>import("./pages/TVPage"));
 const AcervoPage=lazy(()=>import("./pages/AcervoPage"));
 import NotFound from "./pages/NotFound";
+import InstitutionalPage from "./pages/InstitutionalPage";
 
 const queryClient = new QueryClient();
 
@@ -27,6 +29,7 @@ const App = () => (
       <Sonner theme="dark" position="bottom-right" closeButton/>
       <BrowserRouter>
         <DeviceNavigation />
+        <ViewportMotion />
         <ProfileGate><Suspense fallback={<PageSkeleton/>}><Routes>
           <Route path="/" element={<Index />} />
           <Route path="/catalog" element={<SourceCatalogPage/>}/>
@@ -37,6 +40,9 @@ const App = () => (
           <Route path="/category/:category" element={<CategoryPage />} />
           <Route path="/tv" element={<TVPage />} />
           <Route path="/acervo" element={<AcervoPage/>}/>
+          <Route path="/termos" element={<InstitutionalPage page="termos"/>}/>
+          <Route path="/privacidade" element={<InstitutionalPage page="privacidade"/>}/>
+          <Route path="/contato" element={<InstitutionalPage page="contato"/>}/>
           <Route path="*" element={<NotFound />} />
         </Routes></Suspense></ProfileGate>
       </BrowserRouter>

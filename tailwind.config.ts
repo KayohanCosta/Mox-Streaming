@@ -13,6 +13,25 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["var(--mox-font-sans)"],
+      },
+      fontSize: {
+        "mox-xs": "var(--mox-text-xs)",
+        "mox-sm": "var(--mox-text-sm)",
+        "mox-action": "var(--mox-text-action)",
+        "mox-body": "var(--mox-text-body)",
+        "mox-tv-label": "var(--mox-tv-text-label)",
+        "mox-tv-base": "var(--mox-tv-text-base)",
+      },
+      spacing: {
+        "mox-2": "var(--mox-space-2)",
+        "mox-3": "var(--mox-space-3)",
+        "mox-4": "var(--mox-space-4)",
+        "mox-touch": "var(--mox-target-touch)",
+        "mox-tv-target": "var(--mox-target-tv)",
+        "mox-tv-safe": "var(--mox-tv-safe-inline)",
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -62,6 +81,9 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        "mox-action": "var(--mox-radius-action)",
+        "mox-detail": "var(--mox-radius-detail-action)",
+        "mox-card": "var(--mox-radius-card)",
       },
       keyframes: {
         "accordion-down": {

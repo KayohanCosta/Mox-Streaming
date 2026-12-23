@@ -26,7 +26,7 @@ export default function TVPage() {
           </div>
         </div>
         <div className="tv-preview-rule" />
-        <div className="tv-preview-foot"><span>UMA NOVA FORMA DE ESTAR AO VIVO.</span><span>EM BREVE NA MOX</span></div>
+        <div className="tv-preview-foot"><span>UMA NOVA FORMA DE ESTAR AO VIVO.</span></div>
       </section>
     </main>
     <SiteFooter />
