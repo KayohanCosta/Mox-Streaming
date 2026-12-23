@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import CatalogImage from './CatalogImage';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, ChevronLeft, ChevronRight, MonitorPlay, Sparkles, Tv, Users } from 'lucide-react';
-import { backdropUrl, fetchTrending, getTitle, getYear, posterUrl, type MediaItem } from '@/lib/tmdb';
+import { backdropUrl, CATEGORIES, fetchCategory, fetchTrending, getTitle, getYear, posterUrl, type MediaItem } from '@/lib/tmdb';
 
 export const WELCOME_KEY = 'mox.welcome-seen';
 
@@ -26,6 +26,7 @@ export const plans: Plan[] = [
   { id: 'familia', name: 'Família', tagline: 'Todo mundo na mesma conta', price: 'R$ 34,90', features: [
     { icon: MonitorPlay, text: '4 telas ao mesmo tempo, Full HD' }, { icon: Users, text: '5 perfis personalizáveis' }, { icon: Tv, text: 'Modo TV com controle remoto' }, { icon: Sparkles, text: 'Acesso antecipado a novidades' }] },
 ];
+const mosaicPattern = ['one', 'one', 'wide', 'big', 'one', 'wide', 'one', 'one', 'big', 'one', 'wide', 'one', 'one', 'wide', 'one', 'big'] as const;
 const faq = [
   { q: 'Como começar?', a: 'Toque em Entrar, escolha seu perfil e pronto.' },
   { q: 'Em quais telas posso assistir?', a: 'No navegador do celular, computador e na TV. Para a TV, abra o endereço do MOX no navegador dela.' },
@@ -45,18 +46,27 @@ export default function WelcomeLanding({ onEnter }: { onEnter: () => void }) {
   const [slide, setSlide] = useState(0);
   useEffect(() => {
     let alive = true;
-    fetchTrending().then(list => { if (alive) setItems(list.filter(i => i.poster_path && i.backdrop_path).slice(0, 12)); }).catch(() => undefined);
+    Promise.allSettled([fetchTrending(), fetchCategory(CATEGORIES.movies), fetchCategory(CATEGORIES.movies, 2), fetchCategory(CATEGORIES.series), fetchCategory(CATEGORIES.anime)]).then(parts => {
+      if (!alive) return;
+      const seen = new Set<number>(); const all: MediaItem[] = [];
+      parts.forEach((part, index) => { if (part.status !== 'fulfilled') return; const list = Array.isArray(part.value) ? part.value : part.value.results; list.forEach(item => { if (!item.poster_path || !item.backdrop_path || seen.has(item.id)) return; seen.add(item.id); all.push({ ...item, media_type: item.media_type ?? (index === 0 ? item.media_type : index >= 3 ? 'tv' : 'movie') }); }); });
+      setItems(all.slice(0, 48));
+    });
     return () => { alive = false; };
   }, []);
   useEffect(() => { document.title = 'MOX | Filmes, séries e TV'; }, []);
-  const hero = items[0];
+  const tiles = items.slice(0, 40);
   const upcoming = items.slice(1, 7);
   const featured = items.slice(6, 12);
   const current = featured.length ? featured[((slide % featured.length) + featured.length) % featured.length] : undefined;
   return <main className="welcome">
     <header className="welcome-header"><span className="brand-wordmark">mox<span>•</span></span><button type="button" className="welcome-enter welcome-enter-small" onClick={onEnter}>Entrar</button></header>
     <section className="welcome-hero" aria-labelledby="welcome-title">
-      {hero && <img className="welcome-hero-art" src={backdropUrl(hero.backdrop_path, 'w1280')} alt="" decoding="async" />}
+      <div className="welcome-mosaic" aria-hidden="true">{tiles.map((item, i) => {
+        const kind = mosaicPattern[i % mosaicPattern.length];
+        const src = kind === 'wide' ? backdropUrl(item.backdrop_path, 'w300') : posterUrl(item.poster_path, kind === 'big' ? 'w342' : 'w185');
+        return <img key={`${item.media_type}-${item.id}`} className={`mosaic-tile mosaic-${kind}`} src={src} alt="" loading={i < 12 ? 'eager' : 'lazy'} decoding="async" />;
+      })}</div>
       <div className="welcome-hero-copy">
         <p className="welcome-eyebrow">HISTÓRIAS PARA TODOS OS SEUS MOMENTOS</p>
         <h1 id="welcome-title">MOX</h1>
