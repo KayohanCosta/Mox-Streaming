@@ -44,7 +44,9 @@ export default function useCardReturnFocus() {
     const origin = origins.current.get(key);
     if (!origin) return;
     let frame = 0;
+    // eslint-disable-next-line prefer-const -- assigned after the closures that read them
     let observer: MutationObserver | undefined;
+    // eslint-disable-next-line prefer-const
     let timeout: ReturnType<typeof setTimeout>;
     const stop = () => {
       observer?.disconnect(); cancelAnimationFrame(frame); clearTimeout(timeout);

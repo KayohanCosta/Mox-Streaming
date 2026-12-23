@@ -3,13 +3,13 @@ import { runInNewContext } from 'node:vm';
 import { expect, it, vi } from 'vitest';
 
 function worker() {
-  const handlers = new Map<string, (event: any) => void>();
+  const handlers = new Map<string, (event: unknown) => void>();
   const offline = { offline: true };
   const match = vi.fn().mockResolvedValue(offline);
   const put = vi.fn();
   const fetch = vi.fn().mockRejectedValue(new Error('offline'));
   const caches = { open: vi.fn().mockResolvedValue({ match, put }), keys: vi.fn().mockResolvedValue(['mox-shell-old','unrelated']), delete: vi.fn() };
-  const self = { location: { origin: 'https://mox.test' }, addEventListener: (name: string, callback: (event: any) => void) => handlers.set(name, callback), clients: { claim: vi.fn() }, skipWaiting: vi.fn() };
+  const self = { location: { origin: 'https://mox.test' }, addEventListener: (name: string, callback: (event: unknown) => void) => handlers.set(name, callback), clients: { claim: vi.fn() }, skipWaiting: vi.fn() };
   const template = readFileSync('build/pwa-worker.js', 'utf8').replace('__MOX_CACHE__', 'mox-shell-new').replace('__MOX_FILES__', JSON.stringify(['/offline.html','/assets/index-hash.js']));
   class StaticRequest { constructor(public url: string, public options: object) {} }
   runInNewContext(template, { self, caches, fetch, URL, Request: StaticRequest, Response: { error: () => null } });
