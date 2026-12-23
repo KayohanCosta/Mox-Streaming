@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Check, ChevronLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import TvTextInput from './TvTextInput';
+import WelcomeLanding, { markWelcomeSeen, welcomeSeen } from './WelcomeLanding';
 import { activeProfileId, getProfiles, lastProfileId, PROFILE_COLORS, PROFILE_EVENT, removeProfile, selectProfile, updateProfiles, type Profile } from '@/lib/profiles';
 
 export function ProfileAvatar({ profile, small = false }: { profile: Profile; small?: boolean }) {
@@ -15,6 +16,7 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   const [managing, setManaging] = useState(false);
   const [editing, setEditing] = useState<Profile | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [welcomed, setWelcomed] = useState(welcomeSeen);
   useEffect(() => {
     const refresh = () => { setProfiles(getProfiles()); setActive(activeProfileId()); };
     window.addEventListener(PROFILE_EVENT, refresh); window.addEventListener('storage', refresh);
@@ -22,6 +24,7 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   }, []);
   const choosing = !active || location.pathname === '/profiles';
   useEffect(() => { if (choosing) document.title = 'Quem está assistindo? | MOX'; }, [choosing]);
+  if (choosing && !active && !welcomed && location.pathname === '/') return <WelcomeLanding onEnter={() => { markWelcomeSeen(); setWelcomed(true); }} />;
   if (!choosing) return <div key={active}>{children}</div>;
   const choose = (profile: Profile) => {
     if (managing) { setEditing({ ...profile }); setDeleting(false); return; }

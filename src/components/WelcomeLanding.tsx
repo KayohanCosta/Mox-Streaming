@@ -1,0 +1,76 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { backdropUrl, fetchTrending, getTitle, getYear, posterUrl, type MediaItem } from '@/lib/tmdb';
+
+export const WELCOME_KEY = 'mox.welcome-seen';
+
+const genreTiles = [
+  { label: 'Filmes', tag: 'Cinema', to: '/category/movies' },
+  { label: 'Séries', tag: 'Maratonas', to: '/category/series' },
+  { label: 'Animes', tag: 'Coleção', to: '/category/anime' },
+  { label: 'Doramas', tag: 'Coleção', to: '/category/doramas' },
+  { label: 'Novelas', tag: 'Coleção', to: '/category/novelas' },
+  { label: 'TV ao vivo', tag: 'Canais', to: '/tv' },
+  { label: 'Acervo', tag: 'Descubra', to: '/acervo' },
+];
+const faq = [
+  { q: 'Como começar?', a: 'Toque em Entrar, escolha seu perfil e pronto.' },
+  { q: 'Em quais telas posso assistir?', a: 'No navegador do celular, computador e na TV. Para a TV, abra o endereço do MOX no navegador dela.' },
+  { q: 'Meu histórico fica salvo?', a: 'Perfis, lista e histórico ficam salvos neste navegador.' },
+  { q: 'Posso instalar como app?', a: 'Sim, o MOX é um PWA: use "Instalar" ou "Adicionar à tela inicial" no navegador.' },
+];
+
+export function markWelcomeSeen() {
+  try { sessionStorage.setItem(WELCOME_KEY, '1'); } catch { /* storage may be blocked */ }
+}
+export function welcomeSeen() {
+  try { return sessionStorage.getItem(WELCOME_KEY) === '1'; } catch { return true; }
+}
+
+export default function WelcomeLanding({ onEnter }: { onEnter: () => void }) {
+  const [items, setItems] = useState<MediaItem[]>([]);
+  const [slide, setSlide] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    fetchTrending().then(list => { if (alive) setItems(list.filter(i => i.poster_path && i.backdrop_path).slice(0, 12)); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+  useEffect(() => { document.title = 'MOX | Filmes, séries e TV'; }, []);
+  const hero = items[0];
+  const upcoming = items.slice(1, 7);
+  const featured = items.slice(6, 12);
+  const current = featured.length ? featured[((slide % featured.length) + featured.length) % featured.length] : undefined;
+  return <main className="welcome">
+    <header className="welcome-header"><span className="brand-wordmark">mox<span>•</span></span><button type="button" className="welcome-enter welcome-enter-small" onClick={onEnter}>Entrar</button></header>
+    <section className="welcome-hero" aria-labelledby="welcome-title">
+      {hero && <img className="welcome-hero-art" src={backdropUrl(hero.backdrop_path, 'w1280')} alt="" decoding="async" />}
+      <div className="welcome-hero-copy">
+        <p className="welcome-eyebrow">HISTÓRIAS PARA TODOS OS SEUS MOMENTOS</p>
+        <h1 id="welcome-title">MOX</h1>
+        <p className="welcome-lead">Filmes, séries, animes, doramas e TV ao vivo em um só lugar.</p>
+        <button type="button" data-tv-initial-focus className="welcome-enter" onClick={onEnter}>Entrar <ArrowRight size={18} aria-hidden="true" /></button>
+      </div>
+    </section>
+    <section className="welcome-section" aria-labelledby="welcome-genres">
+      <h2 id="welcome-genres">Milhares de títulos para explorar</h2>
+      <div className="welcome-tiles">{genreTiles.map(t => <Link key={t.to} to={t.to} onClick={() => { markWelcomeSeen(); }} className="welcome-tile"><small>{t.tag}</small><strong>{t.label}</strong></Link>)}</div>
+    </section>
+    {upcoming.length > 0 && <section className="welcome-section" aria-labelledby="welcome-new">
+      <h2 id="welcome-new">Em alta agora</h2>
+      <ul className="welcome-posters">{upcoming.map(item => <li key={`${item.media_type}-${item.id}`}><img src={posterUrl(item.poster_path, 'w342')} alt={getTitle(item)} loading="lazy" decoding="async" /><span>{getTitle(item)}</span><small>{getYear(item)}</small></li>)}</ul>
+      <button type="button" className="welcome-enter" onClick={onEnter}>Entrar para assistir</button>
+    </section>}
+    {current && <section className="welcome-section welcome-feature" aria-labelledby="welcome-all">
+      <h2 id="welcome-all">Tudo isso e muito mais</h2>
+      <div className="welcome-carousel"><button type="button" aria-label="Anterior" onClick={() => setSlide(slide - 1)}><ChevronLeft size={22} /></button>
+        <figure><img src={backdropUrl(current.backdrop_path, 'w780')} alt="" decoding="async" /><figcaption>{getTitle(current)}</figcaption></figure>
+        <button type="button" aria-label="Próximo" onClick={() => setSlide(slide + 1)}><ChevronRight size={22} /></button></div>
+    </section>}
+    <section className="welcome-section" aria-labelledby="welcome-faq">
+      <h2 id="welcome-faq">Perguntas frequentes</h2>
+      <div className="welcome-faq">{faq.map(f => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
+    </section>
+    <footer className="welcome-footer"><nav aria-label="Rodapé"><Link to="/termos" onClick={markWelcomeSeen}>Termos</Link><Link to="/privacidade" onClick={markWelcomeSeen}>Privacidade</Link><Link to="/contato" onClick={markWelcomeSeen}>Contato</Link></nav><span>MOX © {new Date().getFullYear()}</span></footer>
+  </main>;
+}

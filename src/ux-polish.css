@@ -366,3 +366,41 @@ html .nav-drawer.nav-drawer .nav-drawer-link:is(:focus, :focus-visible) {
 html .nav-drawer.nav-drawer .nav-drawer-link:is(:focus, :focus-visible) > svg:first-child,
 html .nav-drawer.nav-drawer .nav-drawer-link:is(:focus, :focus-visible) .nav-drawer-chevron { color: #0e0b14; opacity: 1; transform: none; }
 html .nav-drawer.nav-drawer .nav-drawer-link:is(:focus, :focus-visible)::before { background: #0e0b14; }
+
+/* 22. Welcome / entry landing */
+.welcome{min-height:100svh;background:#08080d;color:#f9f8fc}
+.welcome-header{position:absolute;inset:0 0 auto 0;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:28px clamp(20px,5vw,80px);background:linear-gradient(#08080dcc,transparent)}
+.welcome-hero{position:relative;min-height:min(86svh,780px);display:flex;align-items:center;justify-content:center;text-align:center;padding:120px 24px 80px;overflow:hidden;isolation:isolate}
+.welcome-hero-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;filter:saturate(.9)}
+.welcome-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 45%,#08080d66,#08080dcc 70%),linear-gradient(transparent 55%,#08080d)}
+.welcome-hero-copy{max-width:640px;display:grid;gap:18px;justify-items:center}
+.welcome-eyebrow{font-size:12px;letter-spacing:.2em;color:#d4acff;margin:0}
+.welcome-hero h1{font-size:clamp(56px,11vw,120px);line-height:.95;font-weight:800;letter-spacing:-.04em;margin:0}
+.welcome-lead{font-size:clamp(16px,2vw,20px);color:#e6e2ee;margin:0}
+.welcome-enter{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:999px;background:#fff;color:#111;font-weight:700;font-size:16px;padding:14px 32px;cursor:pointer;transition:transform .2s ease}
+.welcome-enter:hover{transform:scale(1.04)}
+.welcome-enter-small{padding:9px 22px;font-size:14px;background:#ffffff1f;color:#fff}
+.welcome-section{padding:56px clamp(20px,5vw,80px);display:grid;gap:26px;justify-items:center;text-align:center}
+.welcome-section h2{font-size:clamp(20px,3vw,30px);letter-spacing:.06em;text-transform:uppercase;margin:0}
+.welcome-tiles{width:100%;max-width:1200px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.welcome-tile{display:grid;gap:6px;text-align:left;padding:22px 20px;border-radius:14px;background:linear-gradient(140deg,#2a1a4a,#14101f);border:1px solid #ffffff14;color:#fff;text-decoration:none;transition:transform .2s ease,border-color .2s ease}
+.welcome-tile small{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#d4acff}
+.welcome-tile strong{font-size:20px}
+.welcome-tile:hover,.welcome-tile:focus-visible{transform:scale(1.05);border-color:#fff;outline:none}
+.welcome-posters{list-style:none;margin:0;padding:0;width:100%;max-width:1200px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px}
+.welcome-posters li{display:grid;gap:6px;text-align:left}
+.welcome-posters img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:#1a1626}
+.welcome-posters span{font-weight:600;font-size:14px}.welcome-posters small{color:#a9a3b8}
+.welcome-carousel{display:flex;align-items:center;gap:14px;width:100%;max-width:900px}
+.welcome-carousel figure{margin:0;flex:1;position:relative}
+.welcome-carousel img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px}
+.welcome-carousel figcaption{position:absolute;left:18px;bottom:14px;font-weight:700;text-shadow:0 2px 12px #000}
+.welcome-carousel button{width:44px;height:44px;border-radius:50%;border:0;background:#ffffff1f;color:#fff;display:grid;place-items:center;cursor:pointer}
+.welcome-carousel button:focus-visible{background:#fff;color:#111;outline:none;transform:scale(1.08)}
+.welcome-faq{width:100%;max-width:760px;text-align:left;display:grid;gap:10px}
+.welcome-faq details{border-radius:12px;background:#ffffff0d;padding:16px 18px}
+.welcome-faq summary{cursor:pointer;font-weight:600}
+.welcome-faq p{margin:10px 0 0;color:#cfcadb}
+.welcome-footer{display:flex;flex-wrap:wrap;gap:16px 28px;justify-content:space-between;padding:32px clamp(20px,5vw,80px);border-top:1px solid #ffffff14;color:#a9a3b8;font-size:13px}
+.welcome-footer nav{display:flex;gap:22px}.welcome-footer a{color:inherit}
+@media(max-width:600px){.welcome-hero{min-height:78svh}.welcome-carousel button{width:36px;height:36px}}
