@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import CatalogImage from './CatalogImage';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, ChevronLeft, ChevronRight, MonitorPlay, Sparkles, Tv, Users } from 'lucide-react';
-import { backdropUrl, CATEGORIES, fetchCategory, fetchTrending, getTitle, getYear, posterUrl, type MediaItem } from '@/lib/tmdb';
+import { Check, ChevronLeft, ChevronRight, MonitorPlay, Sparkles, Tv, Users } from 'lucide-react';
+import { backdropUrl, CATEGORIES, fetchCategory, fetchNowPlayingBrazil, fetchTrending, getTitle, posterUrl, type MediaItem } from '@/lib/tmdb';
 
 export const WELCOME_KEY = 'mox.welcome-seen';
 
@@ -14,6 +14,10 @@ const genreTiles = [
   { label: 'Novelas', tag: 'Coleção', to: '/category/novelas' },
   { label: 'TV ao vivo', tag: 'Canais', to: '/tv' },
   { label: 'Acervo', tag: 'Descubra', to: '/acervo' },
+];
+const genreTabs = [
+  { id: 18, label: 'Drama' }, { id: 28, label: 'Ação' }, { id: 35, label: 'Comédia' }, { id: 16, label: 'Animação' },
+  { id: 878, label: 'Ficção científica' }, { id: 27, label: 'Terror' }, { id: 10749, label: 'Romance' },
 ];
 
 type Plan = { id: string; name: string; tagline: string; price: string; featured?: boolean; features: { icon: typeof Check; text: string }[] };
@@ -89,28 +93,40 @@ export function welcomeSeen() {
 
 export default function WelcomeLanding({ onEnter: finish }: { onEnter: () => void }) {
   const [step, setStep] = useState<'landing' | 'loading' | 'signin' | 'plans'>('landing');
-  const onEnter = () => setStep('loading');
-  useEffect(() => { if (step !== 'loading') return; const t = setTimeout(() => setStep('signin'), 600); return () => clearTimeout(t); }, [step]);
   const [items, setItems] = useState<MediaItem[]>([]);
-  const [slide, setSlide] = useState(0);
+  const [premieres, setPremieres] = useState<MediaItem[]>([]);
+  const [billing, setBilling] = useState<'annual' | 'monthly'>('monthly');
+  const [tab, setTab] = useState(0);
+  const [byGenre, setByGenre] = useState<Record<number, MediaItem[]>>({});
+  useEffect(() => { if (step !== 'loading') return; const t = setTimeout(() => setStep('signin'), 600); return () => clearTimeout(t); }, [step]);
+  useEffect(() => { document.title = 'MOX | Filmes, séries e TV'; }, []);
   useEffect(() => {
     let alive = true;
-    Promise.allSettled([fetchTrending(), fetchCategory(CATEGORIES.movies), fetchCategory(CATEGORIES.movies, 2), fetchCategory(CATEGORIES.series), fetchCategory(CATEGORIES.anime)]).then(parts => {
+    Promise.allSettled([fetchTrending(), fetchCategory(CATEGORIES.movies), fetchCategory(CATEGORIES.movies, 2), fetchCategory(CATEGORIES.series), fetchCategory(CATEGORIES.anime), fetchNowPlayingBrazil()]).then(parts => {
       if (!alive) return;
       const seen = new Set<number>(); const all: MediaItem[] = [];
-      parts.forEach((part, index) => { if (part.status !== 'fulfilled') return; const list = Array.isArray(part.value) ? part.value : part.value.results; list.forEach(item => { if (!item.poster_path || !item.backdrop_path || seen.has(item.id)) return; seen.add(item.id); all.push({ ...item, media_type: item.media_type ?? (index === 0 ? item.media_type : index >= 3 ? 'tv' : 'movie') }); }); });
+      parts.slice(0, 5).forEach((part, index) => { if (part.status !== 'fulfilled') return; const list = Array.isArray(part.value) ? part.value : part.value.results; list.forEach(item => { if (!item.poster_path || !item.backdrop_path || seen.has(item.id)) return; seen.add(item.id); all.push({ ...item, media_type: item.media_type ?? (index >= 3 ? 'tv' : 'movie') }); }); });
       setItems(all.slice(0, 48));
+      const now = parts[5].status === 'fulfilled' ? (parts[5].value as MediaItem[]).filter(i => i.backdrop_path) : [];
+      setPremieres((now.length >= 6 ? now : all).filter(i => i.backdrop_path).slice(0, 6));
     });
     return () => { alive = false; };
   }, []);
-  useEffect(() => { document.title = 'MOX | Filmes, séries e TV'; }, []);
-  const tiles = items.slice(0, 40);
-  const upcoming = items.slice(1, 7);
-  const featured = items.slice(6, 12);
-  const current = featured.length ? featured[((slide % featured.length) + featured.length) % featured.length] : undefined;
+  const activeTab = genreTabs[tab];
+  useEffect(() => {
+    if (byGenre[activeTab.id]) return;
+    let alive = true;
+    fetchCategory(`discover/movie?sort_by=popularity.desc&with_genres=${activeTab.id}&vote_count.gte=200`).then(r => { if (alive) setByGenre(prev => ({ ...prev, [activeTab.id]: r.results.filter(i => i.backdrop_path).slice(0, 6) })); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [activeTab.id, byGenre]);
+  const start = () => setStep('loading');
+  const toPlans = () => document.getElementById('welcome-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (step !== 'landing') return <EntryFlow step={step} goSignin={() => setStep('signin')} goPlans={() => setStep('plans')} finish={finish} />;
+  const tiles = items.slice(0, 40);
+  const cheapest = money(Math.min(...plans.map(p => Math.round(monthlyPrice(p.price) * 100))));
+  const genreItems = byGenre[activeTab.id] ?? [];
   return <main className="welcome">
-    <header className="welcome-header"><span className="brand-wordmark">mox<span>•</span></span><button type="button" className="welcome-enter welcome-enter-small" onClick={onEnter}>Entrar</button></header>
+    <header className="welcome-header"><span className="brand-wordmark">mox<span>•</span></span><div className="welcome-actions"><button type="button" className="welcome-enter welcome-enter-small is-dark" onClick={start}>Entrar</button><button type="button" className="welcome-enter welcome-enter-small" onClick={toPlans}>Assine agora</button></div></header>
     <section className="welcome-hero" aria-labelledby="welcome-title">
       <div className="welcome-mosaic" aria-hidden="true">{tiles.map((item, i) => {
         const kind = mosaicPattern[i % mosaicPattern.length];
@@ -118,39 +134,43 @@ export default function WelcomeLanding({ onEnter: finish }: { onEnter: () => voi
         return <img key={`${item.media_type}-${item.id}`} className={`mosaic-tile mosaic-${kind}`} src={src} alt="" loading={i < 12 ? 'eager' : 'lazy'} decoding="async" />;
       })}</div>
       <div className="welcome-hero-copy">
-        <p className="welcome-eyebrow">HISTÓRIAS PARA TODOS OS SEUS MOMENTOS</p>
-        <h1 id="welcome-title">MOX</h1>
-        <p className="welcome-lead">Filmes, séries, animes, doramas e TV ao vivo em um só lugar.</p>
-        <button type="button" data-tv-initial-focus className="welcome-enter" onClick={onEnter}>Entrar <ArrowRight size={18} aria-hidden="true" /></button>
+        <h1 id="welcome-title">MOX<span className="welcome-dot" aria-hidden="true" /></h1>
+        <p className="welcome-lead">Planos a partir de <strong>{cheapest}/mês</strong></p>
+        <button type="button" data-tv-initial-focus className="welcome-enter" onClick={toPlans}>Assine agora</button>
       </div>
     </section>
-    <section className="welcome-section" aria-labelledby="welcome-genres">
-      <h2 id="welcome-genres">Milhares de títulos para explorar</h2>
-      <div className="welcome-tiles">{genreTiles.map(t => <Link key={t.to} to={t.to} onClick={() => { markWelcomeSeen(); }} className="welcome-tile"><small>{t.tag}</small><strong>{t.label}</strong></Link>)}</div>
+    <section className="welcome-section" aria-labelledby="welcome-plans-title" id="welcome-plans">
+      <h2 id="welcome-plans-title">Escolha o melhor plano para você</h2>
+      <div className="billing-toggle" role="tablist" aria-label="Cobrança"><button type="button" role="tab" aria-selected={billing === 'annual'} onClick={() => setBilling('annual')}>Anual parcelado <em>Economize 25%</em></button><button type="button" role="tab" aria-selected={billing === 'monthly'} onClick={() => setBilling('monthly')}>Mensal</button></div>
+      <div className="plan-grid">{plans.map(plan => {
+        const base = Math.round(monthlyPrice(plan.price) * 100); const price = billing === 'annual' ? Math.round(base * 0.75) : base;
+        return <article key={plan.id} className="plan-card" aria-labelledby={`plan-${plan.id}`}>
+          <header><h3 id={`plan-${plan.id}`}>{plan.name}</h3></header>
+          <ul>{plan.features.map(f => <li key={f.text}><f.icon size={18} aria-hidden="true" /><span>{f.text}</span></li>)}</ul>
+          <footer><p className="plan-price"><strong>{money(price)}</strong><span>/mês</span></p>
+            <button type="button" className="plan-select" onClick={() => setStep('plans')}>Selecionar plano</button></footer>
+        </article>;
+      })}</div>
+      <p className="plan-note">Sem cobrança no acesso antecipado: os valores mostram como será a oferta do MOX. Telas simultâneas e perfis por plano ainda não são limitados pelo app. Economia anual calculada sobre 12 meses de plano mensal.</p>
     </section>
-    <section className="welcome-section" aria-labelledby="welcome-plans">
-      <p className="welcome-eyebrow">ESCOLHA O SEU</p>
-      <h2 id="welcome-plans">Planos para cada jeito de assistir</h2>
-      <div className="plan-grid">{plans.map(plan => <article key={plan.id} className={`plan-card${plan.featured ? ' is-featured' : ''}`} aria-labelledby={`plan-${plan.id}`}>
-        {plan.featured && <span className="plan-badge">Mais escolhido</span>}
-        <header><h3 id={`plan-${plan.id}`}>{plan.name}</h3><p>{plan.tagline}</p></header>
-        <ul>{plan.features.map(f => <li key={f.text}><f.icon size={18} aria-hidden="true" /><span>{f.text}</span></li>)}</ul>
-        <footer><p className="plan-price"><strong>{plan.price}</strong><span>/mês</span></p><small className="plan-free">Grátis durante o acesso antecipado</small>
-          <button type="button" className="plan-select" onClick={onEnter}>Selecionar plano</button></footer>
-      </article>)}</div>
-      <p className="plan-note">Sem cobrança no acesso antecipado. Os planos mostram como será a oferta do MOX; você pode trocar de plano quando quiser.</p>
+    <section className="welcome-section welcome-wide" aria-labelledby="welcome-genres">
+      <h2 id="welcome-genres">Milhares de histórias esperando por você</h2>
+      <div className="welcome-tall-track">{genreTiles.map((t, i) => { const ref = items[i * 3]; return <Link key={t.to} to={t.to} onClick={markWelcomeSeen} className="welcome-tall">
+        {ref && <img src={posterUrl(ref.poster_path, 'w342')} alt="" loading="lazy" decoding="async" />}
+        <span className="welcome-tall-copy"><strong>{t.label}</strong><small>{t.tag}</small>{ref && <em>{getTitle(ref)}</em>}</span></Link>; })}</div>
     </section>
-    {upcoming.length > 0 && <section className="welcome-section" aria-labelledby="welcome-new">
-      <h2 id="welcome-new">Em alta agora</h2>
-      <ul className="welcome-posters">{upcoming.map(item => <li key={`${item.media_type}-${item.id}`}><CatalogImage src={posterUrl(item.poster_path, 'w342')} alt={getTitle(item)} width={342} height={513} /><span>{getTitle(item)}</span><small>{getYear(item)}</small></li>)}</ul>
-      <button type="button" className="welcome-enter" onClick={onEnter}>Entrar para assistir</button>
+    {premieres.length > 0 && <section className="welcome-section" aria-labelledby="welcome-new">
+      <h2 id="welcome-new">Estreias, estreias e mais estreias</h2>
+      <ul className="welcome-grid3">{premieres.map(item => <li key={`${item.media_type}-${item.id}`}><img src={backdropUrl(item.backdrop_path, 'w500')} alt={getTitle(item)} loading="lazy" decoding="async" /><span>{getTitle(item)}</span></li>)}</ul>
+      <button type="button" className="welcome-enter" onClick={toPlans}>Assine agora</button>
     </section>}
-    {current && <section className="welcome-section welcome-feature" aria-labelledby="welcome-all">
-      <h2 id="welcome-all">Tudo isso e muito mais</h2>
-      <div className="welcome-carousel"><button type="button" aria-label="Anterior" onClick={() => setSlide(slide - 1)}><ChevronLeft size={22} /></button>
-        <figure><CatalogImage src={backdropUrl(current.backdrop_path, 'w780')} alt="" width={780} height={439} /><figcaption>{getTitle(current)}</figcaption></figure>
-        <button type="button" aria-label="Próximo" onClick={() => setSlide(slide + 1)}><ChevronRight size={22} /></button></div>
-    </section>}
+    <section className="welcome-section" aria-labelledby="welcome-all">
+      <h2 id="welcome-all">Tudo isso e muito mais está no MOX</h2>
+      <div className="welcome-genre-tabs"><button type="button" aria-label="Gênero anterior" onClick={() => setTab((tab + genreTabs.length - 1) % genreTabs.length)}><ChevronLeft size={22} /></button>
+        <div role="tablist" aria-label="Gêneros">{[-1, 0, 1].map(offset => { const idx = (tab + offset + genreTabs.length) % genreTabs.length; return <button key={offset} type="button" role="tab" aria-selected={offset === 0} className={offset === 0 ? 'is-active' : ''} onClick={() => setTab(idx)}>{genreTabs[idx].label}</button>; })}</div>
+        <button type="button" aria-label="Próximo gênero" onClick={() => setTab((tab + 1) % genreTabs.length)}><ChevronRight size={22} /></button></div>
+      <ul className="welcome-grid3 welcome-grid3-genre">{genreItems.map(item => <li key={item.id}><img src={backdropUrl(item.backdrop_path, 'w500')} alt={getTitle(item)} loading="lazy" decoding="async" /><span>{getTitle(item)}</span></li>)}</ul>
+    </section>
     <section className="welcome-section" aria-labelledby="welcome-faq">
       <h2 id="welcome-faq">Perguntas frequentes</h2>
       <div className="welcome-faq">{faq.map(f => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>

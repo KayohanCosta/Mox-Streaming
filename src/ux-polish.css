@@ -510,3 +510,64 @@ html.tv-mode .welcome-mosaic{gap:6px}
 .entry-continue{justify-self:center}
 @media(max-width:900px){.entry-plans{grid-template-columns:1fr}.entry-plan{min-height:0}}
 html.tv-mode .entry-spinner{animation-duration:1.2s}
+
+/* 26b. Entry flow in the MOX palette (same layout pattern, MOX colors) */
+.entry{background:radial-gradient(ellipse 90% 55% at 50% 0,#2a1745aa,transparent 62%),radial-gradient(ellipse at 50% 100%,#1a0f2e66,transparent 55%),#08080d}
+.entry-spinner{border-color:#d4acff33;border-top-color:#d4acff}
+.entry-card{background:#12101c;border:1px solid #d4acff1f}
+.entry-card input{background:#0b0a12;border-color:#d4acff40}
+.entry-card input:focus{border-color:#d4acff;box-shadow:0 0 0 2px #d4acff}
+.entry-primary{background:linear-gradient(135deg,#a879ff,#7c4ae0);color:#fff}
+.entry-primary:hover,.entry-primary:focus-visible{background:linear-gradient(135deg,#bf98ff,#8d5cf0);color:#fff}
+.entry-inline{color:#d4acff}
+.entry-link:hover,.entry-link:focus-visible{border-bottom-color:#d4acff}
+.billing-toggle{border-bottom-color:#d4acff2e}
+.billing-toggle button[aria-selected="true"]{border-bottom-color:#d4acff}
+.billing-toggle em{color:#d4acff}
+.entry-plan{background:linear-gradient(#1a1429,#110e1b);border:2px solid #d4acff14}
+.entry-plan li{border-top-color:#d4acff22}
+.entry-plan li svg{color:#d4acff}
+.entry-plan:focus-visible,.entry-plan.is-selected{border-color:#d4acff;box-shadow:0 0 0 1px #d4acff,0 18px 50px #7a45ff33}
+.entry-footer a{color:#e6e2ee}
+
+/* 27. Purple dot of the MOX wordmark on the welcome hero */
+.welcome-hero h1{display:inline-flex;align-items:flex-end}
+.welcome-dot{display:inline-block;width:.15em;height:.15em;margin-left:.05em;margin-bottom:.07em;border-radius:50%;background:linear-gradient(135deg,#c8a2ff,#8a52f0);box-shadow:0 0 .25em #a879ff88}
+
+/* 28. Landing sections, same order and pattern as the reference, in MOX style */
+.welcome-header{position:sticky;top:0;background:linear-gradient(#08080df2,#08080d99);padding:16px clamp(20px,4vw,60px)}
+.welcome-actions{display:flex;gap:10px}
+.welcome-enter-small{background:#e4e1ec;color:#12091f;padding:10px 20px;font-size:14px}
+.welcome-enter-small.is-dark{background:#1c1826;color:#fff;box-shadow:inset 0 0 0 1px #d4acff55}
+.welcome-enter-small:focus-visible{box-shadow:0 0 0 3px #fff}
+.welcome-hero{margin-top:-72px;min-height:min(86svh,760px)}
+.welcome-hero-copy{gap:14px}
+.welcome-lead{font-size:clamp(17px,2.2vw,22px)}
+.welcome-lead strong{font-weight:800}
+.welcome-wide{padding-inline:0}
+.welcome-wide h2{padding-inline:20px}
+.welcome-tall-track{width:100%;display:flex;gap:2px;overflow-x:auto;padding:0 clamp(16px,4vw,60px) 14px;scroll-snap-type:x proximity}
+.welcome-tall{position:relative;flex:1 0 clamp(150px,13vw,230px);aspect-ratio:2/3.1;overflow:hidden;border-radius:0;scroll-snap-align:start;color:#fff;text-decoration:none;display:flex;align-items:flex-end;background:#18142a}
+.welcome-tall img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.welcome-tall::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,#08080dee 88%)}
+.welcome-tall-copy{position:relative;z-index:1;width:100%;display:grid;gap:4px;justify-items:center;padding:0 10px 16px;text-align:center}
+.welcome-tall-copy strong{font-size:17px;text-transform:uppercase;letter-spacing:.02em}
+.welcome-tall-copy small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#cfc3e8}
+.welcome-tall-copy em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+.welcome-tall:hover,.welcome-tall:focus-visible{outline:none;filter:brightness(1.12)}
+.welcome-tall:focus-visible{box-shadow:inset 0 0 0 3px #fff}
+.welcome-grid3{list-style:none;margin:0;padding:0;width:100%;max-width:1120px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.welcome-grid3 li{position:relative;aspect-ratio:16/9;overflow:hidden;background:#18142a}
+.welcome-grid3 img{width:100%;height:100%;object-fit:cover;display:block}
+.welcome-grid3 span{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 10px;font-size:13px;font-weight:700;text-align:left;background:linear-gradient(transparent,#08080dd9)}
+.welcome-genre-tabs{display:flex;align-items:center;gap:8px;width:100%;max-width:1120px;justify-content:space-between}
+.welcome-genre-tabs>div{display:flex;flex:1;justify-content:center;gap:clamp(18px,6vw,90px)}
+.welcome-genre-tabs button{background:none;border:0;color:#fff;cursor:pointer}
+.welcome-genre-tabs [role=tab]{font-size:clamp(22px,3.4vw,40px);font-weight:300;opacity:.45;padding:4px 6px;border-bottom:2px solid transparent}
+.welcome-genre-tabs [role=tab].is-active{opacity:1;border-bottom-color:#d4acff}
+.welcome-genre-tabs>button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
+.welcome-genre-tabs button:focus-visible{outline:none;box-shadow:0 0 0 3px #fff}
+.plan-card:hover{transform:none}
+.plan-card.is-featured,.plan-badge{all:unset}
+.welcome-section .billing-toggle{margin:0}
+@media(max-width:760px){.welcome-grid3{grid-template-columns:repeat(2,1fr)}.welcome-genre-tabs [role=tab]{font-size:20px}}
