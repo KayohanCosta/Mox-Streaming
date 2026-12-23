@@ -4,12 +4,14 @@ import {afterEach,beforeEach,expect,it,vi} from "vitest";
 import DetailsPage from "./DetailsPage";
 import {resolveEpisodeStream} from "@/lib/redecanais";
 import {getWatchProgress} from "@/hooks/useWatchProgress";
+import {useTitleAvailability} from "@/lib/titleAvailability";
+vi.mock("@/lib/titleAvailability",async importOriginal=>({...await importOriginal<typeof import("@/lib/titleAvailability")>(),useTitleAvailability:vi.fn(()=>"available")}));
 vi.mock("@/components/Navbar",()=>({default:()=>null}));
 vi.mock("@/components/ContentRow",()=>({default:()=>null}));
 vi.mock("@/lib/tmdb",async importOriginal=>({...await importOriginal<typeof import("@/lib/tmdb")>(),
  fetchDetails:vi.fn(async()=>({id:84958,name:"Loki",original_name:"Loki",first_air_date:"2021-01-01",poster_path:null,backdrop_path:null,overview:"",vote_average:8,genres:[],credits:{crew:[],cast:[]},seasons:[{season_number:1,episode_count:2},{season_number:2,episode_count:1}]})),
  fetchSeasonEpisodes:vi.fn(async(_id:number,s:number)=>(s===1?[1,2]:[1]).map(e=>({id:s*10+e,episode_number:e,name:`Episódio ${e}`,overview:"",still_path:null,vote_average:8}))),
- fetchVideos:vi.fn(async()=>[]),fetchSimilar:vi.fn(async()=>[]),fetchCertification:vi.fn(async()=>"14")
+ fetchVideos:vi.fn(async()=>[]),fetchOriginalTrailer:vi.fn(async()=>null),fetchCinemaAvailability:vi.fn(async()=>false),fetchSimilar:vi.fn(async()=>[]),fetchCertification:vi.fn(async()=>"14")
 }));
 vi.mock("@/lib/redecanais",()=>({fetchMovieSources:vi.fn(),resolveMovieStream:vi.fn(),
  prepareEpisodeStream:vi.fn(async()=>"/prepared.mp4"),prepareMovieStream:vi.fn(async()=>"/prepared.mp4"),
@@ -18,6 +20,17 @@ vi.mock("@/lib/redecanais",()=>({fetchMovieSources:vi.fn(),resolveMovieStream:vi
 }));
 beforeEach(()=>{localStorage.clear();vi.clearAllMocks();vi.spyOn(HTMLMediaElement.prototype,"play").mockResolvedValue(undefined);vi.spyOn(HTMLMediaElement.prototype,"pause").mockImplementation(()=>{});vi.spyOn(HTMLMediaElement.prototype,"load").mockImplementation(()=>{});});
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
+it("shows Trailer without a language disclaimer and refreshes episodes from the season picker", async () => {
+ const tmdb = await import('@/lib/tmdb');
+ vi.mocked(tmdb.fetchOriginalTrailer).mockResolvedValueOnce({key:'original-trailer',version:'original'});
+ render(<MemoryRouter initialEntries={['/details/tv/84958']}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
+ await waitFor(() => expect(screen.getByRole('button',{name:'Trailer'})).toHaveAttribute('aria-busy','false'));
+ expect(screen.queryByText(/Trailer internacional|Trailer oficial sem versão/)).not.toBeInTheDocument();
+ fireEvent.keyDown(screen.getByRole('combobox',{name:'Selecionar temporada: Temporada 1'}),{key:'Enter'});
+ fireEvent.keyDown(await screen.findByRole('option',{name:'Temporada 2'}),{key:'Enter'});
+ await waitFor(() => expect(tmdb.fetchSeasonEpisodes).toHaveBeenCalledWith(84958,2));
+ expect(screen.getByRole('combobox',{name:'Selecionar temporada: Temporada 2'})).toBeInTheDocument();
+});
 it("resumes seconds and advances across episodes and seasons, then stops at the end",async()=>{
  const {container}=render(<MemoryRouter initialEntries={["/details/tv/84958"]}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
  fireEvent.click(await screen.findByRole("button",{name:"Assistir"}));
@@ -61,11 +74,46 @@ it('opens Continue Watching directly at the saved episode and second',async()=>{
  await waitFor(()=>expect(container.querySelector('video')?.getAttribute('src')).toBe('/s1e2.mp4'));
  const video=container.querySelector('video')!;Object.defineProperty(video,'duration',{value:1000,configurable:true});fireEvent.loadedMetadata(video);expect(video.currentTime).toBe(321);
 });
-it('keeps direct episode playback available when catalog lookup fails',async()=>{
+it('does not offer playback without a confirmed source and links to the platforms section',async()=>{
  const api=await import('@/lib/redecanais');
- vi.mocked(api.fetchSeriesSources).mockRejectedValueOnce(new Error('Catálogo temporariamente indisponível'));
+ vi.mocked(api.fetchSeriesSources).mockRejectedValueOnce(new Error('Catalog unavailable'));
+ render(<MemoryRouter initialEntries={['/details/tv/84958']}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
+ await screen.findByText('Sem fonte de reprodução confirmada na MOX.');
+ expect(screen.queryByRole('button',{name:'Assistir'})).not.toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Episódio 1: Episódio 1'})).toHaveAttribute('aria-disabled','true');
+ expect(screen.queryByText('Indisponível')).not.toBeInTheDocument();
+ fireEvent.click(screen.getAllByRole('button',{name:'Onde assistir'})[0]);
+ expect(screen.getByRole('heading',{name:'Onde assistir'})).toHaveFocus();
+ expect(api.resolveEpisodeStream).not.toHaveBeenCalled();
+});
+it('opens a verified episode with Enter and restores focus when playback is closed',async()=>{
  const {container}=render(<MemoryRouter initialEntries={['/details/tv/84958']}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
- fireEvent.click(await screen.findByRole('button',{name:'Assistir'}));
- await waitFor(()=>expect(container.querySelector('video')?.getAttribute('src')).toBe('/s1e1.mp4'));
- expect(screen.queryByText('Catálogo temporariamente indisponível')).not.toBeInTheDocument();
+ const episode=await screen.findByRole('button',{name:'Assistir episódio 2: Episódio 2'});
+ episode.focus();fireEvent.keyDown(episode,{key:'Enter'});
+ await waitFor(()=>expect(container.querySelector('video')?.getAttribute('src')).toBe('/s1e2.mp4'));
+ fireEvent.click(screen.getByRole('button',{name:'Voltar'}));
+ await waitFor(()=>expect(episode).toHaveFocus());
+ expect(container.querySelector('.episode-progress')).toBeNull();
+});
+it('opens the first confirmed episode rather than an unavailable first episode',async()=>{
+ const api=await import('@/lib/redecanais');
+ vi.mocked(api.fetchSeriesSources).mockResolvedValueOnce({tmdb_id:84958,title:'Loki',numbering:'season',episodes:[{season:1,episode:2,language:'pt',page_url:'https://example.org/episode-2'}]});
+ const {container}=render(<MemoryRouter initialEntries={['/details/tv/84958']}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
+ const watch=await screen.findByRole('button',{name:'Assistir'});
+ expect(screen.getByRole('button',{name:'Episódio 1: Episódio 1'})).toHaveAttribute('aria-disabled','true');
+ expect(screen.getByRole('button',{name:'Assistir episódio 2: Episódio 2'})).toHaveAttribute('aria-disabled','false');
+ fireEvent.click(watch);
+ await waitFor(()=>expect(container.querySelector('video')?.getAttribute('src')).toBe('/s1e2.mp4'));
+});
+it('opens the original series player when its actual source listing confirms playback',async()=>{
+ vi.mocked(useTitleAvailability).mockReturnValue("upcoming");
+ try {
+  const {container}=render(<MemoryRouter initialEntries={['/details/tv/84958']}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
+  const watch=await screen.findByRole('button',{name:/^Assistir$/});
+  expect(watch).toHaveClass('detail-action-primary');
+  expect(screen.queryByRole('button',{name:'Verificar novamente'})).not.toBeInTheDocument();
+  fireEvent.click(watch);
+  await waitFor(()=>expect(container.querySelector('video')?.getAttribute('src')).toBe('/s1e1.mp4'));
+  expect(screen.getByRole('button',{name:'Voltar'})).toBeInTheDocument();
+ } finally {vi.mocked(useTitleAvailability).mockReturnValue("available");}
 });
