@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import CatalogImage from './CatalogImage';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Check, ChevronLeft, ChevronRight, MonitorPlay, Sparkles, Tv, Users } from 'lucide-react';
 import { backdropUrl, fetchTrending, getTitle, getYear, posterUrl, type MediaItem } from '@/lib/tmdb';
 
 export const WELCOME_KEY = 'mox.welcome-seen';
@@ -14,6 +14,17 @@ const genreTiles = [
   { label: 'Novelas', tag: 'Coleção', to: '/category/novelas' },
   { label: 'TV ao vivo', tag: 'Canais', to: '/tv' },
   { label: 'Acervo', tag: 'Descubra', to: '/acervo' },
+];
+
+type Plan = { id: string; name: string; tagline: string; price: string; featured?: boolean; features: { icon: typeof Check; text: string }[] };
+/** Edite aqui nomes, preços e benefícios. Hoje o MOX é gratuito no acesso antecipado. */
+export const plans: Plan[] = [
+  { id: 'essencial', name: 'Essencial', tagline: 'Para começar a assistir', price: 'R$ 14,90', features: [
+    { icon: MonitorPlay, text: '1 tela por vez, até Full HD' }, { icon: Users, text: '2 perfis personalizáveis' }, { icon: Check, text: 'Minha lista e histórico' }] },
+  { id: 'premium', name: 'Premium', tagline: 'O favorito de quem maratona', price: 'R$ 24,90', featured: true, features: [
+    { icon: MonitorPlay, text: '2 telas ao mesmo tempo, Full HD' }, { icon: Users, text: '4 perfis personalizáveis' }, { icon: Tv, text: 'Modo TV com controle remoto' }, { icon: Check, text: 'Minha lista e histórico' }] },
+  { id: 'familia', name: 'Família', tagline: 'Todo mundo na mesma conta', price: 'R$ 34,90', features: [
+    { icon: MonitorPlay, text: '4 telas ao mesmo tempo, Full HD' }, { icon: Users, text: '5 perfis personalizáveis' }, { icon: Tv, text: 'Modo TV com controle remoto' }, { icon: Sparkles, text: 'Acesso antecipado a novidades' }] },
 ];
 const faq = [
   { q: 'Como começar?', a: 'Toque em Entrar, escolha seu perfil e pronto.' },
@@ -56,6 +67,18 @@ export default function WelcomeLanding({ onEnter }: { onEnter: () => void }) {
     <section className="welcome-section" aria-labelledby="welcome-genres">
       <h2 id="welcome-genres">Milhares de títulos para explorar</h2>
       <div className="welcome-tiles">{genreTiles.map(t => <Link key={t.to} to={t.to} onClick={() => { markWelcomeSeen(); }} className="welcome-tile"><small>{t.tag}</small><strong>{t.label}</strong></Link>)}</div>
+    </section>
+    <section className="welcome-section" aria-labelledby="welcome-plans">
+      <p className="welcome-eyebrow">ESCOLHA O SEU</p>
+      <h2 id="welcome-plans">Planos para cada jeito de assistir</h2>
+      <div className="plan-grid">{plans.map(plan => <article key={plan.id} className={`plan-card${plan.featured ? ' is-featured' : ''}`} aria-labelledby={`plan-${plan.id}`}>
+        {plan.featured && <span className="plan-badge">Mais escolhido</span>}
+        <header><h3 id={`plan-${plan.id}`}>{plan.name}</h3><p>{plan.tagline}</p></header>
+        <ul>{plan.features.map(f => <li key={f.text}><f.icon size={18} aria-hidden="true" /><span>{f.text}</span></li>)}</ul>
+        <footer><p className="plan-price"><strong>{plan.price}</strong><span>/mês</span></p><small className="plan-free">Grátis durante o acesso antecipado</small>
+          <button type="button" className="plan-select" onClick={onEnter}>Selecionar plano</button></footer>
+      </article>)}</div>
+      <p className="plan-note">Sem cobrança no acesso antecipado. Os planos mostram como será a oferta do MOX; você pode trocar de plano quando quiser.</p>
     </section>
     {upcoming.length > 0 && <section className="welcome-section" aria-labelledby="welcome-new">
       <h2 id="welcome-new">Em alta agora</h2>
