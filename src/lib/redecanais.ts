@@ -1,3 +1,5 @@
+import { redeMuviAPI, redeMuviMovieAPI, resolveRedeMuviMovie } from "./redemuvi";
+
 export const CONTENT_UNAVAILABLE_MESSAGE = "Indisponivel no momento Aguarde novas Atualizações de Catalogo";
 const unavailableCodes = new Set(["tmdb_not_mapped", "series_not_found", "episodes_not_found", "episode_unavailable", "language_unavailable", "item_not_found", "ambiguous_episode", "ambiguous_series", "series_list_required"]);
 const temporaryOriginMessage = "O serviço de vídeos está temporariamente indisponível. Tente novamente mais tarde.";
@@ -76,11 +78,23 @@ function movieId(id: number) {
   return id;
 }
 export async function fetchMovieSources(id: number, signal?: AbortSignal): Promise<MovieSources> {
+  if (redeMuviMovieAPI) return redeMuviSources(redeMuviMovieAPI, `movie/${movieId(id)}`, signal);
   return request(`/v1/tmdb/movie/${movieId(id)}`, signal);
+}
+
+async function redeMuviSources(api: string, path: string, signal?: AbortSignal) {
+  const response = await fetch(`${api}/v1/tmdb/${path}`, { signal });
+  if (!response.ok) throw new Error("Não foi possível consultar as versões na RedeMuvi.");
+  return response.json();
 }
 export async function resolveMovieStream(id: number, language: MovieLanguage = "pt", signal?: AbortSignal, prepare = false): Promise<string> {
   if (language !== "pt" && language !== "en") throw new Error("Idioma inválido.");
   const key=`movie:${movieId(id)}:${language}`;
+  // Preparing the player only builds a local path. No CDN URL is requested until playback.
+  if (redeMuviMovieAPI) {
+    if (prepare) return `${redeMuviMovieAPI}/v1/tmdb/movie/${id}/stream?language=${language}`;
+    return resolveRedeMuviMovie(id, language, signal);
+  }
   const cached=!prepare&&preparedURL(key);if(cached)return cached;
   const data = await request(`/v1/tmdb/movie/${movieId(id)}/stream?language=${language}${prepare?"&prepare=1":""}`, signal);
   if (data.status !== "ready" || !data.stream_preflight_validated || data.tmdb_id !== id || data.language !== language) {
@@ -97,6 +111,7 @@ function seriesQuery(metadata: SeriesMetadata) {
   return new URLSearchParams({title:metadata.title,original_title:metadata.original_title || "",year:metadata.year || ""});
 }
 export function fetchSeriesSources(id: number, metadata: SeriesMetadata, signal?: AbortSignal): Promise<SeriesSources> {
+  if (redeMuviAPI) return redeMuviSources(redeMuviAPI, `tv/${movieId(id)}/episodes`, signal);
   return request(`/v1/tmdb/tv/${movieId(id)}/episodes?${seriesQuery(metadata)}`, signal);
 }
 export async function resolveEpisodeStream(id: number, season: number, episode: number, language: MovieLanguage,
@@ -104,6 +119,7 @@ export async function resolveEpisodeStream(id: number, season: number, episode: 
   if (language !== "pt" && language !== "en") throw new Error("Idioma inválido.");
   if (![season,episode].every(n=>Number.isSafeInteger(n)&&n>0)) throw new Error("Temporada ou episódio inválido.");
   const key=`tv:${movieId(id)}:${season}:${episode}:${language}`;
+  if (redeMuviAPI) return `${redeMuviAPI}/v1/tmdb/tv/${id}/season/${season}/episode/${episode}/stream?language=${language}`;
   const cached=!prepare&&preparedURL(key);if(cached)return cached;
   const query=seriesQuery(metadata);query.set("language",language);
   if(prepare)query.set("prepare","1");

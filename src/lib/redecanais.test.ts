@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {resolveMovieStream,resolveEpisodeStream} from "./redecanais";
+vi.mock("./redemuvi", () => ({ redeMuviMovieAPI: "", redeMuviAPI: "" }));
 afterEach(() => {vi.unstubAllGlobals();vi.useRealTimers();});
 describe("RedeCanais integration", () => {
  it("waits for a temporary source renewal instead of immediately failing playback",async()=>{
