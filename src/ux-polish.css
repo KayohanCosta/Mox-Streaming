@@ -615,3 +615,23 @@ html.tv-mode .entry-spinner{animation-duration:1.2s}
 .plan-free{color:#c9b8ee}
 .welcome-tile{background:#19171f;border-color:#b9a6e014}
 .welcome-tile small{color:#c9b8ee}
+
+/* 31. Mobile featured-hero pager: one slim centered row (arrows + bars), no tall boxed block */
+@media (max-width: 767px) {
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-bottom { padding: 18px 0 2px; justify-content: center; }
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-pagination {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    width: auto; max-width: 100%; margin: 0 auto; padding: 4px;
+    border: 1px solid #b9a6e022; border-radius: 999px;
+    background: #19171f; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-pagination > button { width: 40px; height: 40px; min-width: 40px; min-height: 40px; background: #ffffff0d; }
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-count { display: none; }
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-dots { display: flex; gap: 0; padding: 0 6px; }
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-dots button { width: 26px; min-width: 0; min-height: 40px; }
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-dots button[aria-current] { width: 40px; }
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-dots button::before { width: 16px; height: 4px; background: #ffffff33; }
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-dots button[aria-current]::before { width: 28px; background: #cbbcec; box-shadow: none; }
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-eyebrow { margin-bottom: 2px; }
+}
