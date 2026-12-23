@@ -139,6 +139,24 @@ export default function WelcomeLanding({ onEnter: finish }: { onEnter: () => voi
         <button type="button" data-tv-initial-focus className="welcome-enter" onClick={toPlans}>Assine agora</button>
       </div>
     </section>
+    <section className="welcome-section welcome-wide" aria-labelledby="welcome-genres">
+      <h2 id="welcome-genres">Milhares de histórias esperando por você</h2>
+      <div className="welcome-tall-track">{genreTiles.map((t, i) => { const ref = items[i * 3]; return <Link key={t.to} to={t.to} onClick={markWelcomeSeen} className="welcome-tall">
+        {ref && <img src={posterUrl(ref.poster_path, 'w342')} alt="" loading="lazy" decoding="async" />}
+        <span className="welcome-tall-copy"><strong>{t.label}</strong><small>{t.tag}</small>{ref && <em>{getTitle(ref)}</em>}</span></Link>; })}</div>
+    </section>
+    <section className="welcome-section" aria-labelledby="welcome-all">
+      <h2 id="welcome-all">Tudo isso e muito mais está no MOX</h2>
+      <div className="welcome-genre-tabs"><button type="button" aria-label="Gênero anterior" onClick={() => setTab((tab + genreTabs.length - 1) % genreTabs.length)}><ChevronLeft size={22} /></button>
+        <div role="tablist" aria-label="Gêneros">{[-1, 0, 1].map(offset => { const idx = (tab + offset + genreTabs.length) % genreTabs.length; return <button key={offset} type="button" role="tab" aria-selected={offset === 0} className={offset === 0 ? 'is-active' : ''} onClick={() => setTab(idx)}>{genreTabs[idx].label}</button>; })}</div>
+        <button type="button" aria-label="Próximo gênero" onClick={() => setTab((tab + 1) % genreTabs.length)}><ChevronRight size={22} /></button></div>
+      <ul className="welcome-grid3 welcome-grid3-genre">{genreItems.map(item => <li key={item.id}><img src={backdropUrl(item.backdrop_path, 'w500')} alt={getTitle(item)} loading="lazy" decoding="async" /><span>{getTitle(item)}</span></li>)}</ul>
+    </section>
+    {premieres.length > 0 && <section className="welcome-section" aria-labelledby="welcome-new">
+      <h2 id="welcome-new">Estreias, estreias e mais estreias</h2>
+      <ul className="welcome-grid3">{premieres.map(item => <li key={`${item.media_type}-${item.id}`}><img src={backdropUrl(item.backdrop_path, 'w500')} alt={getTitle(item)} loading="lazy" decoding="async" /><span>{getTitle(item)}</span></li>)}</ul>
+      <button type="button" className="welcome-enter" onClick={toPlans}>Assine agora</button>
+    </section>}
     <section className="welcome-section" aria-labelledby="welcome-plans-title" id="welcome-plans">
       <h2 id="welcome-plans-title">Escolha o melhor plano para você</h2>
       <div className="billing-toggle" role="tablist" aria-label="Cobrança"><button type="button" role="tab" aria-selected={billing === 'annual'} onClick={() => setBilling('annual')}>Anual parcelado <em>Economize 25%</em></button><button type="button" role="tab" aria-selected={billing === 'monthly'} onClick={() => setBilling('monthly')}>Mensal</button></div>
@@ -152,24 +170,6 @@ export default function WelcomeLanding({ onEnter: finish }: { onEnter: () => voi
         </article>;
       })}</div>
       <p className="plan-note">Sem cobrança no acesso antecipado: os valores mostram como será a oferta do MOX. Telas simultâneas e perfis por plano ainda não são limitados pelo app. Economia anual calculada sobre 12 meses de plano mensal.</p>
-    </section>
-    <section className="welcome-section welcome-wide" aria-labelledby="welcome-genres">
-      <h2 id="welcome-genres">Milhares de histórias esperando por você</h2>
-      <div className="welcome-tall-track">{genreTiles.map((t, i) => { const ref = items[i * 3]; return <Link key={t.to} to={t.to} onClick={markWelcomeSeen} className="welcome-tall">
-        {ref && <img src={posterUrl(ref.poster_path, 'w342')} alt="" loading="lazy" decoding="async" />}
-        <span className="welcome-tall-copy"><strong>{t.label}</strong><small>{t.tag}</small>{ref && <em>{getTitle(ref)}</em>}</span></Link>; })}</div>
-    </section>
-    {premieres.length > 0 && <section className="welcome-section" aria-labelledby="welcome-new">
-      <h2 id="welcome-new">Estreias, estreias e mais estreias</h2>
-      <ul className="welcome-grid3">{premieres.map(item => <li key={`${item.media_type}-${item.id}`}><img src={backdropUrl(item.backdrop_path, 'w500')} alt={getTitle(item)} loading="lazy" decoding="async" /><span>{getTitle(item)}</span></li>)}</ul>
-      <button type="button" className="welcome-enter" onClick={toPlans}>Assine agora</button>
-    </section>}
-    <section className="welcome-section" aria-labelledby="welcome-all">
-      <h2 id="welcome-all">Tudo isso e muito mais está no MOX</h2>
-      <div className="welcome-genre-tabs"><button type="button" aria-label="Gênero anterior" onClick={() => setTab((tab + genreTabs.length - 1) % genreTabs.length)}><ChevronLeft size={22} /></button>
-        <div role="tablist" aria-label="Gêneros">{[-1, 0, 1].map(offset => { const idx = (tab + offset + genreTabs.length) % genreTabs.length; return <button key={offset} type="button" role="tab" aria-selected={offset === 0} className={offset === 0 ? 'is-active' : ''} onClick={() => setTab(idx)}>{genreTabs[idx].label}</button>; })}</div>
-        <button type="button" aria-label="Próximo gênero" onClick={() => setTab((tab + 1) % genreTabs.length)}><ChevronRight size={22} /></button></div>
-      <ul className="welcome-grid3 welcome-grid3-genre">{genreItems.map(item => <li key={item.id}><img src={backdropUrl(item.backdrop_path, 'w500')} alt={getTitle(item)} loading="lazy" decoding="async" /><span>{getTitle(item)}</span></li>)}</ul>
     </section>
     <section className="welcome-section" aria-labelledby="welcome-faq">
       <h2 id="welcome-faq">Perguntas frequentes</h2>
