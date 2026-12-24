@@ -77,7 +77,8 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   // Com contas ativas, só entra quem está logado e com assinatura válida (páginas legais seguem públicas).
   if (accountsEnabled && account.loading) return <main className="entry entry-loading" aria-busy="true"><span className="entry-spinner" role="status" aria-label="Carregando" /></main>;
   if (accountsEnabled && !account.entitled && !/^\/(termos|privacidade|contato)\/?$/.test(location.pathname)) return <WelcomeLanding onEnter={() => undefined} returning={new URLSearchParams(location.search).get('pagamento') === 'retorno'} />;
-  if (choosing && !active && !welcomed && location.pathname === '/') return <WelcomeLanding onEnter={() => { markWelcomeSeen(); setWelcomed(true); }} />;
+  // Com contas ativas, quem chegou até aqui já está logado e assinante: segue direto para a escolha de perfil.
+  if (choosing && !active && !welcomed && !accountsEnabled && location.pathname === '/') return <WelcomeLanding onEnter={() => { markWelcomeSeen(); setWelcomed(true); }} />;
   if (kidsBlocked) return null;
   if (!choosing) return <div key={active}>{children}</div>;
   const choose = (profile: Profile) => {
