@@ -778,9 +778,10 @@ export default function IPTVPlayer({
       {!youtubeId && ((showSpinner&&!error)||(!!error&&!visibleError))&&<div role="status" aria-label="Carregando vídeo" className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary"/><span className="sr-only">Carregando vídeo</span></div>}
 
       {/* CENTER CLICK AREA */}
-      {streamUrl && !error && (
+      {(streamUrl || youtubeId) && !error && (
         <div
           className="absolute inset-0 z-20"
+          onMouseMove={youtubeId ? handleActivity : undefined}
           onClick={(e) => {
             if ((e.target as HTMLElement).closest(".player-controls")) return;
             togglePlay();

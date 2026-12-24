@@ -890,3 +890,22 @@ html .premium-timeline>.group>div:last-child{width:16px;height:16px;margin-left:
 .cw-meta>span:last-child{flex:none;color:#d9d0ea;font-variant-numeric:tabular-nums}
 .cw-meta>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(hover:none){.cw-remove{opacity:1}}
+
+/* 50. Trailer = mesmo player premium: vídeo cheio, título e controles sobre a imagem */
+html .trailer-dialog{width:min(1160px,94vw,160dvh);aspect-ratio:16/9;max-height:96dvh;overflow:hidden;border-radius:18px;background:#000}
+html .mox-trailer{height:100%}
+html .mox-trailer>.player-picture{position:absolute;inset:0;max-height:none;min-height:0;aspect-ratio:auto;animation:none}
+html .mox-trailer>.player-heading{position:absolute;inset:0 0 auto 0;order:0}
+html .mox-trailer>.player-controls{position:absolute;inset:auto 0 0 0}
+html .mox-trailer .premium-player-heading{padding:20px 24px 56px}
+html .mox-trailer .premium-player-console{background:none;border-top:0;padding:0 24px 18px}
+html .mox-trailer .premium-player-heading h3::before{content:"MOX · TRAILER";color:#c9a8ff;letter-spacing:.2em}
+html .mox-trailer .premium-player-heading h3{font-size:clamp(17px,1.7vw,24px);font-weight:700;text-shadow:0 2px 12px #000}
+html .mox-trailer .player-controls{background:linear-gradient(to top,#000000f2 0%,#000000b3 42%,transparent 100%)!important}
+html .trailer-status{aspect-ratio:16/9;display:grid;place-items:center;padding:24px}
+@media (max-width:600px),(max-height:510px){
+  html .trailer-dialog{width:min(96vw,160dvh);border-radius:14px}
+  html .mox-trailer .premium-player-heading{padding:10px 12px 36px}
+  html .mox-trailer .premium-player-console{padding:0 12px 10px}
+}
+@media (max-width:600px) and (orientation:portrait){html .trailer-dialog{aspect-ratio:4/3}}
