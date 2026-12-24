@@ -19,7 +19,7 @@ export default function AvailableEpisodeCard({ episode, season, playable, progre
       className="detail-episode-card group">
       <span className="episode-number" aria-hidden="true">{String(episode.episode_number).padStart(2, "0")}</span>
       <div className="aspect-video relative bg-secondary episode-art">
-        <CatalogImage width={500} height={281} src={episode.still_path ? posterUrl(episode.still_path, document.documentElement.classList.contains("tv-mode") ? "w300" : "w500") : "/placeholder.svg"}
+        <CatalogImage width={500} height={281} src={episode.still_path ? posterUrl(episode.still_path, "w500") : "/placeholder.svg"}
           alt="" loading="lazy" className="w-full h-full object-cover" />
         {playable && <div className="episode-play-overlay" aria-hidden="true"><span><Play size={19} fill="currentColor" /></span></div>}
         {typeof progress === "number" && progress > 0 && progress < 100 && <div className="episode-progress" role="progressbar" aria-label="Progresso assistido" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}><span style={{width:`${progress}%`}} /></div>}

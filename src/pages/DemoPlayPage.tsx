@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import IPTVPlayer from '@/components/IPTVPlayer';
 import { accountsEnabled } from '@/lib/account';
+import { getDemoProgress, saveDemoProgress } from '@/lib/demo-progress';
 import { PlaybackError, requestPlay, sendBeat, stopPlayback } from '@/lib/playback';
 
 const TITLES: Record<string, string> = { 'teste-de-video': 'teste de video', 'teste-mp4': 'teste de video (MP4 simples)' };
@@ -14,6 +15,7 @@ export default function DemoPlayPage() {
   const known = Object.prototype.hasOwnProperty.call(TITLES, titleId);
   const [attribution, setAttribution] = useState<string | null>(null);
   const [rating, setRating] = useState<string | undefined>();
+  const [startAt] = useState(() => { const p = getDemoProgress(titleId); return p && !p.completed ? p.currentTime : 0; });
   const [blocked, setBlocked] = useState<string | null>(null);
   const beating = useRef<ReturnType<typeof setInterval>>();
 
@@ -48,7 +50,7 @@ export default function DemoPlayPage() {
         <p className="max-w-md text-lg font-semibold">{blocked}</p>
         <button type="button" onClick={close} className="rounded-full border border-white/25 px-5 py-2 text-sm">Voltar ao início</button>
       </div>
-      : <IPTVPlayer contentTitle={TITLES[titleId]} source="demo" playbackKey={titleId} audioOptions={[]} getStreamUrl={getStreamUrl} certification={rating} onClose={close} />}
-    {attribution && !blocked && <p className="pointer-events-none absolute bottom-2 left-3 text-[11px] text-white/45">{attribution}</p>}
+      : <IPTVPlayer contentTitle={TITLES[titleId]} source="demo" playbackKey={titleId} audioOptions={[]} getStreamUrl={getStreamUrl} certification={rating} credit={attribution} initialTime={startAt}
+        onProgress={p => saveDemoProgress(titleId, { currentTime: p.currentTime, duration: p.duration, completed: p.completed })} onClose={close} />}
   </main>;
 }

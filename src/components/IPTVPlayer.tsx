@@ -55,6 +55,7 @@ interface PlayerOptions {
   ) => Promise<string>;
   onPrepareLanguage?: (language:MovieLanguage, signal?:AbortSignal)=>Promise<string>;
   certification?: string;
+  credit?: string | null;
   onClose?: () => void;
   onRetry?: () => void;
   liveMode?: boolean;
@@ -91,6 +92,7 @@ export default function IPTVPlayer({
   getStreamUrl,
   onPrepareLanguage,
   certification,
+  credit,
   onClose,
   onRetry,
   liveMode = false,
@@ -143,6 +145,8 @@ export default function IPTVPlayer({
   // Vídeos em HLS: qualidades e faixas de áudio vêm do próprio vídeo (hls.js).
   const hlsRef = useRef<Hls | null>(null);
   const [showQualityMenu, setShowQualityMenu] = useState(false);
+  const [showSpeedMenu, setShowSpeedMenu] = useState(false);
+  const [rate, setRate] = useState(1);
   const [hlsLevels, setHlsLevels] = useState<{ index: number; width: number; height: number; bitrate: number }[]>([]);
   const [activeLevel, setActiveLevel] = useState(-1);
   const [chosenLevel, setChosenLevel] = useState(-1);
@@ -716,6 +720,8 @@ export default function IPTVPlayer({
     return `${minutes}:${String(seconds).padStart(2, "0")}`;
   };
 
+  useEffect(() => { if (showAudioMenu || showSubMenu || showQualityMenu) setShowSpeedMenu(false); }, [showAudioMenu, showSubMenu, showQualityMenu]);
+  useEffect(() => { const v = videoRef.current; if (v && !youtubeId) v.playbackRate = rate; }, [rate, streamUrl, youtubeId]);
   const certLabel = (certification || "L").toUpperCase().replace(/^0$/, "L");
   const certName = certLabel === "L" ? "Livre" : /^\d+$/.test(certLabel) ? `${certLabel} anos` : certLabel;
 
@@ -816,6 +822,7 @@ export default function IPTVPlayer({
                     <h3 className="text-white text-2xl font-semibold tracking-tight leading-tight drop-shadow-lg">
                       {contentTitle}
                     </h3>
+                    {credit && <p className="player-credit">{credit}</p>}
                     {year && (
                       <p className="text-white/60 text-lg mt-0.5 drop-shadow">
                         {year}
@@ -881,6 +888,7 @@ export default function IPTVPlayer({
                     style={{ width: `${hoverProgress}%` }}
                   />
                 )}
+                {hoverProgress !== null && duration > 0 && <span className="player-scrub-tip" style={{ left: `${Math.min(97, Math.max(3, hoverProgress))}%` }}>{formatTime(hoverProgress / 100 * duration)}</span>}
                 <div
                   className="absolute top-0 left-0 h-full rounded-full bg-purple-500 transition-[width] duration-100"
                   style={{ width: `${progressPercent}%` }}
@@ -980,7 +988,8 @@ export default function IPTVPlayer({
                     handleActivity();
                   }}
                   onClick={(e) => e.stopPropagation()}
-                  className="w-20 accent-purple-500"
+                  style={{ "--v": `${(isMuted ? 0 : volume) * 100}%` } as React.CSSProperties}
+                  className="player-volume"
                 />
               </div>
 
@@ -988,6 +997,30 @@ export default function IPTVPlayer({
               <div className="flex items-center gap-3 min-w-[140px] justify-end relative">
                 {!liveMode && !youtubeId && (
                   <>
+                {/* Velocidade */}
+                {!liveMode && !youtubeId && (
+                <div className="relative">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setShowSpeedMenu((v) => !v); setShowAudioMenu(false); setShowSubMenu(false); setShowQualityMenu(false); handleActivity(); }}
+                    className="player-speed-btn text-white/70 hover:text-white transition-all duration-200 p-1.5 rounded-md hover:bg-white/[0.08]"
+                    aria-label="Velocidade de reprodução" aria-expanded={showSpeedMenu}
+                  >{rate === 1 ? "1×" : `${rate}×`}</button>
+                  {showSpeedMenu && (
+                    <div className="player-settings-panel absolute bottom-full right-0 mb-2 min-w-[150px] bg-black/95 backdrop-blur-xl border border-white/10 rounded-lg py-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]" onClick={(e) => e.stopPropagation()} role="menu" aria-label="Velocidade">
+                      <p className="text-[10px] text-white/40 uppercase tracking-wider mb-1 px-4">Velocidade</p>
+                      {[0.5, 0.75, 1, 1.25, 1.5, 2].map(r => (
+                        <button key={r} role="menuitemradio" aria-checked={rate === r} onClick={() => { setRate(r); setShowSpeedMenu(false); }}
+                          className={rate === r
+                            ? "block w-full text-left px-4 py-2 text-sm text-purple-400 font-semibold hover:bg-white/[0.08] transition-colors"
+                            : "block w-full text-left px-4 py-2 text-sm text-white/70 hover:bg-white/[0.08] hover:text-white transition-colors"}>
+                          {rate === r ? "✓ " : ""}{r === 1 ? "Normal" : `${r}×`}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                )}
+
                 {/* Qualidade (aparece quando o vídeo tem mais de uma) */}
                 {hlsLevels.length > 1 && (
                 <div className="relative">

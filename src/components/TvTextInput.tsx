@@ -4,21 +4,18 @@ import { Delete, X, Check } from "lucide-react";
 import { focusWithoutScroll, isRemoteBack, isTVMode, remoteKey } from "@/lib/tv-navigation";
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & {
-  /** Usa o teclado nativo da TV em vez do teclado em tela do MOX. */
-  nativeKeyboard?: boolean;
   value: string;
   onValueChange: (value: string) => void;
 };
 const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const extra = "0123456789ÁÀÂÃÉÊÍÓÔÕÚÜÇÍ";
-export default function TvTextInput({ value, onValueChange, nativeKeyboard = false, ...props }: Props) {
+export default function TvTextInput({ value, onValueChange, ...props }: Props) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
   const [alternate, setAlternate] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const keyboard = useRef<HTMLElement>(null);
-  const tvMode = isTVMode();
-  const tv = tvMode && !nativeKeyboard;
+  const tv = isTVMode();
   const close = (commit: boolean) => {
     if (commit) onValueChange(draft);
     setOpen(false);
@@ -57,7 +54,7 @@ export default function TvTextInput({ value, onValueChange, nativeKeyboard = fal
   const append = (char: string) => setDraft(previous => (previous + char).slice(0, props.maxLength || 100));
   return <>
     <input {...props} ref={input} value={value} onChange={event => onValueChange(event.target.value)}
-      data-tv-text={tvMode ? "" : undefined} readOnly={tv || props.readOnly} inputMode={tv ? "none" : props.inputMode}
+      data-tv-text={tv ? "" : undefined} readOnly={tv || props.readOnly} inputMode={tv ? "none" : props.inputMode}
       aria-haspopup={tv ? "dialog" : undefined}
       onClick={event => { props.onClick?.(event); if (tv) openKeyboard(); }}
       onKeyDown={event => {

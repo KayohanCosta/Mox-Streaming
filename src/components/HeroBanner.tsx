@@ -3,7 +3,6 @@ import { SkeletonBlock, SkeletonCopy } from "./CatalogSkeleton";
 import CatalogImage from "./CatalogImage";
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { isTVMode } from "@/lib/tv-navigation";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { MediaItem, fetchTitleLogo, getTitle, getRating, getYear, backdropUrl } from "@/lib/tmdb";
 
@@ -61,7 +60,7 @@ export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; i
   const href = `/details/${type}/${item.id}`;
   return <section className="cinema-hero" aria-label="Destaques" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}>
     <div className="hero-visual" aria-hidden="true">
-      {item.backdrop_path && <CatalogImage key={slideKey(item)} className="hero-backdrop" src={backdropUrl(item.backdrop_path, isTVMode() ? "w1280" : "original")} alt="" loading="eager" width={1280} height={720} />}
+      {item.backdrop_path && <CatalogImage key={slideKey(item)} className="hero-backdrop" src={backdropUrl(item.backdrop_path, "original")} alt="" loading="eager" width={1280} height={720} />}
       <div className="hero-scrim" />
     </div>
     <div className="hero-copy" key={`copy-${slideKey(item)}`}>
@@ -69,7 +68,7 @@ export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; i
       <h1>{getTitle(item)}</h1>
       <div className="hero-metadata"><span className="hero-score"><Star size={14} fill="currentColor" /> {getRating(item)}%</span><span>{getYear(item)}</span><span>{type === "movie" ? "Filme" : "Série"}</span></div>
       {synopsis && <p lang={synopsis.language === "und" ? undefined : synopsis.language}>{synopsis.text}</p>}
-      <div className="hero-actions"><Link className="action-primary" to={href}>Ver detalhes <ArrowUpRight size={18} /></Link></div>
+      <div className="hero-actions"><Link className="action-primary" to={href}>Descobrir agora <ArrowUpRight size={18} /></Link></div>
     </div>
     <div className="hero-bottom">
       {slides.length > 1 && (

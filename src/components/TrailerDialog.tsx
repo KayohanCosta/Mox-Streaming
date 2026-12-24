@@ -6,11 +6,10 @@ type TrailerProps = {
   title: string;
   videoKey: string | null | undefined;
   year?: string;
-  backdrop?: string | null;
   onClose: () => void;
 };
 
-export default function TrailerDialog({ title, videoKey, year, backdrop, onClose }: TrailerProps) {
+export default function TrailerDialog({ title, videoKey, year, onClose }: TrailerProps) {
   const dialog = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -50,7 +49,7 @@ export default function TrailerDialog({ title, videoKey, year, backdrop, onClose
         }}>
         {videoKey ? (
           <IPTVPlayer key={videoKey} source="trailer" youtubeId={videoKey}
-            contentTitle={title} year={year} coverUrl={backdrop} onClose={onClose} />
+            contentTitle={title} year={year} onClose={onClose} />
         ) : (
           <div className="trailer-status">
             <button data-dialog-close type="button" aria-label="Fechar trailer" onClick={onClose}><X /></button>

@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -1321,6 +1323,7 @@ html[data-input="remote"] .premium-home .editorial-card:focus .editorial-preview
 .tv-mode .title-detail-page { --detail-gutter: var(--mox-tv-safe-inline); }
  .tv-mode .title-detail-page .detail-back, .tv-mode .season-picker-trigger, .tv-mode .title-detail-page .detail-section-nav button { min-height: var(--mox-target-tv); font-size: 17px; }
  .tv-mode .season-picker-option { min-height: var(--mox-target-tv); font-size: 17px; }
+ .tv-mode .title-detail-page .detail-episode-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .tv-mode .title-detail-page .detail-hero-summary, .tv-mode .title-detail-page .detail-story > p { font-size: 20px; }
 .tv-mode .title-detail-page .detail-episode-card h4 { font-size: 19px; }
 .tv-mode .title-detail-page .detail-episode-card p, .tv-mode .title-detail-page .episode-label { font-size: 16px; }

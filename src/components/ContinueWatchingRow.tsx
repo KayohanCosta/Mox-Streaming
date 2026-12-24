@@ -1,18 +1,74 @@
-import MediaCard from "./MediaCard";
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react';
 import { pageHomeShelf, revealHomeShelfCard } from '@/lib/home-shelf';
-import { ChevronLeft,ChevronRight } from 'lucide-react';
-import type { MediaItem } from '@/lib/tmdb';
-import type { WatchProgressItem } from '@/hooks/useWatchProgress';
+import { backdropUrl, posterUrl } from '@/lib/tmdb';
+import { removeWatchProgress, type WatchProgressItem } from '@/hooks/useWatchProgress';
+import { activeProfileId, getProfiles } from '@/lib/profiles';
+import { DEMO_TITLES } from '@/lib/demo-titles';
+import { DEMO_PROGRESS_EVENT, listDemoProgress, removeDemoProgress } from '@/lib/demo-progress';
+import { accountsEnabled } from '@/lib/account';
 
-function ResumeCard({item}:{item:WatchProgressItem}){
- const media: MediaItem = {id:item.id,title:item.title,media_type:item.type,poster_path:item.poster_path,backdrop_path:item.backdrop_path || null,overview:"",vote_average:0,popularity:0};
- return <MediaCard item={media} type={item.type} href={`/details/${item.type}/${item.id}?resume=1`} progress={item.progress}
-   label={`Continuar ${item.title}${item.type==="tv"?`, temporada ${item.season||1}, episódio ${item.episode||1}`:""}`}/>;
+type Entry = { key: string; href: string; title: string; sub: string; art: string | null; progress: number; left: string; updatedAt: number; remove: () => void };
+
+export function timeLeft(seconds: number) {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min`;
 }
 
-export default function ContinueWatchingRow({items}:{items:WatchProgressItem[]}){
- const row=useRef<HTMLDivElement>(null);const resumable=items.filter(x=>!x.completed&&x.progress<100);
- if(!resumable.length)return null;
- return <section className="catalog-section resume-section"><div className="section-heading"><div><span className="eyebrow">SEU PRÓXIMO PLAY ESTÁ AQUI</span><h2>Continue de onde parou<span className="heading-dot">.</span></h2></div><div className="row-arrows"><button aria-label="Assistidos anteriores" onClick={()=>pageHomeShelf(row.current, -1)}><ChevronLeft size={18}/></button><button aria-label="Próximos assistidos" onClick={()=>pageHomeShelf(row.current, 1)}><ChevronRight size={18}/></button></div></div><div ref={row} className="catalog-track scrollbar-hide" data-home-shelf onFocusCapture={e => revealHomeShelfCard(e.target)}>{resumable.map(item=><ResumeCard key={`${item.type}-${item.id}`} item={item}/>)}</div></section>;
+function fromProgress(item: WatchProgressItem): Entry {
+  const hasTime = !!item.duration && item.currentTime !== undefined;
+  return {
+    key: `${item.type}-${item.id}`, href: `/details/${item.type}/${item.id}?resume=1`, title: item.title,
+    sub: item.type === 'tv' ? `T${item.season || 1} · E${item.episode || 1}${item.episode_title ? ` · ${item.episode_title}` : ''}` : 'Filme',
+    art: item.backdrop_path ? backdropUrl(item.backdrop_path, 'w780') : item.poster_path ? posterUrl(item.poster_path, 'w342') : null,
+    progress: Math.max(2, Math.min(98, item.progress)),
+    left: hasTime ? `Restam ${timeLeft(item.duration! - item.currentTime!)}` : `${Math.round(item.progress)}% assistido`,
+    updatedAt: item.updatedAt, remove: () => removeWatchProgress(item.id, item.type),
+  };
+}
+
+/** "Continuar assistindo como <perfil>": miniaturas largas com barra de progresso e tempo restante. */
+export default function ContinueWatchingRow({ items }: { items: WatchProgressItem[] }) {
+  const row = useRef<HTMLDivElement>(null);
+  const [demo, setDemo] = useState(() => listDemoProgress());
+  useEffect(() => {
+    const refresh = () => setDemo(listDemoProgress());
+    window.addEventListener(DEMO_PROGRESS_EVENT, refresh);
+    return () => window.removeEventListener(DEMO_PROGRESS_EVENT, refresh);
+  }, []);
+
+  const entries: Entry[] = [
+    ...items.filter(x => !x.completed && x.progress < 100).map(fromProgress),
+    ...(accountsEnabled ? demo.filter(d => !d.completed && d.currentTime > 5).flatMap(d => {
+      const t = DEMO_TITLES.find(x => x.id === d.id);
+      return t ? [{ key: `demo-${t.id}`, href: `/demo/${t.id}`, title: t.name, sub: t.label, art: null, progress: Math.max(2, Math.min(98, d.currentTime / d.duration * 100)),
+        left: `Restam ${timeLeft(d.duration - d.currentTime)}`, updatedAt: d.updatedAt, remove: () => removeDemoProgress(t.id) }] : [];
+    }) : []),
+  ].sort((a, b) => b.updatedAt - a.updatedAt);
+  if (!entries.length) return null;
+
+  const profileName = getProfiles().find(p => p.id === activeProfileId())?.name;
+  return <section className="catalog-section cw-section" aria-labelledby="cw-title">
+    <div className="section-heading">
+      <h2 id="cw-title">{profileName ? `Continuar assistindo como ${profileName}` : 'Continuar assistindo'}</h2>
+      <div className="row-arrows">
+        <button aria-label="Assistidos anteriores" onClick={() => pageHomeShelf(row.current, -1)}><ChevronLeft size={18} /></button>
+        <button aria-label="Próximos assistidos" onClick={() => pageHomeShelf(row.current, 1)}><ChevronRight size={18} /></button>
+      </div>
+    </div>
+    <div ref={row} className="cw-track scrollbar-hide" data-home-shelf onFocusCapture={e => revealHomeShelfCard(e.target)}>
+      {entries.map(e => <article key={e.key} className="cw-card">
+        <Link to={e.href} className="cw-art" aria-label={`Continuar ${e.title}. ${e.sub}. ${e.left}`}>
+          {e.art ? <img src={e.art} alt="" loading="lazy" decoding="async" /> : <span className="cw-art-fallback" aria-hidden="true">{e.title}</span>}
+          <span className="cw-shade" aria-hidden="true" />
+          <span className="cw-play" aria-hidden="true"><Play size={22} fill="currentColor" /></span>
+          <strong className="cw-title">{e.title}</strong>
+        </Link>
+        <button type="button" className="cw-remove" aria-label={`Remover ${e.title} de continuar assistindo`} onClick={e.remove}><X size={15} /></button>
+        <div className="cw-progress" role="progressbar" aria-label={`Progresso de ${e.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(e.progress)}><span style={{ width: `${e.progress}%` }} /></div>
+        <p className="cw-meta"><span>{e.sub}</span><span>{e.left}</span></p>
+      </article>)}
+    </div>
+  </section>;
 }
