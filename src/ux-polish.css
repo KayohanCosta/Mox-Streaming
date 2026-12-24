@@ -635,3 +635,8 @@ html.tv-mode .entry-spinner{animation-duration:1.2s}
   html:not(.tv-mode) .premium-home .cinema-hero .hero-dots button[aria-current]::before { width: 28px; background: #cbbcec; box-shadow: none; }
   html:not(.tv-mode) .premium-home .cinema-hero .hero-eyebrow { margin-bottom: 2px; }
 }
+
+/* 32. Checkout feedback on the plan step */
+.entry-error{margin:14px auto 0;max-width:520px;text-align:center;color:#ffd2d2;font-size:14px}
+.entry-continue:disabled{opacity:.7;cursor:progress}
+.entry-skip{display:block;margin:14px auto 0;color:#c9b8ee;font-size:14px;background:none;border:0}

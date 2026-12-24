@@ -8,5 +8,5 @@
     { "source": "/manifest.webmanifest", "headers": [{ "key": "Cache-Control", "value": "no-cache, must-revalidate" }] },
     { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache, must-revalidate" }] }
   ],
-  "rewrites": [{ "source": "/((?!assets/|icons/|favicon[.]svg|favicon[.]ico|placeholder[.]svg|manifest[.]webmanifest|sw[.]js|offline[.]html|mox-share[.]png|robots[.]txt).*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!api/|assets/|icons/|favicon[.]svg|favicon[.]ico|placeholder[.]svg|manifest[.]webmanifest|sw[.]js|offline[.]html|mox-share[.]png|robots[.]txt).*)", "destination": "/index.html" }]
 }

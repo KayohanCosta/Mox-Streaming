@@ -46,6 +46,21 @@ function EntryFlow({ step, goSignin, goPlans, finish }: { step: 'loading' | 'sig
   const [contact, setContact] = useState('');
   const [billing, setBilling] = useState<'annual' | 'monthly'>('monthly');
   const [selected, setSelected] = useState('premium');
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState('');
+  async function pay() {
+    setPaying(true); setPayError('');
+    try {
+      // Só o id do plano e o tipo de cobrança vão para o servidor; o valor é calculado lá.
+      const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planId: selected, billing }) });
+      const data = await res.json().catch(() => ({})) as { url?: string; error?: string };
+      if (res.ok && data.url) { window.location.assign(data.url); return; }
+      setPayError(data.error === 'not_configured' ? 'O pagamento ainda não está ativo neste ambiente.' : 'Não foi possível abrir o pagamento agora. Tente novamente em instantes.');
+    } catch {
+      setPayError('Não foi possível abrir o pagamento agora. Confira sua conexão e tente novamente.');
+    }
+    setPaying(false);
+  }
   useEffect(() => { document.title = step === 'plans' ? 'Escolha seu plano | MOX' : 'Entrar | MOX'; }, [step]);
   if (step === 'loading') return <main className="entry entry-loading" aria-busy="true"><span className="entry-spinner" role="status" aria-label="Carregando" /></main>;
   const brand = <header className="entry-header"><span className="brand-wordmark">mox<span>•</span></span>{step === 'signin' && <button type="button" className="entry-link" onClick={goPlans}>Cadastre-se agora</button>}</header>;
@@ -78,8 +93,10 @@ function EntryFlow({ step, goSignin, goPlans, finish }: { step: 'loading' | 'sig
           <ul>{plan.features.map(f => <li key={f.text}><f.icon size={18} aria-hidden="true" /><span>{f.text}</span></li>)}</ul>
         </button>;
       })}</div>
-      <p className="entry-fine entry-fine-center">Sem cobrança no acesso antecipado. Os valores mostram como será a oferta do MOX. Recursos como telas simultâneas ainda não são limitados pelo app.</p>
-      <button type="button" className="entry-primary entry-continue" onClick={finish}>Continuar</button>
+      <p className="entry-fine entry-fine-center">Pagamento seguro pela InfinitePay, com Pix ou cartão. Você será levado para a página de pagamento. No anual, o valor total é cobrado de uma vez e pode ser parcelado no cartão.</p>
+      {payError && <p className="entry-error" role="alert">{payError}</p>}
+      <button type="button" className="entry-primary entry-continue" onClick={pay} disabled={paying}>{paying ? 'Abrindo pagamento…' : 'Continuar para o pagamento'}</button>
+      {payError && <button type="button" className="entry-link entry-skip" onClick={finish}>Continuar sem pagar por enquanto</button>}
     </section>
   </main>;
 }
