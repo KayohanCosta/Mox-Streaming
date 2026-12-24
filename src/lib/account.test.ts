@@ -20,3 +20,12 @@ describe('account rules', () => {
     expect(isEntitled({ plan_id: 'premium', billing: 'monthly', expires_at: '2026-12-23T00:00:00Z' }, now)).toBe(false);
   });
 });
+
+describe('plan follows the account', () => {
+  it('stores the real plan for ads only while the subscription is valid', async () => {
+    const { getPlan, setPlan } = await import('./ads');
+    setPlan('premium');
+    expect(getPlan()).toBe('premium');
+    expect(isEntitled({ plan_id: 'essencial', billing: 'monthly', expires_at: new Date(Date.now() - 1000).toISOString() })).toBe(false);
+  });
+});

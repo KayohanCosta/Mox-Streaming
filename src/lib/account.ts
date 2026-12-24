@@ -1,5 +1,6 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useState } from 'react';
+import { setPlan, type PlanId } from './ads';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -47,11 +48,14 @@ export function useAccount(): AccountState {
   const [loading, setLoading] = useState(accountsEnabled);
   const [session, setSession] = useState<Session | null>(null);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const load = useCallback(async (s: Session | null) => {
     const c = getClient();
     if (!c || !s) { setSubscription(null); return null; }
     const { data } = await c.from('mox_subscriptions').select('plan_id,billing,expires_at').maybeSingle();
     const sub = (data as Subscription | null) ?? null;
+    // Os anúncios seguem o plano REAL da conta, não um valor guardado no navegador.
+    if (isEntitled(sub) && ['essencial', 'premium', 'familia'].includes(sub!.plan_id)) setPlan(sub!.plan_id as PlanId);
     setSubscription(sub); return sub;
   }, []);
   useEffect(() => {
@@ -63,7 +67,16 @@ export function useAccount(): AccountState {
     window.addEventListener(ACCOUNT_EVENT, onChanged);
     return () => { alive = false; listener.subscription.unsubscribe(); window.removeEventListener(ACCOUNT_EVENT, onChanged); };
   }, [load]);
+  // Vencimento: no instante em que a assinatura expira (ou ao voltar para a aba) o acesso é reavaliado, sem precisar recarregar.
+  useEffect(() => {
+    if (!subscription) return;
+    const left = new Date(subscription.expires_at).getTime() - Date.now();
+    const timer = left > 0 ? setTimeout(() => setNow(Date.now()), Math.min(left + 500, 2_000_000_000)) : undefined;
+    const onVisible = () => { if (document.visibilityState === 'visible') { setNow(Date.now()); notifyAccountChanged(); } };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { if (timer) clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); };
+  }, [subscription]);
   const refresh = useCallback(async () => { const c = getClient(); const { data } = c ? await c.auth.getSession() : { data: { session: null } }; return load(data.session); }, [load]);
   const signOut = useCallback(async () => { await getClient()?.auth.signOut(); setSubscription(null); }, []);
-  return { loading, session, subscription, entitled: accountsEnabled ? isEntitled(subscription) : true, refresh, signOut };
+  return { loading, session, subscription, entitled: accountsEnabled ? isEntitled(subscription, now) : true, refresh, signOut };
 }
