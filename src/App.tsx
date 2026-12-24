@@ -17,6 +17,7 @@ const DetailsPage=lazy(()=>import("./pages/DetailsPage"));
 const CategoryPage=lazy(()=>import("./pages/CategoryPage"));
 const TVPage=lazy(()=>import("./pages/TVPage"));
 const AcervoPage=lazy(()=>import("./pages/AcervoPage"));
+const DemoPlayPage=lazy(()=>import("./pages/DemoPlayPage"));
 import NotFound from "./pages/NotFound";
 import InstitutionalPage from "./pages/InstitutionalPage";
 
@@ -40,6 +41,7 @@ const App = () => (
           <Route path="/category/:category" element={<CategoryPage />} />
           <Route path="/tv" element={<TVPage />} />
           <Route path="/acervo" element={<AcervoPage/>}/>
+          <Route path="/demo/teste-de-video" element={<DemoPlayPage/>}/>
           <Route path="/termos" element={<InstitutionalPage page="termos"/>}/>
           <Route path="/privacidade" element={<InstitutionalPage page="privacidade"/>}/>
           <Route path="/contato" element={<InstitutionalPage page="contato"/>}/>

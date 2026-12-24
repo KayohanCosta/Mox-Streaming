@@ -787,3 +787,12 @@ html .entry .entry-card input:is(:focus,:focus-visible){outline:none!important}
 .plan-price-sub{margin:0;font-size:14px;color:#d9cff0}
 .plan-price-save{margin:0;font-size:13px;font-weight:700;color:#b9f0c9}
 .plan-price-save span{font-weight:400;color:#a79cc0}
+
+/* 43. Demo title card */
+.home-demo{padding:6px clamp(16px,4vw,56px) 8px}
+.home-demo h2{font-size:20px;font-weight:700;margin:0 0 10px}
+.home-demo-card{display:grid;gap:4px;width:min(100%,340px);aspect-ratio:16/9;align-content:end;padding:16px;border-radius:12px;color:#fff;text-decoration:none;background:linear-gradient(145deg,#3a2a66,#14111f 70%);border:1px solid #d4acff2e;transition:transform .2s ease,border-color .2s ease}
+.home-demo-card:is(:hover,:focus-visible){transform:translateY(-2px);border-color:#d4acff99;outline:none}
+.home-demo-card strong{font-size:22px}
+.home-demo-card span:not(.home-demo-badge){font-size:13px;color:#cfc5e6}
+.home-demo-badge{justify-self:start;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#ffffff1f;color:#e9defc}
