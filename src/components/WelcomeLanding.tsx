@@ -139,6 +139,20 @@ export default function WelcomeLanding({ onEnter: finish }: { onEnter: () => voi
         <button type="button" data-tv-initial-focus className="welcome-enter" onClick={toPlans}>Assine agora</button>
       </div>
     </section>
+    <section className="welcome-section" aria-labelledby="welcome-plans-title" id="welcome-plans">
+      <h2 id="welcome-plans-title">Escolha o melhor plano para você</h2>
+      <div className="billing-toggle" role="tablist" aria-label="Cobrança"><button type="button" role="tab" aria-selected={billing === 'annual'} onClick={() => setBilling('annual')}>Anual parcelado <em>Economize 25%</em></button><button type="button" role="tab" aria-selected={billing === 'monthly'} onClick={() => setBilling('monthly')}>Mensal</button></div>
+      <div className="plan-grid">{plans.map(plan => {
+        const base = Math.round(monthlyPrice(plan.price) * 100); const price = billing === 'annual' ? Math.round(base * 0.75) : base;
+        return <article key={plan.id} className="plan-card" aria-labelledby={`plan-${plan.id}`}>
+          <header><h3 id={`plan-${plan.id}`}>{plan.name}</h3></header>
+          <ul>{plan.features.map(f => <li key={f.text}><f.icon size={18} aria-hidden="true" /><span>{f.text}</span></li>)}</ul>
+          <footer><p className="plan-price"><strong>{money(price)}</strong><span>/mês</span></p>
+            <button type="button" className="plan-select" onClick={() => setStep('plans')}>Selecionar plano</button></footer>
+        </article>;
+      })}</div>
+      <p className="plan-note">Sem cobrança no acesso antecipado: os valores mostram como será a oferta do MOX. Telas simultâneas e perfis por plano ainda não são limitados pelo app. Economia anual calculada sobre 12 meses de plano mensal.</p>
+    </section>
     <section className="welcome-section welcome-wide" aria-labelledby="welcome-genres">
       <h2 id="welcome-genres">Milhares de histórias esperando por você</h2>
       <div className="welcome-tall-track">{genreTiles.map((t, i) => { const ref = items[i * 3]; return <Link key={t.to} to={t.to} onClick={markWelcomeSeen} className="welcome-tall">
@@ -157,20 +171,6 @@ export default function WelcomeLanding({ onEnter: finish }: { onEnter: () => voi
       <ul className="welcome-grid3">{premieres.map(item => <li key={`${item.media_type}-${item.id}`}><img src={backdropUrl(item.backdrop_path, 'w500')} alt={getTitle(item)} loading="lazy" decoding="async" /><span>{getTitle(item)}</span></li>)}</ul>
       <button type="button" className="welcome-enter" onClick={toPlans}>Assine agora</button>
     </section>}
-    <section className="welcome-section" aria-labelledby="welcome-plans-title" id="welcome-plans">
-      <h2 id="welcome-plans-title">Escolha o melhor plano para você</h2>
-      <div className="billing-toggle" role="tablist" aria-label="Cobrança"><button type="button" role="tab" aria-selected={billing === 'annual'} onClick={() => setBilling('annual')}>Anual parcelado <em>Economize 25%</em></button><button type="button" role="tab" aria-selected={billing === 'monthly'} onClick={() => setBilling('monthly')}>Mensal</button></div>
-      <div className="plan-grid">{plans.map(plan => {
-        const base = Math.round(monthlyPrice(plan.price) * 100); const price = billing === 'annual' ? Math.round(base * 0.75) : base;
-        return <article key={plan.id} className="plan-card" aria-labelledby={`plan-${plan.id}`}>
-          <header><h3 id={`plan-${plan.id}`}>{plan.name}</h3></header>
-          <ul>{plan.features.map(f => <li key={f.text}><f.icon size={18} aria-hidden="true" /><span>{f.text}</span></li>)}</ul>
-          <footer><p className="plan-price"><strong>{money(price)}</strong><span>/mês</span></p>
-            <button type="button" className="plan-select" onClick={() => setStep('plans')}>Selecionar plano</button></footer>
-        </article>;
-      })}</div>
-      <p className="plan-note">Sem cobrança no acesso antecipado: os valores mostram como será a oferta do MOX. Telas simultâneas e perfis por plano ainda não são limitados pelo app. Economia anual calculada sobre 12 meses de plano mensal.</p>
-    </section>
     <section className="welcome-section" aria-labelledby="welcome-faq">
       <h2 id="welcome-faq">Perguntas frequentes</h2>
       <div className="welcome-faq">{faq.map(f => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
