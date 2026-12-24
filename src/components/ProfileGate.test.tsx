@@ -26,3 +26,11 @@ it('protects a profile with a 4-digit numeric PIN',async()=>{
  fireEvent.change(screen.getByLabelText('PIN de 4 dígitos'),{target:{value:'1234'}});
  expect(await screen.findByText('Catálogo MOX')).toBeInTheDocument();expect(activeProfileId()).toBe(getProfiles()[1].id);
 });
+it('creates a Kids profile and shows its badge',async()=>{
+ mount();fireEvent.click(screen.getByRole('button',{name:'Adicionar perfil'}));
+ fireEvent.change(screen.getByLabelText('Nome do perfil'),{target:{value:'Bia'}});
+ const kids=screen.getByRole('switch',{name:/Perfil Kids/});expect(kids).toHaveAttribute('aria-checked','false');fireEvent.click(kids);expect(kids).toHaveAttribute('aria-checked','true');
+ fireEvent.click(screen.getByRole('button',{name:'Salvar perfil'}));
+ await vi.waitFor(()=>expect(getProfiles()[1]?.kids).toBe(true));
+ expect(screen.getByText('Kids')).toBeInTheDocument();
+});

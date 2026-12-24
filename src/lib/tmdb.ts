@@ -1,4 +1,5 @@
 import { recentCinemaRelease } from "./watch-providers";
+import { isKidsProfile } from "./profiles";
 const TMDB_API_KEY = "5768cb6af3cda69c23d9b4075c0aac34";
 const BASE_URL = "https://api.themoviedb.org/3/";
 const IMG_BASE = "https://image.tmdb.org/t/p/";
@@ -370,7 +371,9 @@ export async function searchMulti(
   query: string,
   page = 1
 ): Promise<{ results: MediaItem[]; total_pages: number }> {
-  return tmdbFetch(`search/multi?query=${encodeURIComponent(query)}&page=${page}`);
+  const data = await tmdbFetch<{ results: MediaItem[]; total_pages: number }>(`search/multi?query=${encodeURIComponent(query)}&page=${page}&include_adult=false`);
+  // Perfil Kids: só aparecem títulos de animação/família; a classificação é conferida de novo na página do título.
+  return isKidsProfile() ? { ...data, results: data.results.filter(item => isKidsTitle(item as MediaItem & { adult?: boolean })) } : data;
 }
 
 // Category endpoints
@@ -389,3 +392,17 @@ export async function findMediaByImdb(imdbId: string, type: 'movie' | 'tv'): Pro
   const item = (type === 'movie' ? data.movie_results : data.tv_results)?.[0];
   return item && item.id && item.poster_path ? { ...item, media_type: type } : null;
 }
+
+/** Gêneros infantis/família da TMDB: Animação 16, Família 10751, Kids (TV) 10762. */
+export const KIDS_GENRES = [16, 10751, 10762];
+const KIDS_BASE = 'sort_by=popularity.desc&include_adult=false&vote_count.gte=80';
+const KIDS_MOVIE = `discover/movie?${KIDS_BASE}&certification_country=BR&certification.lte=10`;
+export const KIDS_ROWS = [
+  { title: 'Animações para toda a família', path: `${KIDS_MOVIE}&with_genres=16` },
+  { title: 'Aventuras em família', path: `${KIDS_MOVIE}&with_genres=10751,12` },
+  { title: 'Filmes para rir juntos', path: `${KIDS_MOVIE}&with_genres=35,10751` },
+  { title: 'Séries infantis', path: `discover/tv?${KIDS_BASE}&with_genres=10762` },
+  { title: 'Desenhos animados', path: `discover/tv?${KIDS_BASE}&with_genres=16,10751` },
+] as const;
+export const isKidsTitle = (item: Pick<MediaItem, 'genre_ids' | 'media_type'> & { adult?: boolean }) =>
+  !item.adult && (item.media_type === 'movie' || item.media_type === 'tv') && !!item.genre_ids?.some(id => KIDS_GENRES.includes(id));

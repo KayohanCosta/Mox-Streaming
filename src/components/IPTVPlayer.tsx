@@ -5,6 +5,8 @@ import type Hls from "hls.js";
 import type { MovieLanguage, MovieLanguageOption } from "@/lib/redecanais";
 import type { Episode, Season } from "@/lib/tmdb";
 import EpisodeDrawer from "@/components/EpisodeDrawer";
+import AdBreak from "@/components/AdBreak";
+import { AD_MID_ROLL_SECONDS, AD_MIN_REMAINING_SECONDS, adsEnabled, pickAds, type AdBreakKind, type AdCreative } from "@/lib/ads";
 import {
   Loader2,
   AlertTriangle,
@@ -110,6 +112,10 @@ export default function IPTVPlayer({
   const [isBuffering, setIsBuffering] = useState(false);
   const [showSpinner,setShowSpinner]=useState(false);
   const [bufferedSeconds, setBufferedSeconds] = useState(0);
+  // Intervalos de anúncio: só em filmes/episódios (nunca no trailer nem na TV ao vivo) e só no plano com anúncios.
+  const [adBreak, setAdBreak] = useState<{ kind: AdBreakKind; ads: AdCreative[] } | null>(null);
+  const adRef = useRef({ active: false, enabled: false, nextMid: AD_MID_ROLL_SECONDS, preKey: "", begin: (_kind: AdBreakKind) => {} });
+  adRef.current.enabled = !youtubeId && !liveMode && adsEnabled();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [switchingLanguage,setSwitchingLanguage]=useState<MovieLanguage|null>(null);
   const [languageError,setLanguageError]=useState<string|null>(null);
@@ -224,6 +230,7 @@ export default function IPTVPlayer({
     if(lastKeyRef.current!==playbackKey){
       lastKeyRef.current=playbackKey;resumeTimeRef.current=initialTime;setPlaybackStarted(false);
       setCurrentTime(initialTime);setDuration(0);setShowEpisodes(false);
+      adRef.current.active=false;setAdBreak(null);
     }
 
     async function load() {
@@ -289,6 +296,14 @@ export default function IPTVPlayer({
         video.currentTime = Math.min(resumeTimeRef.current, Math.max(0, video.duration - 0.25));
         resumeTimeRef.current = 0;
       }
+      const ad = adRef.current;
+      if (ad.enabled && ad.preKey !== selection.key) {
+        ad.preKey = selection.key;
+        ad.nextMid = video.currentTime + AD_MID_ROLL_SECONDS;
+        setIsBuffering(false);
+        ad.begin("pre");
+        return;
+      }
       video.play().catch(() => {
         setIsBuffering(false);
         setAutoplayBlocked(true);
@@ -311,6 +326,8 @@ export default function IPTVPlayer({
       setCurrentTime(video.currentTime);
       updateBuffer();
       if (Date.now()-lastSaved >= 5000) checkpoint();
+      const ad = adRef.current;
+      if (ad.enabled && !ad.active && !video.seeking && !video.paused && video.currentTime >= ad.nextMid && Number.isFinite(video.duration) && video.duration - video.currentTime > AD_MIN_REMAINING_SECONDS) { ad.begin("mid"); return; }
       if(!video.seeking&&!video.paused&&!video.error&&Number.isFinite(video.duration)&&video.duration>1&&video.duration-video.currentTime<=0.15)onFinished();
     };
     const onPlay = () => {
@@ -465,6 +482,7 @@ export default function IPTVPlayer({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target;
+      if (adRef.current.active && [" ", "k", "j", "l", "m", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) { e.preventDefault(); return; }
       if (!(target instanceof Element) || (!youtubeId && target.closest('[role="dialog"]')) ||
           target.matches("input,select,textarea,button")) return;
       if (
@@ -513,7 +531,24 @@ export default function IPTVPlayer({
 
   /* ================= CONTROLS ================= */
 
+  const beginAdBreak = (kind: AdBreakKind) => {
+    videoRef.current?.pause();
+    adRef.current.active = true;
+    setShowOverlay(false);
+    setAdBreak({ kind, ads: pickAds(kind) });
+  };
+  useEffect(() => { adRef.current.begin = beginAdBreak; });
+  const finishAdBreak = useCallback(() => {
+    adRef.current.active = false;
+    setAdBreak(null);
+    const video = videoRef.current;
+    if (!video) return;
+    adRef.current.nextMid = video.currentTime + AD_MID_ROLL_SECONDS;
+    video.play().catch(() => { setIsBuffering(false); setAutoplayBlocked(true); });
+  }, []);
+
   const togglePlay = () => {
+    if (adRef.current.active) return;
     const p = youtube.current;
     if (p) {
       if ([1, 3].includes(p.getPlayerState())) p.pauseVideo();
@@ -530,6 +565,7 @@ export default function IPTVPlayer({
   };
 
   const seekTo = (time: number) => {
+    if (adRef.current.active) return;
     if (youtube.current) {
       const target = Math.max(0, Math.min(duration, time));
       youtube.current.seekTo(target, true);
@@ -1023,6 +1059,7 @@ export default function IPTVPlayer({
         <p className="text-xs text-white/60">A seguir · em {Math.ceil(duration-currentTime)}s</p>
         <button type="button" onClick={()=>onSelectEpisode?.(nextEpisode.season,nextEpisode.episode)} className="mt-2 flex items-center gap-2 font-semibold"><Play className="h-4 w-4 fill-current"/>T{nextEpisode.season} Ep.{nextEpisode.episode}: {nextEpisode.name}</button>
       </div>}
+      {adBreak&&<AdBreak key={adBreak.kind+adBreak.ads.map(a=>a.id).join()} kind={adBreak.kind} ads={adBreak.ads} title={contentTitle} onDone={finishAdBreak}/>}
       {autoplayBlocked&&!loading&&!error&&<button type="button" onClick={()=>{void videoRef.current?.play().then(()=>setAutoplayBlocked(false)).catch(()=>{});}} className="absolute inset-0 z-30 flex items-center justify-center gap-3 bg-black/40 text-white"><Play className="h-8 w-8"/>Toque para continuar</button>}
       {showEpisodes&&episodes&&<EpisodeDrawer episodes={episodes} seasons={seasons||[]} selectedSeason={episodeListSeason||season||1} activeSeason={season} activeEpisode={episode} loading={episodeListLoading} onClose={()=>{setShowEpisodes(false);handleActivity();}} onSeasonChange={onSelectSeason} onPrepare={onPrepareEpisode} onSelect={(s,e)=>{setShowEpisodes(false);onSelectEpisode?.(s,e);}}/>}
     </div>

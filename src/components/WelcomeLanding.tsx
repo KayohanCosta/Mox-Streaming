@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import CatalogImage from './CatalogImage';
+import { setPlan, type PlanId } from '@/lib/ads';
 import { Link } from 'react-router-dom';
-import { Check, ChevronLeft, ChevronRight, MonitorPlay, Sparkles, Users } from 'lucide-react';
+import { Baby, Check, ChevronLeft, ChevronRight, Megaphone, Popcorn, Sparkles, Users } from 'lucide-react';
 import { backdropUrl, CATEGORIES, fetchCategory, fetchNowPlayingBrazil, fetchTrending, getTitle, posterUrl, type MediaItem } from '@/lib/tmdb';
 
 export const WELCOME_KEY = 'mox.welcome-seen';
@@ -23,12 +24,12 @@ const genreTabs = [
 type Plan = { id: string; name: string; tagline: string; price: string; featured?: boolean; features: { icon: typeof Check; text: string }[] };
 /** Edite aqui nomes, preços e benefícios. Hoje o MOX é gratuito no acesso antecipado. */
 export const plans: Plan[] = [
-  { id: 'essencial', name: 'Essencial', tagline: 'Para começar a assistir', price: 'R$ 14,90', features: [
-    { icon: MonitorPlay, text: '1 tela por vez, até Full HD' }, { icon: Users, text: '2 perfis personalizáveis' }] },
+  { id: 'essencial', name: 'Essencial com anúncios', tagline: 'Para começar a assistir', price: 'R$ 14,90', features: [
+    { icon: Check, text: '1 dispositivo por vez' }, { icon: Popcorn, text: 'Resolução de vídeo Full HD' }, { icon: Users, text: '2 perfis personalizáveis' }, { icon: Megaphone, text: 'Com anúncios no player' }] },
   { id: 'premium', name: 'Premium', tagline: 'O favorito de quem maratona', price: 'R$ 24,90', featured: true, features: [
-    { icon: MonitorPlay, text: '2 telas ao mesmo tempo, Full HD' }, { icon: Users, text: '4 perfis personalizáveis' }] },
+    { icon: Check, text: '2 dispositivos ao mesmo tempo' }, { icon: Popcorn, text: 'Resolução de vídeo Full HD' }, { icon: Users, text: '4 perfis personalizáveis' }, { icon: Baby, text: '1 perfil Kids' }, { icon: Megaphone, text: 'Sem anúncios' }] },
   { id: 'familia', name: 'Família', tagline: 'Todo mundo na mesma conta', price: 'R$ 34,90', features: [
-    { icon: MonitorPlay, text: '4 telas ao mesmo tempo, Full HD' }, { icon: Users, text: '5 perfis personalizáveis' }, { icon: Sparkles, text: 'Acesso antecipado a novidades' }] },
+    { icon: Check, text: '4 dispositivos ao mesmo tempo' }, { icon: Popcorn, text: 'Resolução de vídeo Full HD' }, { icon: Users, text: '5 perfis personalizáveis' }, { icon: Baby, text: '1 perfil Kids' }, { icon: Megaphone, text: 'Sem anúncios' }, { icon: Sparkles, text: 'Acesso antecipado a novidades' }] },
 ];
 const mosaicPattern = ['one', 'one', 'wide', 'big', 'one', 'wide', 'one', 'one', 'big', 'one', 'wide', 'one', 'one', 'wide', 'one', 'big'] as const;
 const faq = [
@@ -50,6 +51,7 @@ function EntryFlow({ step, goSignin, goPlans, finish }: { step: 'loading' | 'sig
   const [payError, setPayError] = useState('');
   async function pay() {
     setPaying(true); setPayError('');
+    setPlan(selected as PlanId);
     try {
       // Só o id do plano e o tipo de cobrança vão para o servidor; o valor é calculado lá.
       const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planId: selected, billing }) });
@@ -96,7 +98,7 @@ function EntryFlow({ step, goSignin, goPlans, finish }: { step: 'loading' | 'sig
       <p className="entry-fine entry-fine-center">Pagamento seguro pela InfinitePay, com Pix ou cartão. Você será levado para a página de pagamento. No anual, o valor total é cobrado de uma vez e pode ser parcelado no cartão.</p>
       {payError && <p className="entry-error" role="alert">{payError}</p>}
       <button type="button" className="entry-primary entry-continue" onClick={pay} disabled={paying}>{paying ? 'Abrindo pagamento…' : 'Continuar para o pagamento'}</button>
-      {payError && <button type="button" className="entry-link entry-skip" onClick={finish}>Continuar sem pagar por enquanto</button>}
+      {payError && <button type="button" className="entry-link entry-skip" onClick={() => { setPlan('essencial'); finish(); }}>Continuar sem pagar por enquanto</button>}
     </section>
   </main>;
 }

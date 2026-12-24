@@ -35,3 +35,14 @@ describe('profile PIN',()=>{
   updateProfiles([...getProfiles(),profile]);expect(getProfiles()[1].pin).toEqual(pin);
  });
 });
+describe('kids profile',()=>{
+ it('flags kids profiles, limits their routes and keeps the flag only when true',async()=>{
+  const {isKidsProfile,kidsPathAllowed}=await import('./profiles');
+  updateProfiles([...getProfiles(),{id:'kid',name:'Bia',color:2,kids:true},{id:'adult',name:'Pai',color:1,kids:false as unknown as true}]);
+  expect(getProfiles().find(p=>p.id==='kid')?.kids).toBe(true);expect('kids' in getProfiles().find(p=>p.id==='adult')!).toBe(false);
+  selectProfile('kid');expect(isKidsProfile()).toBe(true);
+  expect(['/','/search','/details/movie/12','/my-list','/profiles'].every(kidsPathAllowed)).toBe(true);
+  expect(['/tv','/acervo','/category/movies','/catalog','/source/x'].some(kidsPathAllowed)).toBe(false);
+  selectProfile('default');expect(isKidsProfile()).toBe(false);
+ });
+});

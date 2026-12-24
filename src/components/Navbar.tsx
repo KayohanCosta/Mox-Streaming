@@ -6,9 +6,10 @@ import NavigationDrawer, { type NavigationItem } from "./NavigationDrawer";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Search, Home, Film, Tv, Sparkles, Menu, X, Star, Bookmark, Clapperboard, Heart, BookOpen, Library } from "lucide-react";
+import { isKidsProfile } from "@/lib/profiles";
 import { searchMulti, MediaItem, getTitle, getYear, getRating, posterUrl } from "@/lib/tmdb";
 
-const navItems: NavigationItem[] = [
+const allNavItems: NavigationItem[] = [
   { label: "Início", path: "/", icon: Home },
   { label: "Filmes", path: "/category/movies", icon: Film },
   { label: "Séries", path: "/category/series", icon: Clapperboard },
@@ -115,6 +116,7 @@ export default function Navbar() {
   };
 
   const profile = getProfiles().find(p => p.id === activeProfileId());
+  const navItems = isKidsProfile() ? allNavItems.filter(item => item.path === "/" || item.path === "/my-list") : allNavItems;
   return (
     <>
       <header className={`mox-navbar fixed top-0 left-0 right-0 z-50 is-solid${searchOpen ? " is-searching" : ""}`}>

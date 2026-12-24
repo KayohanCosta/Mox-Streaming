@@ -1,10 +1,10 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, ChevronLeft, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Baby, Check, ChevronLeft, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import TvTextInput from './TvTextInput';
 import WelcomeLanding, { markWelcomeSeen, welcomeSeen } from './WelcomeLanding';
-import { activeProfileId, clearPinFailures, createPin, getProfiles, isValidPin, lastProfileId, pinLockSeconds, PROFILE_COLORS, PROFILE_EVENT, registerPinFailure, removeProfile, selectProfile, updateProfiles, verifyPin, type Profile } from '@/lib/profiles';
+import { activeProfileId, clearPinFailures, createPin, getProfiles, isValidPin, kidsPathAllowed, lastProfileId, pinLockSeconds, PROFILE_COLORS, PROFILE_EVENT, registerPinFailure, removeProfile, selectProfile, updateProfiles, verifyPin, type Profile } from '@/lib/profiles';
 
 export function ProfileAvatar({ profile, small = false }: { profile: Profile; small?: boolean }) {
   return <span className={`profile-avatar${small ? ' profile-avatar-small' : ''}`} style={{ '--profile-color': PROFILE_COLORS[profile.color] } as React.CSSProperties} aria-hidden="true"><span className="profile-avatar-shape"/><span className="profile-initial">{Array.from(profile.name.trim())[0]?.toLocaleUpperCase('pt-BR')}</span></span>;
@@ -53,8 +53,11 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
     return () => { window.removeEventListener(PROFILE_EVENT, refresh); window.removeEventListener('storage', refresh); };
   }, []);
   const choosing = !active || location.pathname === '/profiles';
+  const kidsBlocked = !!active && !choosing && profiles.some(p => p.id === active && p.kids) && !kidsPathAllowed(location.pathname);
+  useEffect(() => { if (kidsBlocked) navigate('/', { replace: true }); }, [kidsBlocked, navigate]);
   useEffect(() => { if (choosing) document.title = 'Quem está assistindo? | MOX'; }, [choosing]);
   if (choosing && !active && !welcomed && location.pathname === '/') return <WelcomeLanding onEnter={() => { markWelcomeSeen(); setWelcomed(true); }} />;
+  if (kidsBlocked) return null;
   if (!choosing) return <div key={active}>{children}</div>;
   const choose = (profile: Profile) => {
     if (profile.pin) { setUnlocking({ profile, mode: managing ? 'edit' : 'watch' }); return; }
@@ -83,6 +86,9 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
         <p className="profile-eyebrow">SEU ESPAÇO NA MOX</p><h1 id="profiles-title">{profiles.some(p => p.id === editing.id) ? 'Editar perfil' : 'Um novo olhar.'}</h1>
         <ProfileAvatar profile={editing}/>
         <label htmlFor="profile-name">Nome do perfil</label><TvTextInput id="profile-name" autoFocus autoComplete="off" maxLength={24} required value={editing.name} onValueChange={name => setEditing({ ...editing, name })} placeholder="Como podemos te chamar?"/>
+        <button type="button" role="switch" aria-checked={!!editing.kids} className={`profile-kids-switch${editing.kids ? ' is-on' : ''}`} onClick={() => setEditing({ ...editing, kids: !editing.kids })}>
+          <Baby size={20} aria-hidden="true"/><span><strong>Perfil Kids</strong><small>Só títulos livres ou 10 anos, sem TV ao vivo nem acervo.</small></span><i aria-hidden="true"/>
+        </button>
         <fieldset className="profile-colors"><legend>Escolha sua cor</legend>{PROFILE_COLORS.map((color, i) => <button type="button" key={color} aria-label={['Roxo', 'Azul', 'Coral', 'Verde', 'Dourado'][i]} aria-pressed={editing.color === i} style={{ background: color }} onClick={() => setEditing({ ...editing, color: i })}>{editing.color === i && <Check size={18}/>}</button>)}</fieldset>
         <fieldset className="profile-pin"><legend><Lock size={14} aria-hidden="true"/> Bloqueio com PIN <span>opcional</span></legend>
           {editing.pin && !pinRemove && <p className="profile-pin-state">PIN ativo neste perfil. Digite um novo para trocar.</p>}
@@ -95,7 +101,7 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
       </form> : <>
         <p className="profile-eyebrow">CADA PERFIL, UM UNIVERSO.</p><h1 id="profiles-title">{managing ? 'Do seu jeito.' : 'Quem está assistindo?'}</h1><p className="profile-subtitle">{managing ? 'Um nome, uma cor e histórias para chamar de suas.' : 'Escolha seu perfil. Sua próxima história está aqui.'}</p>
         <div className="profile-options">{profiles.map(profile => <button key={profile.id} className="profile-option" onClick={() => choose(profile)} aria-label={`${managing ? 'Editar' : 'Assistir como'} ${profile.name}`}>
-          <span className="profile-avatar-wrap"><ProfileAvatar profile={profile}/>{managing && <span className="profile-pencil"><Pencil size={20}/></span>}</span><span className="profile-name">{profile.pin && <Lock size={13} className="profile-lock" aria-label="Protegido por PIN"/>}{profile.name}</span>{!managing && lastProfileId() === profile.id && <span className="profile-last">Último acesso</span>}
+          <span className="profile-avatar-wrap"><ProfileAvatar profile={profile}/>{managing && <span className="profile-pencil"><Pencil size={20}/></span>}</span><span className="profile-name">{profile.pin && <Lock size={13} className="profile-lock" aria-label="Protegido por PIN"/>}{profile.name}{profile.kids && <em className="profile-kids-pill">Kids</em>}</span>{!managing && lastProfileId() === profile.id && <span className="profile-last">Último acesso</span>}
         </button>)}{profiles.length < 5 && <button className="profile-option profile-add" onClick={() => { setEditing({ id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : "profile-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10), name: '', color: profiles.length % PROFILE_COLORS.length }); setDeleting(false); }}><span className="profile-avatar profile-avatar-add"><Plus size={38} strokeWidth={1.3}/></span><span className="profile-name">Adicionar perfil</span></button>}</div>
         <button className={`profile-manage ${managing ? 'profile-primary' : 'profile-secondary'}`} data-tv-back={managing ? "" : undefined} onClick={() => setManaging(!managing)}>{managing ? <><Check size={17}/>Concluir</> : <><Pencil size={16}/>Gerenciar perfis</>}</button>
         <p className="profile-device-note">Perfis, sua lista e histórico salvos neste navegador.</p>

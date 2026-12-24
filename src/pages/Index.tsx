@@ -12,8 +12,10 @@ import SiteFooter from "@/components/SiteFooter";
 import Navbar from "@/components/Navbar";
 import { useSavedTitles,savedAsMedia } from "@/hooks/useSavedTitles";
 import { useWatchProgress } from "@/hooks/useWatchProgress";
+import { isKidsProfile } from "@/lib/profiles";
+import KidsHome from "./KidsHome";
 
-const Index = () => {
+const AdultIndex = () => {
   const { highlights,nowPlaying,trending,top10,movies,series,anime,doramas,novelas,pending,failed,genreRows,retry } = useHomeCatalog();
   const saved=useSavedTitles();
   const { items: watchProgress } = useWatchProgress();
@@ -72,5 +74,7 @@ const Index = () => {
     </div>
   );
 };
+
+const Index = () => (isKidsProfile() ? <KidsHome /> : <AdultIndex />);
 
 export default Index;

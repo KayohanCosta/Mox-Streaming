@@ -8,7 +8,8 @@ import { EpisodeSkeletons } from "@/components/CatalogSkeleton";
 import CatalogNotice from "@/components/CatalogNotice";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Link,useParams,useSearchParams,useNavigate,useNavigationType } from "react-router-dom";
-import { fetchDetails, fetchSeasonEpisodes, fetchSimilar, fetchCertification, MediaDetails, MediaItem, Episode, getTitle, getYear, getRating, backdropUrl, posterUrl } from "@/lib/tmdb";
+import { isKidsProfile } from "@/lib/profiles";
+import { KIDS_GENRES, fetchDetails, fetchSeasonEpisodes, fetchSimilar, fetchCertification, MediaDetails, MediaItem, Episode, getTitle, getYear, getRating, backdropUrl, posterUrl } from "@/lib/tmdb";
 import { completeEpisodeList } from "@/lib/episode-list";
 import TrailerDialog from "@/components/TrailerDialog";
 import RedeMuviDialog from "@/components/RedeMuviDialog";
@@ -17,7 +18,7 @@ import SaveTitleButton from "@/components/SaveTitleButton";
 import ContentRow from "@/components/ContentRow";
 import SiteFooter from "@/components/SiteFooter";
 import Navbar from "@/components/Navbar";
-import { Star, Clock, Calendar, Play, X, Clapperboard, ArrowDown, ArrowLeft, Loader2, Ticket, Info } from "lucide-react";
+import { Baby, Star, Clock, Calendar, Play, X, Clapperboard, ArrowDown, ArrowLeft, Loader2, Ticket, Info } from "lucide-react";
 import IPTVPlayer from "@/components/IPTVPlayer";
 import { saveWatchProgress, getWatchProgress, removeWatchProgress, useWatchProgress } from "@/hooks/useWatchProgress";
 import { CONTENT_UNAVAILABLE_MESSAGE, fetchMovieSources, resolveMovieStream, fetchSeriesSources, resolveEpisodeStream, prepareEpisodeStream, prepareMovieStream, type SeriesSources, type MovieLanguage, type MovieLanguageOption } from "@/lib/redecanais";
@@ -83,6 +84,7 @@ export default function DetailsPage() {
   const [similarAttempt,setSimilarAttempt]=useState(0);
   const [certification, setCertification] = useState("L");
   const [displayCertification, setDisplayCertification] = useState<string | null>(null);
+  const [certLoaded, setCertLoaded] = useState(false);
   const [player, setPlayer] = useState<PlayerState>({ open: false, tab: "iptv-1", source: "iptv-1" });
   const { items: progressItems } = useWatchProgress();
   const [seriesSources, setSeriesSources] = useState<SeriesSources | null>(null);
@@ -184,10 +186,10 @@ export default function DetailsPage() {
     setShowTrailer(false);
     setTrailerNotice(false);
 
-    setDisplayCertification(null);
+    setDisplayCertification(null);setCertLoaded(false);
     fetchCertification(Number(id), type as "movie" | "tv")
-      .then((c) => {if(active){setCertification(c || "L");setDisplayCertification(c);}})
-      .catch(() => {if(active){setCertification("L");setDisplayCertification(null);}});
+      .then((c) => {if(active){setCertification(c || "L");setDisplayCertification(c);setCertLoaded(true);}})
+      .catch(() => {if(active){setCertification("L");setDisplayCertification(null);setCertLoaded(true);}});
     return()=>{active=false;};
   }, [id, type,loadSeasonIntoList,detailsAttempt]);
 
@@ -424,6 +426,9 @@ export default function DetailsPage() {
     if (navigationType !== "POP" && document.documentElement.dataset.input === "remote" && !player.open && !searchParams.has("resume")) backButton.current?.focus({preventScroll:true});
   }, [loading, details, id, type, navigationType, player.open, searchParams]);
   if (loading) return <PageSkeleton/>;
+  if (isKidsProfile() && details && !certLoaded) return <PageSkeleton/>;
+  if (isKidsProfile() && details && !(details.genres?.some(g => KIDS_GENRES.includes(g.id)) && (displayCertification === "L" || displayCertification === "10")))
+    return <div className="min-h-screen bg-background"><Navbar/><main className="browse-page"><div className="library-empty" role="alert"><Baby size={35}/><h1>Este título não está no perfil Kids</h1><p>No perfil Kids só aparecem títulos de animação e família com classificação livre ou 10 anos.</p><Link className="action-primary" to="/">Voltar ao início</Link></div></main></div>;
   if (!details) return <div className="min-h-screen bg-background"><Navbar/><main className="browse-page"><div className="library-empty" role={detailsError?"alert":undefined}><X size={35}/><h1>{detailsError?"Não conseguimos abrir este título agora.":"Esta história não foi encontrada."}</h1><p>{detailsError?"Confira sua conexão e tente novamente. Seu progresso continua salvo.":"Explore o catálogo para encontrar sua próxima história."}</p>{detailsError&&<button className="action-primary" onClick={()=>setDetailsAttempt(n=>n+1)}>Tentar novamente</button>}<Link to="/" className="action-secondary">Voltar ao início</Link></div></main></div>;
 
   const title = getTitle(details);
