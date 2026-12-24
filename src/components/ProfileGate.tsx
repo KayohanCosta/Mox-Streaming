@@ -5,7 +5,8 @@ import { toast } from 'sonner';
 import TvTextInput from './TvTextInput';
 import { AVATARS, avatarArt } from './avatars';
 import WelcomeLanding, { markWelcomeSeen, welcomeSeen } from './WelcomeLanding';
-import { accountsEnabled, useAccount } from '@/lib/account';
+import { accountsEnabled, getRecovery, useAccount } from '@/lib/account';
+import AccountFlow from './AccountFlow';
 import { activeProfileId, clearPinFailures, createPin, getProfiles, isValidPin, kidsPathAllowed, lastProfileId, pinLockSeconds, PROFILE_COLORS, PROFILE_EVENT, registerPinFailure, removeProfile, selectProfile, updateProfiles, verifyPin, type Profile } from '@/lib/profiles';
 
 export function ProfileAvatar({ profile, small = false }: { profile: Profile; small?: boolean }) {
@@ -61,6 +62,7 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   const [deleting, setDeleting] = useState(false);
   const [welcomed, setWelcomed] = useState(welcomeSeen);
   const account = useAccount();
+  const [recovering, setRecovering] = useState(() => accountsEnabled && !!getRecovery());
   useEffect(() => {
     const refresh = () => { setProfiles(getProfiles()); setActive(activeProfileId()); };
     window.addEventListener(PROFILE_EVENT, refresh); window.addEventListener('storage', refresh);
@@ -70,6 +72,8 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   const kidsBlocked = !!active && !choosing && profiles.some(p => p.id === active && p.kids) && !kidsPathAllowed(location.pathname);
   useEffect(() => { if (kidsBlocked) navigate('/', { replace: true }); }, [kidsBlocked, navigate]);
   useEffect(() => { if (choosing) document.title = 'Quem está assistindo? | MOX'; }, [choosing]);
+  // Link de "esqueci minha senha": abre a tela de nova senha antes de qualquer outra coisa.
+  if (recovering) return <AccountFlow initial="reset" onBack={() => setRecovering(false)} />;
   // Com contas ativas, só entra quem está logado e com assinatura válida (páginas legais seguem públicas).
   if (accountsEnabled && account.loading) return <main className="entry entry-loading" aria-busy="true"><span className="entry-spinner" role="status" aria-label="Carregando" /></main>;
   if (accountsEnabled && !account.entitled && !/^\/(termos|privacidade|contato)\/?$/.test(location.pathname)) return <WelcomeLanding onEnter={() => undefined} returning={new URLSearchParams(location.search).get('pagamento') === 'retorno'} />;

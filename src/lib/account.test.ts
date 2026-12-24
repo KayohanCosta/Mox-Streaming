@@ -29,3 +29,15 @@ describe('plan follows the account', () => {
     expect(isEntitled({ plan_id: 'essencial', billing: 'monthly', expires_at: new Date(Date.now() - 1000).toISOString() })).toBe(false);
   });
 });
+
+import { parseRecoveryHash } from './account';
+describe('recovery link', () => {
+  it('reads the tokens of a recovery link', () => {
+    expect(parseRecoveryHash('#access_token=a&refresh_token=r&type=recovery')).toEqual({ accessToken: 'a', refreshToken: 'r' });
+  });
+  it('flags an expired link and ignores unrelated hashes', () => {
+    expect(parseRecoveryHash('#error=access_denied&error_code=otp_expired')).toEqual({ expired: true });
+    expect(parseRecoveryHash('#secao')).toBeNull();
+    expect(parseRecoveryHash('#access_token=a&refresh_token=r&type=signup')).toBeNull();
+  });
+});

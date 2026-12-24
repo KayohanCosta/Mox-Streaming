@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { formatBRL, PLAN_PRICING, planTotalCents } from '@/lib/plan-pricing';
-import { getClient, isEntitled, isValidEmail, notifyAccountChanged, passwordIssue, startCheckout, useAccount, type Subscription } from '@/lib/account';
+import { clearRecovery, getClient, getRecovery, isEntitled, isValidEmail, notifyAccountChanged, passwordIssue, startCheckout, useAccount, type Subscription } from '@/lib/account';
 
 export type PendingPlan = { planId: string; billing: 'monthly' | 'annual' };
 const PENDING_KEY = 'mox.pending-plan.v1';
@@ -16,14 +16,14 @@ export const readPendingPlan = (): PendingPlan | null => {
   } catch { return null; }
 };
 
-type Step = 'loading' | 'email' | 'account' | 'signin' | 'verify' | 'summary' | 'paying' | 'return';
+type Step = 'loading' | 'email' | 'account' | 'signin' | 'verify' | 'summary' | 'paying' | 'return' | 'forgot' | 'forgot-sent' | 'reset';
 const errorText: Record<string, string> = {
   not_configured: 'O pagamento ainda não está ativo neste ambiente.', unauthorized: 'Sua sessão expirou. Entre novamente.',
   origin_not_allowed: 'Este endereço não está liberado para pagamentos.', network: 'Não foi possível abrir o pagamento. Confira sua conexão e tente novamente.',
 };
 
 /** Telas de conta do MOX: e-mail → criar conta (ou entrar) → pagamento → confirmação. */
-export default function AccountFlow({ initial, onBack }: { initial: 'signup' | 'signin' | 'return'; onBack: () => void }) {
+export default function AccountFlow({ initial, onBack }: { initial: 'signup' | 'signin' | 'return' | 'reset'; onBack: () => void }) {
   const account = useAccount();
   const [step, setStep] = useState<Step>('loading');
   const [email, setEmail] = useState('');
@@ -36,7 +36,8 @@ export default function AccountFlow({ initial, onBack }: { initial: 'signup' | '
     if (account.loading || started.current) return;
     started.current = true;
     const t = setTimeout(() => {
-      if (initial === 'return') setStep('return');
+      if (initial === 'reset') setStep('reset');
+      else if (initial === 'return') setStep('return');
       else if (initial === 'signup' && account.session && readPendingPlan()) setStep('summary');
       else setStep(initial === 'signin' ? 'signin' : 'email');
     }, 600);
@@ -85,7 +86,39 @@ export default function AccountFlow({ initial, onBack }: { initial: 'signup' | '
     if (initial === 'signup' && readPendingPlan()) setStep('summary'); else onBack();
   }
 
-  if (step === 'loading' || account.loading) return spinner('Carregando');
+  async function sendRecovery(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const mail = String(new FormData(e.currentTarget).get('email')).trim();
+    if (!isValidEmail(mail)) { setError('Digite um e-mail válido.'); return; }
+    const c = getClient(); if (!c) return;
+    setBusy(true); setError('');
+    const { error: err } = await c.auth.resetPasswordForEmail(mail, { redirectTo: window.location.origin });
+    setBusy(false);
+    const code = (err as { code?: string } | null)?.code;
+    if (code === 'over_email_send_rate_limit' || (err && /rate limit/i.test(err.message))) { setError('Muitas tentativas em pouco tempo. Aguarde um pouco e tente de novo.'); return; }
+    setEmail(mail);
+    setStep('forgot-sent'); // resposta igual exista a conta ou não: não revelamos quem tem cadastro
+  }
+
+  if (step === 'loading' || (account.loading && step !== 'reset')) return spinner('Carregando');
+  if (step === 'reset') return <ResetPassword brand={brand} onDone={() => { clearRecovery(); notifyAccountChanged(); onBack(); }} onRequestNew={() => { clearRecovery(); setError(''); setStep('forgot'); }} />;
+  if (step === 'forgot') return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
+    <h1 id="entry-title">Esqueceu a senha?</h1>
+    <p className="entry-sub">Digite o e-mail da sua conta e enviaremos um link para criar uma nova senha.</p>
+    <form className="entry-card" noValidate onSubmit={sendRecovery}>
+      <label htmlFor="acc-forgot-email">Endereço de e-mail</label>
+      <input id="acc-forgot-email" name="email" type="email" autoComplete="username" inputMode="email" data-tv-initial-focus defaultValue={email} />
+      {error && <p className="entry-error" role="alert">{error}</p>}
+      <button type="submit" className="entry-primary" disabled={busy}>{busy ? 'Enviando…' : 'Enviar link'}</button>
+    </form>
+    <p className="entry-aside"><strong>Lembrou?</strong><span><button type="button" className="entry-inline" onClick={() => { setError(''); setStep('signin'); }}>Entrar</button></span></p>
+  </section></main>;
+  if (step === 'forgot-sent') return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
+    <h1 id="entry-title">Confira seu e-mail</h1>
+    <p className="entry-sub">Se existir uma conta com <strong>{email}</strong>, enviamos um link para criar uma nova senha. Olhe também a caixa de spam.</p>
+    <button type="button" className="entry-primary" onClick={() => { setError(''); setStep('signin'); }}>Voltar para entrar</button>
+    <button type="button" className="entry-link entry-skip" onClick={() => { setError(''); setStep('forgot'); }}>Enviar de novo</button>
+  </section></main>;
   if (step === 'summary') return <Summary brand={brand} onBack={onBack} onConfirm={() => setStep('paying')} />;
   if (step === 'paying') return <Paying brand={brand} token={account.session?.access_token} onBack={onBack} />;
   if (step === 'return') return <Returning brand={brand} onBack={onBack} />;
@@ -136,10 +169,66 @@ export default function AccountFlow({ initial, onBack }: { initial: 'signup' | '
       <input id="acc-signin-email" name="email" type="email" autoComplete="username" data-tv-initial-focus defaultValue={email} />
       <label htmlFor="acc-signin-password">Senha</label>
       <input id="acc-signin-password" name="password" type="password" autoComplete="current-password" />
+      <button type="button" className="entry-inline entry-forgot" onClick={() => { setError(''); setStep('forgot'); }}>Esqueci minha senha</button>
       {error && <p className="entry-error" role="alert">{error}</p>}
       <button type="submit" className="entry-primary" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button>
     </form>
     <p className="entry-aside"><strong>Ainda não tem conta?</strong><span><button type="button" className="entry-inline" onClick={() => { setError(''); setStep('email'); }}>Criar conta</button></span></p>
+  </section></main>;
+}
+
+function ResetPassword({ brand, onDone, onRequestNew }: { brand: React.ReactNode; onDone: () => void; onRequestNew: () => void }) {
+  const link = useRef(getRecovery());
+  const [state, setState] = useState<'checking' | 'ready' | 'expired' | 'done'>(link.current && 'accessToken' in link.current ? 'checking' : 'expired');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const l = link.current; const c = getClient();
+    if (!l || !('accessToken' in l) || !c) return;
+    let alive = true;
+    c.auth.setSession({ access_token: l.accessToken, refresh_token: l.refreshToken }).then(({ error: err }) => { if (alive) setState(err ? 'expired' : 'ready'); });
+    return () => { alive = false; };
+  }, []);
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const password = String(f.get('password')); const again = String(f.get('again'));
+    const problem = passwordIssue(password) ?? (password !== again ? 'As senhas não são iguais.' : '');
+    if (problem) { setError(problem); return; }
+    const c = getClient(); if (!c) return;
+    setBusy(true); setError('');
+    const { error: err } = await c.auth.updateUser({ password });
+    setBusy(false);
+    if (err) {
+      const code = (err as { code?: string }).code;
+      setError(code === 'same_password' ? 'A nova senha precisa ser diferente da anterior.' : code === 'weak_password' ? 'Esta senha é fraca demais. Escolha outra.' : 'Não foi possível salvar a senha agora. Peça um novo link e tente de novo.');
+      return;
+    }
+    setState('done');
+  }
+  if (state === 'checking') return <main className="entry entry-loading" aria-busy="true"><span className="entry-spinner" role="status" aria-label="Validando link" /></main>;
+  if (state === 'expired') return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
+    <h1 id="entry-title">Este link não vale mais</h1>
+    <p className="entry-sub">O link para criar a nova senha expirou ou já foi usado. Peça um novo.</p>
+    <button type="button" className="entry-primary" onClick={onRequestNew}>Pedir novo link</button>
+  </section></main>;
+  if (state === 'done') return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
+    <h1 id="entry-title">Senha atualizada</h1>
+    <p className="entry-sub">Pronto! Você já está logado com a nova senha.</p>
+    <button type="button" className="entry-primary" onClick={onDone}>Continuar</button>
+  </section></main>;
+  return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
+    <h1 id="entry-title">Crie uma nova senha</h1>
+    <p className="entry-sub">Escolha uma senha que você ainda não usou aqui.</p>
+    <form className="entry-card" noValidate onSubmit={save}>
+      <label htmlFor="acc-new-password">Nova senha</label>
+      <input id="acc-new-password" name="password" type="password" autoComplete="new-password" data-tv-initial-focus aria-describedby="acc-new-hint" />
+      <p id="acc-new-hint" className="entry-fine">A senha precisa ter pelo menos 10 caracteres, com no máximo 4 caracteres repetidos em sequência.</p>
+      <label htmlFor="acc-new-again">Confirmar nova senha</label>
+      <input id="acc-new-again" name="again" type="password" autoComplete="new-password" />
+      {error && <p className="entry-error" role="alert">{error}</p>}
+      <button type="submit" className="entry-primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar nova senha'}</button>
+    </form>
   </section></main>;
 }
 

@@ -796,3 +796,6 @@ html .entry .entry-card input:is(:focus,:focus-visible){outline:none!important}
 .home-demo-card strong{font-size:22px}
 .home-demo-card span:not(.home-demo-badge){font-size:13px;color:#cfc5e6}
 .home-demo-badge{justify-self:start;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#ffffff1f;color:#e9defc}
+
+/* 44. Esqueci minha senha */
+.entry-forgot{justify-self:start;margin:-4px 0 4px;font-size:14px}

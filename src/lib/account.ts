@@ -8,6 +8,19 @@ const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 /** Contas só existem quando o Supabase está configurado no ambiente; sem isso o app segue no modo antigo. */
 export const accountsEnabled = Boolean(URL_ && KEY);
 
+/** Link de recuperação de senha: o Supabase manda o usuário de volta com os dados no endereço (#...). Lemos uma vez e limpamos a barra. */
+export type RecoveryLink = { accessToken: string; refreshToken: string } | { expired: true } | null;
+export function parseRecoveryHash(hash: string): RecoveryLink {
+  const p = new URLSearchParams(hash.replace(/^#/, ''));
+  if (p.get('type') === 'recovery' && p.get('access_token') && p.get('refresh_token')) return { accessToken: p.get('access_token')!, refreshToken: p.get('refresh_token')! };
+  if (p.get('error_code') === 'otp_expired' || (p.get('error') && /expired|invalid/i.test(p.get('error_description') ?? ''))) return { expired: true };
+  return null;
+}
+let recovery: RecoveryLink = typeof window === 'undefined' ? null : parseRecoveryHash(window.location.hash);
+if (recovery && typeof window !== 'undefined') window.history.replaceState(null, '', window.location.pathname + window.location.search);
+export const getRecovery = () => recovery;
+export const clearRecovery = () => { recovery = null; };
+
 let client: SupabaseClient | null = null;
 export function getClient(): SupabaseClient | null {
   if (!accountsEnabled) return null;
