@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import CatalogImage from './CatalogImage';
 import { setPlan, type PlanId } from '@/lib/ads';
 import { Link } from 'react-router-dom';
-import { Baby, Check, ChevronLeft, ChevronRight, Megaphone, Popcorn, Sparkles, Users } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Megaphone, Popcorn, Sparkles, Users } from 'lucide-react';
 import { backdropUrl, CATEGORIES, fetchCategory, fetchNowPlayingBrazil, fetchTrending, getTitle, posterUrl, type MediaItem } from '@/lib/tmdb';
 
 export const WELCOME_KEY = 'mox.welcome-seen';
@@ -27,9 +27,9 @@ export const plans: Plan[] = [
   { id: 'essencial', name: 'Essencial com anúncios', tagline: 'Para começar a assistir', price: 'R$ 19,90', features: [
     { icon: Check, text: '1 dispositivo por vez' }, { icon: Popcorn, text: 'Resolução de vídeo Full HD' }, { icon: Users, text: '2 perfis personalizáveis' }, { icon: Megaphone, text: 'Com anúncios no player' }] },
   { id: 'premium', name: 'Premium', tagline: 'O favorito de quem maratona', price: 'R$ 24,90', featured: true, features: [
-    { icon: Check, text: '2 dispositivos ao mesmo tempo' }, { icon: Popcorn, text: 'Resolução de vídeo Full HD' }, { icon: Users, text: '4 perfis personalizáveis' }, { icon: Baby, text: 'Sendo 1 deles Kids' }, { icon: Megaphone, text: 'Sem anúncios' }] },
+    { icon: Check, text: '2 dispositivos ao mesmo tempo' }, { icon: Popcorn, text: 'Resolução de vídeo Full HD' }, { icon: Users, text: '4 perfis personalizáveis (1 Kids)' }, { icon: Megaphone, text: 'Sem anúncios' }] },
   { id: 'familia', name: 'Família', tagline: 'Todo mundo na mesma conta', price: 'R$ 34,90', features: [
-    { icon: Check, text: '4 dispositivos ao mesmo tempo' }, { icon: Popcorn, text: 'Resolução de vídeo Full HD' }, { icon: Users, text: '5 perfis personalizáveis' }, { icon: Baby, text: 'Sendo 1 deles Kids' }, { icon: Megaphone, text: 'Sem anúncios' }, { icon: Sparkles, text: 'Acesso antecipado a novidades' }] },
+    { icon: Check, text: '4 dispositivos ao mesmo tempo' }, { icon: Popcorn, text: 'Resolução de vídeo Full HD' }, { icon: Users, text: '5 perfis personalizáveis (1 Kids)' }, { icon: Megaphone, text: 'Sem anúncios' }, { icon: Sparkles, text: 'Acesso antecipado a novidades' }] },
 ];
 const mosaicPattern = ['one', 'one', 'wide', 'big', 'one', 'wide', 'one', 'one', 'big', 'one', 'wide', 'one', 'one', 'wide', 'one', 'big'] as const;
 const faq = [
