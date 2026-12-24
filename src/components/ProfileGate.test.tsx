@@ -9,14 +9,15 @@ it('requires a profile selection before mounting the catalog',()=>{
  mount();expect(screen.queryByText('Catálogo MOX')).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Assistir como Você'}));expect(screen.getByText('Catálogo MOX')).toBeInTheDocument();expect(activeProfileId()).toBe('default');
 });
 it('creates a named profile and selects it after saving',()=>{
- mount();fireEvent.click(screen.getByRole('button',{name:'Adicionar perfil'}));fireEvent.change(screen.getByLabelText('Nome do perfil'),{target:{value:'Costa'}});fireEvent.click(screen.getByRole('button',{name:'Azul'}));fireEvent.click(screen.getByRole('button',{name:'Salvar perfil'}));expect(getProfiles()).toHaveLength(2);fireEvent.click(screen.getByRole('button',{name:'Assistir como Costa'}));expect(screen.getByText('Catálogo MOX')).toBeInTheDocument();expect(activeProfileId()).toBe(getProfiles()[1].id);
+ mount();fireEvent.click(screen.getByRole('button',{name:'Adicionar perfil'}));fireEvent.change(screen.getByLabelText('Nome do perfil'),{target:{value:'Costa'}});fireEvent.click(screen.getByRole('button',{name:'Azul'}));fireEvent.click(screen.getByRole('button',{name:'Salvar'}));expect(getProfiles()).toHaveLength(2);fireEvent.click(screen.getByRole('button',{name:'Assistir como Costa'}));expect(screen.getByText('Catálogo MOX')).toBeInTheDocument();expect(activeProfileId()).toBe(getProfiles()[1].id);
 });
 it('protects a profile with a 4-digit numeric PIN',async()=>{
  mount();fireEvent.click(screen.getByRole('button',{name:'Adicionar perfil'}));
  fireEvent.change(screen.getByLabelText('Nome do perfil'),{target:{value:'Costa'}});
+ fireEvent.click(screen.getByRole('button',{name:/Bloqueio com PIN/}));
  fireEvent.change(screen.getByLabelText('PIN de 4 dígitos'),{target:{value:'12ab34567'}});
  expect(screen.getByLabelText('PIN de 4 dígitos')).toHaveValue('1234');
- fireEvent.click(screen.getByRole('button',{name:'Salvar perfil'}));
+ fireEvent.click(screen.getByRole('button',{name:'Salvar'}));
  await vi.waitFor(()=>expect(getProfiles()).toHaveLength(2));
  expect(getProfiles()[1].pin).toBeTruthy();expect(JSON.stringify(getProfiles()[1])).not.toContain('1234');
  fireEvent.click(screen.getByRole('button',{name:'Assistir como Costa'}));
@@ -30,7 +31,7 @@ it('creates a Kids profile and shows its badge',async()=>{
  mount();fireEvent.click(screen.getByRole('button',{name:'Adicionar perfil'}));
  fireEvent.change(screen.getByLabelText('Nome do perfil'),{target:{value:'Bia'}});
  const kids=screen.getByRole('switch',{name:/Perfil Kids/});expect(kids).toHaveAttribute('aria-checked','false');fireEvent.click(kids);expect(kids).toHaveAttribute('aria-checked','true');
- fireEvent.click(screen.getByRole('button',{name:'Salvar perfil'}));
+ fireEvent.click(screen.getByRole('button',{name:'Salvar'}));
  await vi.waitFor(()=>expect(getProfiles()[1]?.kids).toBe(true));
  expect(screen.getByText('Kids')).toBeInTheDocument();
 });

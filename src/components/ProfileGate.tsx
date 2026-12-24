@@ -1,6 +1,6 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Baby, Check, ChevronLeft, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Baby, Check, ChevronLeft, ChevronRight, Lock, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import TvTextInput from './TvTextInput';
 import WelcomeLanding, { markWelcomeSeen, welcomeSeen } from './WelcomeLanding';
@@ -44,7 +44,17 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   const [unlocking, setUnlocking] = useState<{ profile: Profile; mode: 'watch' | 'edit' } | null>(null);
   const [pinDraft, setPinDraft] = useState('');
   const [pinRemove, setPinRemove] = useState(false);
-  useEffect(() => { setPinDraft(''); setPinRemove(false); }, [editing?.id]);
+  const [pinOpen, setPinOpen] = useState(false);
+  const stageRef = useRef<HTMLElement>(null);
+  const modalOpen = !!editing && !unlocking;
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!modalOpen || !stage) return;
+    stage.setAttribute('inert', ''); stage.setAttribute('aria-hidden', 'true');
+    const overflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { stage.removeAttribute('inert'); stage.removeAttribute('aria-hidden'); document.body.style.overflow = overflow; };
+  }, [modalOpen]);
+  useEffect(() => { setPinDraft(''); setPinRemove(false); setPinOpen(false); }, [editing?.id]);
   const [deleting, setDeleting] = useState(false);
   const [welcomed, setWelcomed] = useState(welcomeSeen);
   useEffect(() => {
@@ -79,26 +89,39 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
       setEditing(null);
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Não foi possível salvar o perfil.'); }
   };
+  const editorModal = editing && <div className="profile-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setEditing(null); }}>
+    <form className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" onSubmit={e => void save(e)} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setEditing(null); } }}>
+      <button type="button" className="profile-modal-close" aria-label="Fechar" onClick={() => setEditing(null)}><X size={26}/></button>
+      <h2 id="profile-modal-title">{profiles.some(p => p.id === editing.id) ? 'Editar perfil' : 'Adicionar um perfil'}</h2>
+      <p className="profile-modal-sub">{profiles.some(p => p.id === editing.id) ? 'Atualize o nome, a cor e a proteção deste perfil.' : 'Crie um perfil no MOX para outra pessoa.'}</p>
+      <div className="profile-modal-identity">
+        <ProfileAvatar profile={editing}/>
+        <div className="profile-modal-fields">
+          <div className="profile-name-field"><label htmlFor="profile-name">Nome do perfil</label><TvTextInput id="profile-name" autoFocus autoComplete="off" maxLength={24} required value={editing.name} onValueChange={name => setEditing({ ...editing, name })} placeholder="Como podemos te chamar?"/></div>
+        <fieldset className="profile-colors"><legend>Escolha sua cor</legend>{PROFILE_COLORS.map((color, i) => <button type="button" key={color} aria-label={['Roxo', 'Azul', 'Coral', 'Verde', 'Dourado'][i]} aria-pressed={editing.color === i} style={{ background: color }} onClick={() => setEditing({ ...editing, color: i })}>{editing.color === i && <Check size={18}/>}</button>)}</fieldset>
+        </div>
+      </div>
+      <hr className="profile-modal-rule"/>
+        <div className="profile-options-card">
+          <button type="button" role="switch" aria-checked={!!editing.kids} className={`profile-option-row profile-kids-switch${editing.kids ? ' is-on' : ''}`} onClick={() => setEditing({ ...editing, kids: !editing.kids })}>
+            <Baby size={20} aria-hidden="true"/><span><strong>Perfil Kids</strong><small>Só títulos livres ou 10 anos, sem TV ao vivo nem acervo.</small></span><i aria-hidden="true"/>
+          </button>
+          <button type="button" className="profile-option-row profile-pin-toggle" aria-expanded={pinOpen} aria-controls="profile-pin-panel" onClick={() => setPinOpen(!pinOpen)}>
+            <Lock size={20} aria-hidden="true"/><span><strong>Bloqueio com PIN</strong><small>{pinRemove ? 'O PIN será removido ao salvar.' : pinDraft.length === 4 ? 'Novo PIN pronto para salvar.' : editing.pin ? 'PIN ativo neste perfil.' : 'Opcional. 4 números para abrir este perfil.'}</small></span><ChevronRight size={18} className="profile-pin-chevron" aria-hidden="true"/>
+          </button>
+          {pinOpen && <div id="profile-pin-panel" className="profile-pin-panel">
+            <input id="profile-pin" aria-label="PIN de 4 dígitos" type="password" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="new-password" placeholder="4 números" value={pinDraft} onChange={e => { setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4)); setPinRemove(false); }}/>
+            {editing.pin && !pinRemove && <button type="button" className="profile-pin-remove" onClick={() => { setPinRemove(true); setPinDraft(''); }}>Remover PIN</button>}
+          </div>}
+        </div>
+      <div className="profile-modal-actions"><button className="profile-modal-save" type="submit" disabled={!editing.name.trim()}>Salvar</button><button type="button" className="profile-modal-cancel" data-tv-back onClick={() => setEditing(null)}>Cancelar</button></div>
+        {profiles.length > 1 && profiles.some(p => p.id === editing.id) && (deleting ? <div className="profile-delete-confirm"><p>Excluir este perfil e seu histórico neste navegador?</p><button type="button" className="profile-danger" onClick={() => { try { removeProfile(editing.id); setEditing(null); } catch { toast.error('Não foi possível excluir o perfil.'); } }}>Sim, excluir perfil</button><button type="button" className="profile-secondary" onClick={() => setDeleting(false)}>Manter perfil</button></div> : <button type="button" className="profile-delete" onClick={() => setDeleting(true)}><Trash2 size={15}/>Excluir perfil</button>)}
+    </form>
+  </div>;
   return <main className="profile-screen">
     <header className="profile-header"><span className="brand-wordmark">mox<span>•</span></span>{active && <button className="profile-back" onClick={() => navigate('/')}><ChevronLeft size={18}/>Voltar ao início</button>}</header>
-    <section className="profile-stage" aria-labelledby="profiles-title">
-      {unlocking ? <PinPrompt profile={unlocking.profile} onCancel={() => setUnlocking(null)} onUnlock={() => { const { profile, mode } = unlocking; setUnlocking(null); if (mode === 'edit') { setEditing({ ...profile }); setDeleting(false); } else { try { selectProfile(profile.id); if (location.pathname === '/profiles') navigate('/', { replace: true }); } catch { toast.error('Permita o armazenamento do navegador para selecionar um perfil.'); } } }}/> : editing ? <form className="profile-editor" onSubmit={e => void save(e)}>
-        <p className="profile-eyebrow">SEU ESPAÇO NA MOX</p><h1 id="profiles-title">{profiles.some(p => p.id === editing.id) ? 'Editar perfil' : 'Um novo olhar.'}</h1>
-        <ProfileAvatar profile={editing}/>
-        <label htmlFor="profile-name">Nome do perfil</label><TvTextInput id="profile-name" autoFocus autoComplete="off" maxLength={24} required value={editing.name} onValueChange={name => setEditing({ ...editing, name })} placeholder="Como podemos te chamar?"/>
-        <button type="button" role="switch" aria-checked={!!editing.kids} className={`profile-kids-switch${editing.kids ? ' is-on' : ''}`} onClick={() => setEditing({ ...editing, kids: !editing.kids })}>
-          <Baby size={20} aria-hidden="true"/><span><strong>Perfil Kids</strong><small>Só títulos livres ou 10 anos, sem TV ao vivo nem acervo.</small></span><i aria-hidden="true"/>
-        </button>
-        <fieldset className="profile-colors"><legend>Escolha sua cor</legend>{PROFILE_COLORS.map((color, i) => <button type="button" key={color} aria-label={['Roxo', 'Azul', 'Coral', 'Verde', 'Dourado'][i]} aria-pressed={editing.color === i} style={{ background: color }} onClick={() => setEditing({ ...editing, color: i })}>{editing.color === i && <Check size={18}/>}</button>)}</fieldset>
-        <fieldset className="profile-pin"><legend><Lock size={14} aria-hidden="true"/> Bloqueio com PIN <span>opcional</span></legend>
-          {editing.pin && !pinRemove && <p className="profile-pin-state">PIN ativo neste perfil. Digite um novo para trocar.</p>}
-          {pinRemove && <p className="profile-pin-state">O PIN será removido ao salvar.</p>}
-          <input id="profile-pin" aria-label="PIN de 4 dígitos" type="password" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="new-password" placeholder="4 números" value={pinDraft} onChange={e => { setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4)); setPinRemove(false); }}/>
-          {editing.pin && !pinRemove && <button type="button" className="profile-pin-remove" onClick={() => { setPinRemove(true); setPinDraft(''); }}>Remover PIN</button>}
-        </fieldset>
-        <div className="profile-editor-actions"><button type="button" className="profile-secondary" data-tv-back onClick={() => setEditing(null)}>Cancelar</button><button className="profile-primary" type="submit" disabled={!editing.name.trim()}>Salvar perfil</button></div>
-        {profiles.length > 1 && profiles.some(p => p.id === editing.id) && (deleting ? <div className="profile-delete-confirm"><p>Excluir este perfil e seu histórico neste navegador?</p><button type="button" className="profile-danger" onClick={() => { try { removeProfile(editing.id); setEditing(null); } catch { toast.error('Não foi possível excluir o perfil.'); } }}>Sim, excluir perfil</button><button type="button" className="profile-secondary" onClick={() => setDeleting(false)}>Manter perfil</button></div> : <button type="button" className="profile-delete" onClick={() => setDeleting(true)}><Trash2 size={15}/>Excluir perfil</button>)}
-      </form> : <>
+    <section ref={stageRef} className="profile-stage" aria-labelledby="profiles-title">
+      {unlocking ? <PinPrompt profile={unlocking.profile} onCancel={() => setUnlocking(null)} onUnlock={() => { const { profile, mode } = unlocking; setUnlocking(null); if (mode === 'edit') { setEditing({ ...profile }); setDeleting(false); } else { try { selectProfile(profile.id); if (location.pathname === '/profiles') navigate('/', { replace: true }); } catch { toast.error('Permita o armazenamento do navegador para selecionar um perfil.'); } } }}/> : <>
         <p className="profile-eyebrow">CADA PERFIL, UM UNIVERSO.</p><h1 id="profiles-title">{managing ? 'Do seu jeito.' : 'Quem está assistindo?'}</h1><p className="profile-subtitle">{managing ? 'Um nome, uma cor e histórias para chamar de suas.' : 'Escolha seu perfil. Sua próxima história está aqui.'}</p>
         <div className="profile-options">{profiles.map(profile => <button key={profile.id} className="profile-option" onClick={() => choose(profile)} aria-label={`${managing ? 'Editar' : 'Assistir como'} ${profile.name}`}>
           <span className="profile-avatar-wrap"><ProfileAvatar profile={profile}/>{managing && <span className="profile-pencil"><Pencil size={20}/></span>}</span><span className="profile-name">{profile.pin && <Lock size={13} className="profile-lock" aria-label="Protegido por PIN"/>}{profile.name}{profile.kids && <em className="profile-kids-pill">Kids</em>}</span>{!managing && lastProfileId() === profile.id && <span className="profile-last">Último acesso</span>}
@@ -106,6 +129,6 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
         <button className={`profile-manage ${managing ? 'profile-primary' : 'profile-secondary'}`} data-tv-back={managing ? "" : undefined} onClick={() => setManaging(!managing)}>{managing ? <><Check size={17}/>Concluir</> : <><Pencil size={16}/>Gerenciar perfis</>}</button>
         <p className="profile-device-note">Perfis, sua lista e histórico salvos neste navegador.</p>
       </>}
-    </section><footer className="profile-footer"><span>MOX</span><span>Histórias para todos os seus momentos.</span></footer>
+    </section>{!unlocking && editorModal}<footer className="profile-footer"><span>MOX</span><span>Histórias para todos os seus momentos.</span></footer>
   </main>;
 }

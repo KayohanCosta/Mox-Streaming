@@ -687,3 +687,52 @@ html .entry .entry-card input:is(:focus,:focus-visible){outline:none!important}
 .tv-mode .ad-break-creative h2{font-size:64px}.tv-mode .ad-break-body{font-size:24px}.tv-mode .ad-break-resume,.tv-mode .ad-break-count{font-size:20px}
 @keyframes ad-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.ad-break-creative{animation:none}.ad-break-bars i{transition:none}}
+
+/* 36. Profile editor: one calm options card (Kids + PIN) */
+.profile-options-card{width:100%;margin:18px 0 24px;border:1px solid #b9a6e01f;border-radius:14px;background:#19171f;overflow:hidden}
+.profile-options-card .profile-option-row{display:flex;align-items:center;gap:14px;width:100%;margin:0;padding:15px 16px;border:0;border-radius:0;background:none;color:#f1edf8;text-align:left;cursor:pointer;box-shadow:none}
+.profile-options-card .profile-option-row+.profile-option-row,.profile-options-card .profile-pin-panel{border-top:1px solid #b9a6e01a}
+.profile-options-card .profile-option-row>svg:first-child{flex:none;color:#c9b8ee}
+.profile-options-card .profile-option-row>span{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.profile-options-card .profile-option-row strong{font-size:15px;font-weight:650}
+.profile-options-card .profile-option-row small{color:#a99fba;font-size:12px;line-height:1.4}
+.profile-options-card .profile-option-row:is(:hover){background:#201d29}
+.profile-options-card .profile-option-row:is(:focus,:focus-visible){outline:none!important;background:#201d29;box-shadow:inset 0 0 0 2px #fff}
+.profile-pin-chevron{flex:none;color:#a99fba;transition:transform .2s}
+.profile-pin-toggle[aria-expanded="true"] .profile-pin-chevron{transform:rotate(90deg)}
+.profile-pin-panel{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 16px 16px}
+.profile-pin-panel input{max-width:220px;text-align:center;letter-spacing:.5em;font-size:20px}
+.profile-colors{margin-top:18px!important}
+@media (prefers-reduced-motion:reduce){.profile-pin-chevron{transition:none}}
+
+/* 37. Add/edit profile as a modal (Netflix-style) */
+.profile-modal-backdrop{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:#000000b8;overflow-y:auto}
+.profile-modal{position:relative;width:min(100%,540px);max-height:calc(100dvh - 32px);overflow-y:auto;padding:34px 32px 28px;border:1px solid #b9a6e01f;border-radius:18px;background:#19171f;color:#fff;box-shadow:0 30px 80px #000a}
+.profile-modal-close{position:absolute;top:18px;right:18px;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:none;color:#f1edf8;cursor:pointer}
+.profile-modal-close:is(:hover){background:#ffffff14}
+.profile-modal-close:is(:focus,:focus-visible){outline:none!important;box-shadow:0 0 0 2px #fff}
+.profile-modal h2{margin:0 44px 8px 0;font-size:clamp(26px,5vw,34px);font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.profile-modal-sub{margin:0 0 26px;color:#b3a9c4;font-size:14px;font-weight:500}
+.profile-modal-identity{display:flex;align-items:flex-start;gap:16px}
+.profile-modal-identity .profile-avatar{flex:none;width:68px;height:68px;margin:0}
+.profile-modal-identity .profile-initial{font-size:28px}
+.profile-modal-fields{flex:1;min-width:0}
+.profile-name-field{position:relative}
+.profile-name-field label{position:absolute;z-index:1;top:9px;left:15px;margin:0;color:#a99fba;font-size:11px;font-weight:600;pointer-events:none}
+.profile-name-field input{width:100%;min-height:60px;padding:24px 15px 8px;border:1px solid #ffffff33;border-radius:9px;background:#121017;color:#fff;font-size:17px}
+.profile-modal .profile-colors{display:flex;gap:10px;margin:14px 0 0;padding:0;border:0}
+.profile-modal .profile-colors legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.profile-modal .profile-colors button{width:30px;height:30px;min-width:30px;min-height:30px}
+.profile-modal-rule{margin:24px 0;border:0;border-top:1px solid #b9a6e01a}
+.profile-modal .profile-options-card{margin:0 0 22px}
+.profile-modal-actions{display:flex;flex-direction:column;gap:10px}
+.profile-modal-actions button{width:100%;min-height:50px;border:0;border-radius:999px;font-size:16px;font-weight:700;cursor:pointer}
+.profile-modal-save{background:#fff;color:#111}
+.profile-modal-save:disabled{background:#ffffff40;color:#ffffff99;cursor:not-allowed}
+.profile-modal-cancel{background:#3a3844;color:#fff}
+.profile-modal-actions button:is(:hover):not(:disabled){filter:brightness(.92)}
+.profile-modal-actions button:is(:focus,:focus-visible){outline:none!important;box-shadow:0 0 0 3px #19171f,0 0 0 5px #fff}
+.profile-modal .profile-delete,.profile-modal .profile-delete-confirm{margin:18px auto 0}
+@media (max-width:520px){.profile-modal{padding:28px 20px 22px}.profile-modal-identity{gap:12px}.profile-modal-identity .profile-avatar{width:56px;height:56px}.profile-modal-identity .profile-initial{font-size:23px}}
+.profile-modal input:is(:focus,:focus-visible){outline:none!important;outline-offset:0;border-color:#fff;box-shadow:0 0 0 1px #fff}
+.profile-modal .profile-colors{justify-content:flex-start;align-items:center}
