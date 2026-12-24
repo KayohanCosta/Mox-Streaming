@@ -770,3 +770,13 @@ html .entry .entry-card input:is(:focus,:focus-visible){outline:none!important}
 .entry-card-account .entry-fine{margin:0;font-size:12px;line-height:1.5}
 .entry-card-account .entry-primary{justify-self:stretch;padding:12px 24px}
 @media (max-width:620px){.entry-card-account{grid-template-columns:1fr;padding:18px 16px 20px}.entry-stage-account{padding:8px 14px 24px}}
+
+/* 41. Payment summary */
+.entry-summary{max-width:460px;text-align:center;justify-items:center;gap:6px}
+.entry-summary-plan{margin:0;font-size:22px;font-weight:800}
+.entry-summary-billing{margin:0;color:#b9a6e0;font-size:14px}
+.entry-summary-total{margin:10px 0 4px}
+.entry-summary-total strong{font-size:40px;letter-spacing:-.02em}
+.entry-summary-total span{color:#b9a6e0}
+.entry-summary .entry-primary{justify-self:stretch;margin-top:10px}
+.entry-summary .entry-skip{justify-self:center}

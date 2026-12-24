@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { formatBRL, PLAN_PRICING, planTotalCents } from '@/lib/plan-pricing';
 import { getClient, isEntitled, isValidEmail, notifyAccountChanged, passwordIssue, startCheckout, useAccount, type Subscription } from '@/lib/account';
 
 export type PendingPlan = { planId: string; billing: 'monthly' | 'annual' };
 const PENDING_KEY = 'mox.pending-plan.v1';
-export const savePendingPlan = (p: PendingPlan) => { try { localStorage.setItem(PENDING_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } };
+const PENDING_TTL_MS = 2 * 60 * 60 * 1000; // um plano escolhido há mais de 2 h não vale mais
+export const savePendingPlan = (p: PendingPlan) => { try { localStorage.setItem(PENDING_KEY, JSON.stringify({ ...p, at: Date.now() })); } catch { /* storage blocked */ } };
+export const clearPendingPlan = () => { try { localStorage.removeItem(PENDING_KEY); } catch { /* storage blocked */ } };
 export const readPendingPlan = (): PendingPlan | null => {
   try {
-    const v = JSON.parse(localStorage.getItem(PENDING_KEY) ?? 'null') as PendingPlan | null;
-    return v && ['essencial', 'premium', 'familia'].includes(v.planId) && (v.billing === 'monthly' || v.billing === 'annual') ? v : null;
+    const v = JSON.parse(localStorage.getItem(PENDING_KEY) ?? 'null') as (PendingPlan & { at?: number }) | null;
+    const fresh = !!v && typeof v.at === 'number' && Date.now() - v.at < PENDING_TTL_MS;
+    return fresh && v && PLAN_PRICING[v.planId] && (v.billing === 'monthly' || v.billing === 'annual') ? { planId: v.planId, billing: v.billing } : null;
   } catch { return null; }
 };
 
-type Step = 'loading' | 'email' | 'account' | 'signin' | 'verify' | 'paying' | 'return';
+type Step = 'loading' | 'email' | 'account' | 'signin' | 'verify' | 'summary' | 'paying' | 'return';
 const errorText: Record<string, string> = {
   not_configured: 'O pagamento ainda não está ativo neste ambiente.', unauthorized: 'Sua sessão expirou. Entre novamente.',
   origin_not_allowed: 'Este endereço não está liberado para pagamentos.', network: 'Não foi possível abrir o pagamento. Confira sua conexão e tente novamente.',
@@ -33,7 +37,7 @@ export default function AccountFlow({ initial, onBack }: { initial: 'signup' | '
     started.current = true;
     const t = setTimeout(() => {
       if (initial === 'return') setStep('return');
-      else if (account.session && readPendingPlan()) setStep('paying');
+      else if (initial === 'signup' && account.session && readPendingPlan()) setStep('summary');
       else setStep(initial === 'signin' ? 'signin' : 'email');
     }, 600);
     return () => clearTimeout(t);
@@ -65,7 +69,7 @@ export default function AccountFlow({ initial, onBack }: { initial: 'signup' | '
     }
     if (data.user && data.user.identities?.length === 0) { setError('Este e-mail já tem uma conta. Entre para continuar.'); return; }
     setEmail(mail);
-    setStep(data.session ? 'paying' : 'verify');
+    setStep(data.session ? 'summary' : 'verify');
   }
 
   async function signIn(e: FormEvent<HTMLFormElement>) {
@@ -78,10 +82,11 @@ export default function AccountFlow({ initial, onBack }: { initial: 'signup' | '
     if (err) { setError('E-mail ou senha incorretos.'); return; }
     const { data } = await c.from('mox_subscriptions').select('plan_id,billing,expires_at').maybeSingle();
     if (isEntitled(data as Subscription | null)) { notifyAccountChanged(); return; } // já assinante: o app libera sozinho
-    if (readPendingPlan()) setStep('paying'); else onBack();
+    if (initial === 'signup' && readPendingPlan()) setStep('summary'); else onBack();
   }
 
   if (step === 'loading' || account.loading) return spinner('Carregando');
+  if (step === 'summary') return <Summary brand={brand} onBack={onBack} onConfirm={() => setStep('paying')} />;
   if (step === 'paying') return <Paying brand={brand} token={account.session?.access_token} onBack={onBack} />;
   if (step === 'return') return <Returning brand={brand} onBack={onBack} />;
   if (step === 'verify') return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
@@ -138,6 +143,27 @@ export default function AccountFlow({ initial, onBack }: { initial: 'signup' | '
   </section></main>;
 }
 
+function Summary({ brand, onBack, onConfirm }: { brand: React.ReactNode; onBack: () => void; onConfirm: () => void }) {
+  const pending = readPendingPlan();
+  useEffect(() => { if (!pending) onBack(); }, [pending, onBack]);
+  if (!pending) return null;
+  const total = planTotalCents(pending.planId, pending.billing);
+  const annual = pending.billing === 'annual';
+  return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
+    <h1 id="entry-title">Confira seu plano</h1>
+    <p className="entry-sub">Falta só o pagamento. É este o valor que será cobrado.</p>
+    <div className="entry-card entry-summary">
+      <p className="entry-summary-plan">{PLAN_PRICING[pending.planId].name}</p>
+      <p className="entry-summary-billing">{annual ? 'Anual parcelado' : 'Mensal'}</p>
+      <p className="entry-summary-total" aria-label="Total a pagar"><strong>{formatBRL(total)}</strong> <span>{annual ? 'por 12 meses' : 'por mês'}</span></p>
+      {annual && <p className="entry-fine">Equivale a {formatBRL(Math.round(total / 12))} por mês, cobrado de uma vez e parcelável no cartão.</p>}
+      <p className="entry-fine">Pagamento único pela InfinitePay (Pix ou cartão). O acesso vale por {annual ? '12 meses' : '1 mês'} e não renova sozinho.</p>
+      <button type="button" className="entry-primary" onClick={onConfirm}>Ir para o pagamento</button>
+      <button type="button" className="entry-link entry-skip" onClick={onBack}>Trocar plano</button>
+    </div>
+  </section></main>;
+}
+
 function Paying({ brand, token, onBack }: { brand: React.ReactNode; token?: string; onBack: () => void }) {
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -148,7 +174,7 @@ function Paying({ brand, token, onBack }: { brand: React.ReactNode; token?: stri
     setError('');
     startCheckout(pending.planId, pending.billing, token).then(r => {
       if (!alive) return;
-      if (r.url) window.location.assign(r.url); else setError(r.error ?? 'provider_error');
+      if (r.url) { clearPendingPlan(); window.location.assign(r.url); } else setError(r.error ?? 'provider_error');
     });
     return () => { alive = false; };
   }, [token, attempt]);

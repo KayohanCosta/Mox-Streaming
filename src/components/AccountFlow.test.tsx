@@ -3,15 +3,18 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 const signUp = vi.fn();
+const startCheckout = vi.fn();
+let session: { access_token: string } | null = null;
 vi.mock('@/lib/account', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/account')>()),
   accountsEnabled: true,
   getClient: () => ({ auth: { signUp } }),
-  useAccount: () => ({ loading: false, session: null, subscription: null, entitled: false, refresh: vi.fn(), signOut: vi.fn() }),
+  startCheckout: (...a: unknown[]) => startCheckout(...a),
+  useAccount: () => ({ loading: false, session, subscription: null, entitled: false, refresh: vi.fn(), signOut: vi.fn() }),
 }));
 import AccountFlow from './AccountFlow';
 
-beforeEach(() => { localStorage.clear(); signUp.mockReset(); });
+beforeEach(() => { localStorage.clear(); signUp.mockReset(); startCheckout.mockReset(); session = null; });
 afterEach(cleanup);
 
 const go = async () => {
@@ -60,4 +63,34 @@ it('explains why sign-up was refused', async () => {
   signUp.mockResolvedValueOnce({ data: { user: null, session: null }, error: { message: 'x', code: 'email_address_invalid' } });
   fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
   expect(await screen.findByText(/não é aceito/)).toBeInTheDocument();
+});
+
+it('shows the exact plan and total before paying, and charges that plan only', async () => {
+  session = { access_token: 'tok' };
+  localStorage.setItem('mox.pending-plan.v1', JSON.stringify({ planId: 'premium', billing: 'annual', at: Date.now() }));
+  startCheckout.mockResolvedValue({ error: 'provider_error' });
+  render(<MemoryRouter><AccountFlow initial="signup" onBack={vi.fn()} /></MemoryRouter>);
+  expect(await screen.findByRole('heading', { name: 'Confira seu plano' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Total a pagar')).toHaveTextContent('R$ 224,16');
+  expect(screen.getByText('Premium')).toBeInTheDocument();
+  expect(startCheckout).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Ir para o pagamento' }));
+  await vi.waitFor(() => expect(startCheckout).toHaveBeenCalledWith('premium', 'annual', 'tok'));
+});
+
+it('ignores a plan left over from an old visit', async () => {
+  session = { access_token: 'tok' };
+  const onBack = vi.fn();
+  localStorage.setItem('mox.pending-plan.v1', JSON.stringify({ planId: 'premium', billing: 'monthly', at: Date.now() - 3 * 60 * 60 * 1000 }));
+  render(<MemoryRouter><AccountFlow initial="signup" onBack={onBack} /></MemoryRouter>);
+  expect(await screen.findByRole('heading', { name: 'Qual é o seu e-mail?' })).toBeInTheDocument();
+  expect(startCheckout).not.toHaveBeenCalled();
+});
+
+it('does not pay a stored plan when the user came in through "Entrar"', async () => {
+  session = { access_token: 'tok' };
+  localStorage.setItem('mox.pending-plan.v1', JSON.stringify({ planId: 'premium', billing: 'monthly', at: Date.now() }));
+  render(<MemoryRouter><AccountFlow initial="signin" onBack={vi.fn()} /></MemoryRouter>);
+  expect(await screen.findByRole('heading', { name: 'Entre' })).toBeInTheDocument();
+  expect(startCheckout).not.toHaveBeenCalled();
 });
