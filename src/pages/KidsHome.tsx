@@ -5,8 +5,15 @@ import ContentRow from "@/components/ContentRow";
 import SiteFooter from "@/components/SiteFooter";
 import CatalogNotice from "@/components/CatalogNotice";
 import { fetchCategory, KIDS_ROWS, type MediaItem } from "@/lib/tmdb";
+import { categoryShelfSource } from "@/lib/catalog-browser";
 
 type Row = { title: string; items: MediaItem[]; type: "movie" | "tv" };
+// Animes e doramas infantis entram na home só se houver títulos suficientes (a linha some sozinha se vier vazia).
+const allRows = () => [
+  ...KIDS_ROWS.map(row => ({ title: row.title, path: row.path })),
+  { title: "Animes infantis", path: categoryShelfSource("tv", "popular", "", "anime").endpoint },
+  { title: "Doramas infantis", path: categoryShelfSource("tv", "popular", "", "doramas").endpoint },
+];
 
 /** Início do perfil Kids: só animação/família com classificação livre ou 10 anos (certificação BR). */
 export default function KidsHome() {
@@ -17,18 +24,19 @@ export default function KidsHome() {
   useEffect(() => {
     let active = true;
     setPending(true); setFailed(false);
-    Promise.allSettled(KIDS_ROWS.map(row => fetchCategory(row.path))).then(results => {
+    const defs = allRows();
+    Promise.allSettled(defs.map(row => fetchCategory(row.path))).then(results => {
       if (!active) return;
       const seen = new Set<number>();
       const next: Row[] = [];
       results.forEach((result, index) => {
         if (result.status !== "fulfilled") return;
-        const type = KIDS_ROWS[index].path.startsWith("discover/tv") ? "tv" : "movie";
+        const type = defs[index].path.startsWith("discover/tv") ? "tv" : "movie";
         const items = result.value.results
           .filter(item => item.poster_path && !seen.has(item.id))
           .slice(0, 14)
           .map(item => { seen.add(item.id); return { ...item, media_type: type }; });
-        if (items.length >= 4) next.push({ title: KIDS_ROWS[index].title, items, type });
+        if (items.length >= 4) next.push({ title: defs[index].title, items, type });
       });
       setRows(next); setFailed(results.some(r => r.status === "rejected")); setPending(false);
     });

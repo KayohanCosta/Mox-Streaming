@@ -1,5 +1,6 @@
 import { CATEGORIES, fetchCategory, getTitle, getYear, type MediaItem } from './tmdb';
 
+import { isKidsProfile } from './profiles';
 export type CatalogType = 'movie' | 'tv';
 export type SpecializedCollection = 'anime' | 'doramas' | 'novelas';
 export type CatalogSort = 'popular' | 'recent' | 'rating' | 'az';
@@ -35,9 +36,12 @@ const specializedGenres: Record<SpecializedCollection,string[]> = {
   doramas:['action','comedy','crime','family','mystery','scifi','war','western'],
   novelas:['action','comedy','crime','drama','family','mystery','scifi','war'],
 };
+/** Gêneros liberados no perfil Kids (sem crime, terror, guerra, romance, etc.). */
+export const KIDS_GENRE_KEYS = ['animation','adventure','comedy','family','fantasy','scifi','music','kids'];
+const kidsOk = (key:string) => !isKidsProfile() || KIDS_GENRE_KEYS.includes(key);
 export function genresFor(type: CatalogType | 'all', collection?:SpecializedCollection) {
-  if (type === 'all') return catalogGenres;
-  return catalogGenres.filter(g => g[type].length && (type !== 'tv' || !['adventure','fantasy'].includes(g.key)) && (!collection||specializedGenres[collection].includes(g.key))).map(g => type === 'tv' ? {...g,label:({action:'Ação e aventura',scifi:'Ficção científica e fantasia',war:'Guerra e política'} as Record<string,string>)[g.key] || g.label} : g);
+  if (type === 'all') return catalogGenres.filter(g => kidsOk(g.key));
+  return catalogGenres.filter(g => kidsOk(g.key) && g[type].length && (type !== 'tv' || !['adventure','fantasy'].includes(g.key)) && (!collection||specializedGenres[collection].includes(g.key))).map(g => type === 'tv' ? {...g,label:({action:'Ação e aventura',scifi:'Ficção científica e fantasia',war:'Guerra e política'} as Record<string,string>)[g.key] || g.label} : g);
 }
 export const catalogSorts: {value:CatalogSort;label:string}[] = [{value:'popular',label:'Popularidade'},{value:'recent',label:'Mais recentes'},{value:'rating',label:'Mais bem avaliados'},{value:'az',label:'A–Z'}];
 export type CatalogFilters = {type:CatalogType|'all';genre:string;year:string;rating:string;sort:CatalogSort;q:string;collection?:SpecializedCollection};
@@ -80,6 +84,13 @@ export function catalogSources(filters:CatalogFilters, curated=false):CatalogSou
     // Keep every constraint from the existing specialized collections in all rows and filters.
     const params=new URLSearchParams(filters.collection?CATEGORIES[filters.collection].split('?')[1]:'');
     params.set('include_adult','false');
+    const kids = isKidsProfile();
+    if (kids) {
+      // Perfil Kids: filmes só com classificação livre/10 anos (certificação BR) de animação/família; séries só do gênero infantil.
+      if (filters.collection === 'novelas') return [];
+      if (type === 'movie') { params.set('certification_country','BR'); params.set('certification.lte','10'); params.set('with_genres','16|10751'); }
+      else params.set('with_genres', filters.collection === 'anime' ? '16,10762' : '10762');
+    }
     if (filters.year) params.set(type==='movie'?'primary_release_year':'first_air_date_year',filters.year);
     if (filters.q&&!filters.collection) {
       params.set('query',filters.q);
@@ -93,7 +104,7 @@ export function catalogSources(filters:CatalogFilters, curated=false):CatalogSou
     params.set('sort_by',filters.sort==='recent'?(type==='movie'?'primary_release_date.desc':'first_air_date.desc'):filters.sort==='rating'?'vote_average.desc':filters.sort==='az'?(type==='movie'?'title.asc':'name.asc'):'popularity.desc');
     if (filters.sort==='rating') params.set('vote_count.gte',String(Math.max(100,Number(params.get('vote_count.gte')||0))));
     if (genre) {
-      const base=params.get('with_genres');
+      const base=kids&&type==='movie'?null:params.get('with_genres');
       params.set('with_genres',base?`${base},${genre[type].join('|')}`:genre[type].join('|'));
     }
     if (filters.rating) params.set('vote_average.gte',filters.rating);

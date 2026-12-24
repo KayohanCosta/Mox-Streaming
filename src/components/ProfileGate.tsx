@@ -3,11 +3,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Baby, Check, ChevronLeft, ChevronRight, Lock, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import TvTextInput from './TvTextInput';
+import { AVATARS, avatarArt } from './avatars';
 import WelcomeLanding, { markWelcomeSeen, welcomeSeen } from './WelcomeLanding';
 import { activeProfileId, clearPinFailures, createPin, getProfiles, isValidPin, kidsPathAllowed, lastProfileId, pinLockSeconds, PROFILE_COLORS, PROFILE_EVENT, registerPinFailure, removeProfile, selectProfile, updateProfiles, verifyPin, type Profile } from '@/lib/profiles';
 
 export function ProfileAvatar({ profile, small = false }: { profile: Profile; small?: boolean }) {
-  return <span className={`profile-avatar${small ? ' profile-avatar-small' : ''}`} style={{ '--profile-color': PROFILE_COLORS[profile.color] } as React.CSSProperties} aria-hidden="true"><span className="profile-avatar-shape"/><span className="profile-initial">{Array.from(profile.name.trim())[0]?.toLocaleUpperCase('pt-BR')}</span></span>;
+  return <span className={`profile-avatar${small ? ' profile-avatar-small' : ''}`} style={{ '--profile-color': PROFILE_COLORS[profile.color] } as React.CSSProperties} aria-hidden="true"><span className="profile-avatar-shape"/>{avatarArt(profile.avatar) ? <svg className="profile-avatar-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">{avatarArt(profile.avatar)!.art}</svg> : <span className="profile-initial">{Array.from(profile.name.trim())[0]?.toLocaleUpperCase('pt-BR')}</span>}</span>;
 }
 function PinPrompt({ profile, onCancel, onUnlock }: { profile: Profile; onCancel: () => void; onUnlock: () => void }) {
   const [pin, setPin] = useState('');
@@ -45,6 +46,7 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   const [pinDraft, setPinDraft] = useState('');
   const [pinRemove, setPinRemove] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
   const stageRef = useRef<HTMLElement>(null);
   const modalOpen = !!editing && !unlocking;
   useEffect(() => {
@@ -54,7 +56,7 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
     const overflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
     return () => { stage.removeAttribute('inert'); stage.removeAttribute('aria-hidden'); document.body.style.overflow = overflow; };
   }, [modalOpen]);
-  useEffect(() => { setPinDraft(''); setPinRemove(false); setPinOpen(false); }, [editing?.id]);
+  useEffect(() => { setPinDraft(''); setPinRemove(false); setPinOpen(false); setAvatarOpen(false); }, [editing?.id]);
   const [deleting, setDeleting] = useState(false);
   const [welcomed, setWelcomed] = useState(welcomeSeen);
   useEffect(() => {
@@ -95,16 +97,20 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
       <h2 id="profile-modal-title">{profiles.some(p => p.id === editing.id) ? 'Editar perfil' : 'Adicionar um perfil'}</h2>
       <p className="profile-modal-sub">{profiles.some(p => p.id === editing.id) ? 'Atualize o nome, a cor e a proteção deste perfil.' : 'Crie um perfil no MOX para outra pessoa.'}</p>
       <div className="profile-modal-identity">
-        <ProfileAvatar profile={editing}/>
+        <button type="button" className="profile-avatar-edit" aria-expanded={avatarOpen} aria-controls="profile-avatar-picker" aria-label="Escolher avatar" onClick={() => setAvatarOpen(!avatarOpen)}><ProfileAvatar profile={editing}/><span className="profile-avatar-edit-badge" aria-hidden="true"><Pencil size={12}/></span></button>
         <div className="profile-modal-fields">
           <div className="profile-name-field"><label htmlFor="profile-name">Nome do perfil</label><TvTextInput id="profile-name" autoFocus autoComplete="off" maxLength={24} required value={editing.name} onValueChange={name => setEditing({ ...editing, name })} placeholder="Como podemos te chamar?"/></div>
         <fieldset className="profile-colors"><legend>Escolha sua cor</legend>{PROFILE_COLORS.map((color, i) => <button type="button" key={color} aria-label={['Roxo', 'Azul', 'Coral', 'Verde', 'Dourado'][i]} aria-pressed={editing.color === i} style={{ background: color }} onClick={() => setEditing({ ...editing, color: i })}>{editing.color === i && <Check size={18}/>}</button>)}</fieldset>
         </div>
       </div>
+      {avatarOpen && <div id="profile-avatar-picker" className="profile-avatar-picker" role="radiogroup" aria-label="Avatar">
+        <button type="button" role="radio" aria-checked={!editing.avatar} aria-label="Inicial do nome" className="profile-avatar-choice" onClick={() => setEditing({ ...editing, avatar: undefined })}><ProfileAvatar profile={{ ...editing, avatar: undefined }} small/></button>
+        {AVATARS.map(a => <button key={a.id} type="button" role="radio" aria-checked={editing.avatar === a.id} aria-label={a.label} className="profile-avatar-choice" onClick={() => setEditing({ ...editing, avatar: a.id })}><ProfileAvatar profile={{ ...editing, avatar: a.id }} small/></button>)}
+      </div>}
       <hr className="profile-modal-rule"/>
         <div className="profile-options-card">
           <button type="button" role="switch" aria-checked={!!editing.kids} className={`profile-option-row profile-kids-switch${editing.kids ? ' is-on' : ''}`} onClick={() => setEditing({ ...editing, kids: !editing.kids })}>
-            <Baby size={20} aria-hidden="true"/><span><strong>Perfil Kids</strong><small>Só títulos livres ou 10 anos, sem TV ao vivo nem acervo.</small></span><i aria-hidden="true"/>
+            <Baby size={20} aria-hidden="true"/><span><strong>Perfil Kids</strong><small>Só filmes, séries e animes infantis (livre ou 10 anos). Sem novelas, TV ao vivo e acervo.</small></span><i aria-hidden="true"/>
           </button>
           <button type="button" className="profile-option-row profile-pin-toggle" aria-expanded={pinOpen} aria-controls="profile-pin-panel" onClick={() => setPinOpen(!pinOpen)}>
             <Lock size={20} aria-hidden="true"/><span><strong>Bloqueio com PIN</strong><small>{pinRemove ? 'O PIN será removido ao salvar.' : pinDraft.length === 4 ? 'Novo PIN pronto para salvar.' : editing.pin ? 'PIN ativo neste perfil.' : 'Opcional. 4 números para abrir este perfil.'}</small></span><ChevronRight size={18} className="profile-pin-chevron" aria-hidden="true"/>

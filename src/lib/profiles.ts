@@ -1,5 +1,5 @@
 export type ProfilePin = { salt: string; hash: string };
-export type Profile = { id: string; name: string; color: number; pin?: ProfilePin; kids?: boolean };
+export type Profile = { id: string; name: string; color: number; pin?: ProfilePin; kids?: boolean; avatar?: string };
 export const PROFILE_COLORS = ['#9d55f5', '#3983e8', '#e66b63', '#28a993', '#d59b39'];
 export const PROFILE_EVENT = 'mox-profile-changed';
 const KEY = 'mox.profiles.v1';
@@ -14,8 +14,9 @@ export function getProfiles(): Profile[] {
       const clean = valid.map(p => {
         const pin = (p as Profile).pin;
         const ok = !!pin && typeof pin.salt === 'string' && typeof pin.hash === 'string' && /^[a-f0-9]{8,64}$/.test(pin.salt) && /^[a-f0-9]{8,64}$/.test(pin.hash);
-        const { pin: _discard, kids, ...rest } = p as Profile; void _discard;
-        const base: Profile = kids === true ? { ...rest, kids: true } : rest;
+        const { pin: _discard, kids, avatar, ...rest } = p as Profile; void _discard;
+        const withKids: Profile = kids === true ? { ...rest, kids: true } : rest;
+        const base: Profile = typeof avatar === 'string' && /^[a-z]{2,16}$/.test(avatar) ? { ...withKids, avatar } : withKids;
         return ok ? { ...base, pin } : base;
       });
       if (clean.length) return clean.slice(0, 5);
@@ -25,7 +26,7 @@ export function getProfiles(): Profile[] {
 }
 /** Perfil Kids: só catálogo livre/10 anos, sem áreas adultas (TV ao vivo, acervo, categorias abertas). */
 export function isKidsProfile() { const id = activeProfileId(); return !!id && getProfiles().some(p => p.id === id && p.kids === true); }
-export const KIDS_PATHS = [/^\/$/, /^\/search$/, /^\/details\/(movie|tv)\/\d+$/, /^\/my-list$/, /^\/profiles$/, /^\/(termos|privacidade|contato)$/];
+export const KIDS_PATHS = [/^\/$/, /^\/search$/, /^\/details\/(movie|tv)\/\d+$/, /^\/my-list$/, /^\/category\/(movies|series|anime|doramas)$/, /^\/profiles$/, /^\/(termos|privacidade|contato)$/];
 export const kidsPathAllowed = (pathname: string) => KIDS_PATHS.some(rule => rule.test(pathname));
 export function activeProfileId() {
   try { const id = sessionStorage.getItem(ACTIVE); return getProfiles().some(p => p.id === id) ? id : null; }

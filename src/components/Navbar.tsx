@@ -7,6 +7,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Search, Home, Film, Tv, Sparkles, Menu, X, Star, Bookmark, Clapperboard, Heart, BookOpen, Library } from "lucide-react";
 import { isKidsProfile } from "@/lib/profiles";
+import { useKidsCollections } from "@/hooks/useKidsCollections";
 import { searchMulti, MediaItem, getTitle, getYear, getRating, posterUrl } from "@/lib/tmdb";
 
 const allNavItems: NavigationItem[] = [
@@ -116,7 +117,9 @@ export default function Navbar() {
   };
 
   const profile = getProfiles().find(p => p.id === activeProfileId());
-  const navItems = isKidsProfile() ? allNavItems.filter(item => item.path === "/" || item.path === "/my-list") : allNavItems;
+  const kidsCollections = useKidsCollections();
+  const kidsPaths = ["/", "/category/movies", "/category/series", ...(kidsCollections.anime ? ["/category/anime"] : []), ...(kidsCollections.doramas ? ["/category/doramas"] : []), "/my-list"];
+  const navItems = isKidsProfile() ? allNavItems.filter(item => kidsPaths.includes(item.path)) : allNavItems;
   return (
     <>
       <header className={`mox-navbar fixed top-0 left-0 right-0 z-50 is-solid${searchOpen ? " is-searching" : ""}`}>

@@ -13,6 +13,7 @@ import { useCatalogShelf } from '@/hooks/useCatalogBrowser';
 import useNearViewport from '@/hooks/useNearViewport';
 import { revealHomeShelfCard } from '@/lib/home-shelf';
 import { categoryShelfSource, genresFor, readCatalogFilters, readCatalogRange, type CatalogFilters, type CatalogSource, type CatalogType, type SpecializedCollection } from '@/lib/catalog-browser';
+import { isKidsProfile } from '@/lib/profiles';
 import './CatalogBrowser.css';
 
 const visitedShelves=new Set<string>();
@@ -44,7 +45,8 @@ export default function StreamingCategoryPage({type,collection}:{type:CatalogTyp
   const grid=params.get('view')==='grid'||!!(filters.genre||filters.year||filters.rating||filters.sort!=='popular'||params.has('page'));
   // The generic trending feed cannot enforce language, country or keyword constraints.
   // Popularity inside the existing collection powers its hero and "Em alta" row.
-  const trending=useCatalogShelf(collection?categoryShelfSource(type,'popular','',collection):{type,endpoint:`trending/${type}/week?include_adult=false`});
+  const kids=isKidsProfile();
+  const trending=useCatalogShelf(collection||kids?categoryShelfSource(type,'popular','',collection):{type,endpoint:`trending/${type}/week?include_adult=false`});
   const hero=trending.items.filter(item=>item.backdrop_path).slice(0,5);
   const clear=()=>{const next=new URLSearchParams(params);['view','genre','year','rating','sort','q','page','from'].forEach(key=>next.delete(key));setParams(next);};
   const change=(next:CatalogFilters)=>setParams(writeFilters(params,next));
@@ -53,7 +55,7 @@ export default function StreamingCategoryPage({type,collection}:{type:CatalogTyp
     <main>
       {trending.loading||hero.length?<HeroBanner items={hero} isLoading={trending.loading&&!hero.length}/>:<section className="cinema-hero category-hero-empty"><div><h1>{label}</h1><p>Explore o catálogo de {label.toLocaleLowerCase('pt-BR')}.</p></div>{trending.error&&<CatalogNotice onRetry={trending.retry}>Não conseguimos carregar os destaques.</CatalogNotice>}</section>}
       <section className="category-discovery" aria-label={`Gêneros de ${label.toLocaleLowerCase('pt-BR')}`}>
-        <div className="category-discovery-heading"><h2>{label}<span className="heading-dot">.</span></h2><Link to={`/acervo?type=${type}`} className="category-link">Abrir Acervo <ArrowUpRight size={17}/></Link></div>
+        <div className="category-discovery-heading"><h2>{label}<span className="heading-dot">.</span></h2>{!kids&&<Link to={`/acervo?type=${type}`} className="category-link">Abrir Acervo <ArrowUpRight size={17}/></Link>}</div>
         <div className="category-genre-track scrollbar-hide" data-home-shelf onFocusCapture={e=>revealHomeShelfCard(e.target)}><button type="button" data-tv-initial-focus aria-pressed={!grid} onClick={clear}>Todos</button><button type="button" aria-pressed={grid&&!filters.genre} onClick={()=>change({...filters,genre:''})}><Grid2X2 size={17} aria-hidden="true"/> Ver todos</button>{genres.map(g=><button key={g.key} type="button" aria-pressed={filters.genre===g.key} onClick={()=>change({...filters,genre:g.key})}>{g.label}</button>)}</div>
       </section>
       {grid?<div className="category-grid-wrap"><CatalogFilterBar filters={filters} fixedType onChange={change} onClear={clear}/><CatalogResults filters={filters} page={page} from={from} onMore={more} onClear={clear} showSeasons={type==='tv'} title={genres.find(g=>g.key===filters.genre)?.label||(collection?collectionCopy[collection].all:type==='movie'?'Todos os filmes':'Todas as séries')}/></div>:<div className="category-shelves">
@@ -61,7 +63,7 @@ export default function StreamingCategoryPage({type,collection}:{type:CatalogTyp
         <ContentRow title="Em alta" items={trending.items} mediaType={type==='movie'?'filme':'serie'} isLoading={trending.loading} showSeasons={type==='tv'}/>
         <CategoryShelf title="Novidades" source={categoryShelfSource(type,'recent','',collection)}/>
         <CategoryShelf title="Mais bem avaliados" source={categoryShelfSource(type,'rating','',collection)}/>
-        {!collection&&<PlatformCatalogRows scope={type==='movie'?'movie':'series'}/>}
+        {!collection&&!kids&&<PlatformCatalogRows scope={type==='movie'?'movie':'series'}/>}
         {genres.map(genre=><CategoryShelf key={genre.key} title={genre.label} source={categoryShelfSource(type,'popular',genre.key,collection)} browseHref={`?${writeFilters(params,{...filters,genre:genre.key})}`} lazy/>)}
       </div>}
     </main><SiteFooter/></div>;

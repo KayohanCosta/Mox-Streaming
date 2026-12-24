@@ -7,7 +7,7 @@ type Req = { method?: string; body?: unknown; headers: Record<string, string | s
 type Res = { status: (code: number) => Res; json: (body: unknown) => void; setHeader: (k: string, v: string) => void };
 
 const MONTHLY_CENTS: Record<string, { name: string; cents: number }> = {
-  essencial: { name: 'Essencial', cents: 1490 },
+  essencial: { name: 'Essencial com anúncios', cents: 1990 },
   premium: { name: 'Premium', cents: 2490 },
   familia: { name: 'Família', cents: 3490 },
 };

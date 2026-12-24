@@ -41,8 +41,8 @@ describe('kids profile',()=>{
   updateProfiles([...getProfiles(),{id:'kid',name:'Bia',color:2,kids:true},{id:'adult',name:'Pai',color:1,kids:false as unknown as true}]);
   expect(getProfiles().find(p=>p.id==='kid')?.kids).toBe(true);expect('kids' in getProfiles().find(p=>p.id==='adult')!).toBe(false);
   selectProfile('kid');expect(isKidsProfile()).toBe(true);
-  expect(['/','/search','/details/movie/12','/my-list','/profiles'].every(kidsPathAllowed)).toBe(true);
-  expect(['/tv','/acervo','/category/movies','/catalog','/source/x'].some(kidsPathAllowed)).toBe(false);
+  expect(['/','/search','/details/movie/12','/my-list','/profiles','/category/movies','/category/series','/category/anime','/category/doramas'].every(kidsPathAllowed)).toBe(true);
+  expect(['/tv','/acervo','/category/novelas','/catalog','/source/x'].some(kidsPathAllowed)).toBe(false);
   selectProfile('default');expect(isKidsProfile()).toBe(false);
  });
 });

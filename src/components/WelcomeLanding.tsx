@@ -24,12 +24,12 @@ const genreTabs = [
 type Plan = { id: string; name: string; tagline: string; price: string; featured?: boolean; features: { icon: typeof Check; text: string }[] };
 /** Edite aqui nomes, preços e benefícios. Hoje o MOX é gratuito no acesso antecipado. */
 export const plans: Plan[] = [
-  { id: 'essencial', name: 'Essencial com anúncios', tagline: 'Para começar a assistir', price: 'R$ 14,90', features: [
+  { id: 'essencial', name: 'Essencial com anúncios', tagline: 'Para começar a assistir', price: 'R$ 19,90', features: [
     { icon: Check, text: '1 dispositivo por vez' }, { icon: Popcorn, text: 'Resolução de vídeo Full HD' }, { icon: Users, text: '2 perfis personalizáveis' }, { icon: Megaphone, text: 'Com anúncios no player' }] },
   { id: 'premium', name: 'Premium', tagline: 'O favorito de quem maratona', price: 'R$ 24,90', featured: true, features: [
-    { icon: Check, text: '2 dispositivos ao mesmo tempo' }, { icon: Popcorn, text: 'Resolução de vídeo Full HD' }, { icon: Users, text: '4 perfis personalizáveis' }, { icon: Baby, text: '1 perfil Kids' }, { icon: Megaphone, text: 'Sem anúncios' }] },
+    { icon: Check, text: '2 dispositivos ao mesmo tempo' }, { icon: Popcorn, text: 'Resolução de vídeo Full HD' }, { icon: Users, text: '4 perfis personalizáveis' }, { icon: Baby, text: 'Sendo 1 deles Kids' }, { icon: Megaphone, text: 'Sem anúncios' }] },
   { id: 'familia', name: 'Família', tagline: 'Todo mundo na mesma conta', price: 'R$ 34,90', features: [
-    { icon: Check, text: '4 dispositivos ao mesmo tempo' }, { icon: Popcorn, text: 'Resolução de vídeo Full HD' }, { icon: Users, text: '5 perfis personalizáveis' }, { icon: Baby, text: '1 perfil Kids' }, { icon: Megaphone, text: 'Sem anúncios' }, { icon: Sparkles, text: 'Acesso antecipado a novidades' }] },
+    { icon: Check, text: '4 dispositivos ao mesmo tempo' }, { icon: Popcorn, text: 'Resolução de vídeo Full HD' }, { icon: Users, text: '5 perfis personalizáveis' }, { icon: Baby, text: 'Sendo 1 deles Kids' }, { icon: Megaphone, text: 'Sem anúncios' }, { icon: Sparkles, text: 'Acesso antecipado a novidades' }] },
 ];
 const mosaicPattern = ['one', 'one', 'wide', 'big', 'one', 'wide', 'one', 'one', 'big', 'one', 'wide', 'one', 'one', 'wide', 'one', 'big'] as const;
 const faq = [
