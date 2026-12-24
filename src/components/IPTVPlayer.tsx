@@ -20,10 +20,24 @@ import {
   RotateCw,
   Subtitles,
   Languages,
+  Settings2,
   ArrowLeft,
   ListVideo,
   SkipForward,
 } from "lucide-react";
+
+function levelLabel(l: { width: number; height: number }) {
+  if (l.width >= 3800 || l.height >= 2100) return "4K";
+  return `${l.height}p`;
+}
+function audioTrackLabel(t: { name?: string; lang?: string; id: number }) {
+  const name = (t.name ?? "").trim(); const lang = (t.lang ?? "").trim();
+  let label = name && name.toLowerCase() !== lang.toLowerCase() ? name : "";
+  if (!label && lang) { try { label = new Intl.DisplayNames(["pt-BR"], { type: "language" }).of(lang) ?? lang; } catch { label = lang; } }
+  if (!label) label = `Faixa ${t.id + 1}`;
+  if (/^dubbing$/i.test(label)) label = "Dublagem";
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
 
 interface PlayerOptions {
   contentTitle: string;
@@ -126,6 +140,14 @@ export default function IPTVPlayer({
   const [playbackStarted,setPlaybackStarted]=useState(false);
   const [showAudioMenu, setShowAudioMenu] = useState(false);
   const [showSubMenu, setShowSubMenu] = useState(false);
+  // Vídeos em HLS: qualidades e faixas de áudio vêm do próprio vídeo (hls.js).
+  const hlsRef = useRef<Hls | null>(null);
+  const [showQualityMenu, setShowQualityMenu] = useState(false);
+  const [hlsLevels, setHlsLevels] = useState<{ index: number; width: number; height: number; bitrate: number }[]>([]);
+  const [activeLevel, setActiveLevel] = useState(-1);
+  const [chosenLevel, setChosenLevel] = useState(-1);
+  const [hlsAudio, setHlsAudio] = useState<{ id: number; label: string }[]>([]);
+  const [hlsAudioId, setHlsAudioId] = useState(0);
   const [audioSelection,setAudioSelection]=useState({key:playbackKey,value:initialLanguage});
   const language=audioSelection.key===playbackKey?audioSelection.value:initialLanguage;
   const setLanguage=(value:MovieLanguage)=>setAudioSelection({key:playbackKey,value});
@@ -386,8 +408,9 @@ export default function IPTVPlayer({
     let disposed = false;
     const isHlsStream = /\.m3u8(?:$|[?#])/i.test(streamUrl);
     const attachStream = async () => {
-      if (isHlsStream && !video.canPlayType("application/vnd.apple.mpegurl")) {
-        const { default: HlsPlayer } = await import("hls.js/light");
+      // hls.js sempre que o navegador suportar (dá controle de qualidade e áudio); o nativo fica de reserva (ex.: iPhone).
+      if (isHlsStream) {
+        const { default: HlsPlayer } = await import("hls.js");
         if (disposed) return;
         if (HlsPlayer.isSupported()) {
           hls = new HlsPlayer({
@@ -395,6 +418,8 @@ export default function IPTVPlayer({
             maxMaxBufferLength: liveMode ? 60 : 90,
             backBufferLength: liveMode ? 15 : 30,
             maxBufferHole: 0.5,
+            // Em filmes, começa já numa qualidade boa (o padrão começava na mais baixa) e a automática ajusta depois.
+            ...(liveMode ? {} : { abrEwmaDefaultEstimate: 6_000_000 }),
           });
           hls.on(HlsPlayer.Events.MEDIA_ATTACHED, () => hls?.loadSource(streamUrl));
           hls.on(HlsPlayer.Events.ERROR, (_event, data) => {
@@ -409,6 +434,23 @@ export default function IPTVPlayer({
               hls?.destroy();
             }
           });
+          hlsRef.current = hls;
+          hls.on(HlsPlayer.Events.MANIFEST_PARSED, (_e, data) => {
+            const levels = data.levels.map((l, index) => ({ index, width: l.width, height: l.height, bitrate: l.bitrate }));
+            setHlsLevels(levels.length > 1 ? levels : []);
+            let saved = -1;
+            try { const h = Number(localStorage.getItem("mox.player.quality")); if (h) saved = levels.find(l => l.height === h)?.index ?? -1; } catch { /* storage blocked */ }
+            if (saved >= 0 && hls) hls.currentLevel = saved;
+            setChosenLevel(saved);
+          });
+          hls.on(HlsPlayer.Events.LEVEL_SWITCHED, (_e, data) => setActiveLevel(data.level));
+          const readAudio = () => {
+            const tracks = hls?.audioTracks ?? [];
+            setHlsAudio(tracks.length > 1 ? tracks.map(t => ({ id: t.id, label: audioTrackLabel(t) })) : []);
+            setHlsAudioId(hls?.audioTrack ?? 0);
+          };
+          hls.on(HlsPlayer.Events.AUDIO_TRACKS_UPDATED, readAudio);
+          hls.on(HlsPlayer.Events.AUDIO_TRACK_SWITCHED, (_e, data) => setHlsAudioId(data.id));
           hls.attachMedia(video);
           return;
         }
@@ -428,6 +470,8 @@ export default function IPTVPlayer({
       disposed = true;
       checkpoint(video.ended);
       hls?.destroy();
+      hlsRef.current = null;
+      setHlsLevels([]); setHlsAudio([]); setActiveLevel(-1); setChosenLevel(-1); setShowQualityMenu(false);
       video.pause();
       video.removeAttribute("src");
       video.load();
@@ -672,27 +716,8 @@ export default function IPTVPlayer({
     return `${minutes}:${String(seconds).padStart(2, "0")}`;
   };
 
-  const certLabel = (certification || "L").toUpperCase();
-
-  const getCertColor = () => {
-    switch (certLabel) {
-      case "L":
-      case "0":
-        return "bg-green-500";
-      case "10":
-        return "bg-blue-500";
-      case "12":
-        return "bg-yellow-500";
-      case "14":
-        return "bg-orange-500";
-      case "16":
-        return "bg-red-500";
-      case "18":
-        return "bg-red-700";
-      default:
-        return "bg-gray-600";
-    }
-  };
+  const certLabel = (certification || "L").toUpperCase().replace(/^0$/, "L");
+  const certName = certLabel === "L" ? "Livre" : /^\d+$/.test(certLabel) ? `${certLabel} anos` : certLabel;
 
   const progressPercent = duration ? (currentTime / duration) * 100 : 0;
   const bufferedPercent = duration?Math.min(100,(currentTime+bufferedSeconds)/duration*100):0;
@@ -800,11 +825,9 @@ export default function IPTVPlayer({
               </div>
             </div>
                 {!liveMode && (!youtubeId || certification) && (
-                  <div
-                    className={`${getCertColor()} text-white font-bold text-base px-3 py-4 rounded-lg drop-shadow-lg flex items-center justify-center mr-6`}
-                    style={{ minWidth: 56, minHeight: 44 }}
-                  >
-                    {certLabel}
+                  <div className="player-rating" role="img" aria-label={`Classificação indicativa: ${certName}`}>
+                    <span className="player-rating-badge" data-rating={certLabel}>{certLabel}</span>
+                    <span className="player-rating-text"><small>Classificação</small>{certName}</span>
                   </div>
                 )}
           </div>
@@ -965,13 +988,48 @@ export default function IPTVPlayer({
               <div className="flex items-center gap-3 min-w-[140px] justify-end relative">
                 {!liveMode && !youtubeId && (
                   <>
+                {/* Qualidade (aparece quando o vídeo tem mais de uma) */}
+                {hlsLevels.length > 1 && (
+                <div className="relative">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setShowQualityMenu((v) => !v); setShowAudioMenu(false); setShowSubMenu(false); handleActivity(); }}
+                    className="text-white/70 hover:text-white transition-all duration-200 p-1.5 rounded-md hover:bg-white/[0.08]"
+                    aria-label="Qualidade do vídeo" aria-expanded={showQualityMenu}
+                  >
+                    <Settings2 className="w-5 h-5" />
+                  </button>
+                  {showQualityMenu && (
+                    <div className="player-settings-panel absolute bottom-full right-0 mb-2 min-w-[190px] bg-black/95 backdrop-blur-xl border border-white/10 rounded-lg py-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]" onClick={(e) => e.stopPropagation()} role="menu" aria-label="Qualidade">
+                      <p className="text-[10px] text-white/40 uppercase tracking-wider mb-1 px-4">Qualidade</p>
+                      {[{ index: -1, label: chosenLevel === -1 && activeLevel >= 0 && hlsLevels[activeLevel] ? `Automática · ${levelLabel(hlsLevels[activeLevel])}` : "Automática", hint: "" },
+                        ...[...hlsLevels].sort((a, b) => b.height - a.height).map(l => ({ index: l.index, label: levelLabel(l), hint: `${(l.bitrate / 1_000_000).toFixed(1)} Mbps` }))].map(option => (
+                        <button key={option.index} role="menuitemradio" aria-checked={chosenLevel === option.index}
+                          onClick={() => {
+                            const hls = hlsRef.current; if (!hls) return;
+                            hls.currentLevel = option.index; setChosenLevel(option.index); setShowQualityMenu(false);
+                            try { if (option.index < 0) localStorage.removeItem("mox.player.quality"); else localStorage.setItem("mox.player.quality", String(hlsLevels[option.index].height)); } catch { /* storage blocked */ }
+                          }}
+                          className={chosenLevel === option.index
+                            ? "flex w-full items-center justify-between gap-4 text-left px-4 py-2 text-sm text-purple-400 font-semibold hover:bg-white/[0.08] transition-colors"
+                            : "flex w-full items-center justify-between gap-4 text-left px-4 py-2 text-sm text-white/70 hover:bg-white/[0.08] hover:text-white transition-colors"}>
+                          <span>{chosenLevel === option.index ? "✓ " : ""}{option.label}</span>
+                          {option.hint && <span className="text-[11px] font-normal text-white/40">{option.hint}</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                )}
+
                 {/* Audio Track */}
+                {(languageOptions.length > 0 || hlsAudio.length > 1) && (
                 <div className="relative">
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       setShowAudioMenu((v) => !v);
                       setShowSubMenu(false);
+                      setShowQualityMenu(false);
                       handleActivity();
                     }}
                     className="text-white/70 hover:text-white transition-all duration-200 p-1.5 rounded-md hover:bg-white/[0.08]"
@@ -989,6 +1047,15 @@ export default function IPTVPlayer({
                       </p>
                       {switchingLanguage&&<p role="status" className="px-4 pb-3 text-xs leading-5 text-purple-200/75">Preparando a outra versão. O vídeo atual continua tocando.</p>}
                       {languageError&&<p role="alert" className="px-4 pb-3 text-xs leading-5 text-amber-200/80">{languageError}</p>}
+                      {hlsAudio.length > 1 && hlsAudio.map(track => (
+                        <button key={`hls-${track.id}`} role="menuitemradio" aria-checked={hlsAudioId === track.id}
+                          onClick={() => { const hls = hlsRef.current; if (hls) { hls.audioTrack = track.id; setHlsAudioId(track.id); } setShowAudioMenu(false); }}
+                          className={hlsAudioId === track.id
+                            ? "block w-full text-left px-4 py-2 text-sm text-purple-400 font-semibold hover:bg-white/[0.08] transition-colors"
+                            : "block w-full text-left px-4 py-2 text-sm text-white/70 hover:bg-white/[0.08] hover:text-white transition-colors"}>
+                          {hlsAudioId === track.id ? "✓ " : ""}{track.label}
+                        </button>
+                      ))}
                       {languageOptions.map((option) => (
                         <button key={option.id} disabled={!option.available || loading || switchingLanguage!==null}
                           onClick={() => changeLanguage(option.id)}
@@ -1003,6 +1070,7 @@ export default function IPTVPlayer({
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* Subtitles */}
                 <div className="relative">
@@ -1011,6 +1079,7 @@ export default function IPTVPlayer({
                       e.stopPropagation();
                       setShowSubMenu((v) => !v);
                       setShowAudioMenu(false);
+                      setShowQualityMenu(false);
                       handleActivity();
                     }}
                     className="text-white/70 hover:text-white transition-all duration-200 p-1.5 rounded-md hover:bg-white/[0.08]"

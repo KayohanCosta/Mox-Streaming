@@ -12,6 +12,10 @@ const SCREENS: Record<string, number> = { essencial: 1, premium: 2, familia: 4 }
 const TOKEN_TTL_S = 20 * 60;
 const ACTIVE_WINDOW_S = 90;
 const enc = new TextEncoder();
+const STREAM_BASE = `${SUPABASE_URL}/functions/v1/mox-play/stream`;
+const isPlaylistUrl = (u: string) => { try { return /\.m3u8$/i.test(new URL(u).pathname); } catch { return false; } };
+const encodeU = (u: string) => b64url(enc.encode(u));
+const decodeU = (v: string) => new TextDecoder().decode(fromB64url(v));
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -63,7 +67,7 @@ async function play(req: Request) {
   if (!userId) return json({ error: 'unauthorized' }, 401);
   const body = await req.json().catch(() => ({})) as { titleId?: string; deviceId?: unknown };
   if (!validDevice(body.deviceId) || typeof body.titleId !== 'string') return json({ error: 'invalid_request' }, 400);
-  const [title] = await rows<{ id: string; title: string; attribution: string | null }>(await db(`mox_titles?id=eq.${encodeURIComponent(body.titleId)}&select=id,title,attribution`));
+  const [title] = await rows<{ id: string; title: string; attribution: string | null; rating: string; source_url: string }>(await db(`mox_titles?id=eq.${encodeURIComponent(body.titleId)}&select=id,title,attribution,rating,source_url`));
   if (!title) return json({ error: 'not_found' }, 404);
   const sub = await subscription(userId);
   if (!sub) return json({ error: 'subscription_required' }, 402);
@@ -77,7 +81,7 @@ async function play(req: Request) {
   const saved = await db('mox_streams?on_conflict=user_id,device_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ user_id: userId, device_id: body.deviceId, title_id: title.id, last_seen: new Date().toISOString() }) });
   if (!saved.ok) return json({ error: 'server_error' }, 500);
   const token = await makeToken({ tid: title.id, uid: userId, exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_S });
-  return json({ url: `${SUPABASE_URL}/functions/v1/mox-play/stream?t=${token}`, expiresIn: TOKEN_TTL_S, ads: sub.plan_id === 'essencial', attribution: title.attribution });
+  return json({ url: `${STREAM_BASE}${isPlaylistUrl(title.source_url) ? '.m3u8' : ''}?t=${token}`, expiresIn: TOKEN_TTL_S, ads: sub.plan_id === 'essencial', attribution: title.attribution, rating: title.rating });
 }
 
 async function beat(req: Request) {
@@ -100,15 +104,36 @@ async function stop(req: Request) {
 }
 
 async function stream(req: Request) {
-  const token = await readToken(new URL(req.url).searchParams.get('t') ?? '');
+  const url = new URL(req.url);
+  const tokenStr = url.searchParams.get('t') ?? '';
+  const token = await readToken(tokenStr);
   if (!token) return json({ error: 'link_expired' }, 403);
-  // A cada pedido de trecho do vídeo a assinatura é conferida de novo: vencida, o vídeo para de chegar.
+  // A cada pedido (vídeo, playlist ou trecho) a assinatura é conferida de novo: vencida, nada mais é entregue.
   if (!(await subscription(token.uid))) return json({ error: 'subscription_required' }, 402);
   const [title] = await rows<{ source_url: string }>(await db(`mox_titles?id=eq.${encodeURIComponent(token.tid)}&select=source_url`));
   if (!title) return json({ error: 'not_found' }, 404);
+
+  let target = title.source_url;
+  const u = url.searchParams.get('u');
+  if (u) { // trecho/playlist filho de um HLS: só aceita o mesmo servidor do título e https
+    try { target = decodeU(u); const a = new URL(target), b = new URL(title.source_url); if (a.protocol !== 'https:' || a.host !== b.host) return json({ error: 'not_found' }, 404); }
+    catch { return json({ error: 'not_found' }, 404); }
+  }
   const headers: Record<string, string> = {};
   const range = req.headers.get('Range'); if (range) headers.Range = range;
-  const upstream = await fetch(title.source_url, { headers, redirect: 'follow' });
+  const upstream = await fetch(target, { headers, redirect: 'follow' });
+  if (!upstream.ok) return json({ error: 'source_unavailable', status: upstream.status }, 502);
+
+  if (isPlaylistUrl(target)) {
+    const wrap = (ref: string) => { const abs = new URL(ref, target).toString(); return `${STREAM_BASE}${isPlaylistUrl(abs) ? '.m3u8' : ''}?t=${tokenStr}&u=${encodeU(abs)}`; };
+    const text = await upstream.text();
+    const body = text.split(/\r?\n/).map(line => {
+      const t = line.trim();
+      if (!t) return line;
+      return t.startsWith('#') ? line.replace(/URI="([^"]+)"/g, (_m, ref: string) => `URI="${wrap(ref)}"`) : wrap(t);
+    }).join('\n');
+    return new Response(body, { status: 200, headers: { 'Content-Type': 'application/vnd.apple.mpegurl', 'Cache-Control': 'private, no-store', ...cors } });
+  }
   const out = new Headers(cors);
   for (const h of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'last-modified']) { const v = upstream.headers.get(h); if (v) out.set(h, v); }
   if (!out.has('accept-ranges')) out.set('Accept-Ranges', 'bytes');
@@ -120,7 +145,7 @@ Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   const route = new URL(req.url).pathname.replace(/\/+$/, '').split('/').pop();
   try {
-    if ((req.method === 'GET' || req.method === 'HEAD') && route === 'stream') return await stream(req);
+    if ((req.method === 'GET' || req.method === 'HEAD') && (route === 'stream' || route === 'stream.m3u8')) return await stream(req);
     if (req.method === 'POST') {
       if (route === 'play') return await play(req);
       if (route === 'beat') return await beat(req);

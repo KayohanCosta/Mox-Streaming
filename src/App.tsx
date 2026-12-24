@@ -41,7 +41,7 @@ const App = () => (
           <Route path="/category/:category" element={<CategoryPage />} />
           <Route path="/tv" element={<TVPage />} />
           <Route path="/acervo" element={<AcervoPage/>}/>
-          <Route path="/demo/teste-de-video" element={<DemoPlayPage/>}/>
+          <Route path="/demo/:titleId" element={<DemoPlayPage/>}/>
           <Route path="/termos" element={<InstitutionalPage page="termos"/>}/>
           <Route path="/privacidade" element={<InstitutionalPage page="privacidade"/>}/>
           <Route path="/contato" element={<InstitutionalPage page="contato"/>}/>

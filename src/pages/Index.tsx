@@ -16,6 +16,7 @@ import { isKidsProfile } from "@/lib/profiles";
 import KidsHome from "./KidsHome";
 import { Link } from "react-router-dom";
 import { accountsEnabled } from "@/lib/account";
+import { DEMO_TITLES } from "@/lib/demo-titles";
 
 const AdultIndex = () => {
   const { highlights,nowPlaying,trending,top10,movies,series,anime,doramas,novelas,pending,failed,genreRows,retry } = useHomeCatalog();
@@ -45,7 +46,13 @@ const AdultIndex = () => {
       <main className="home-catalog">
         {failed.length>0&&<CatalogNotice className="home-notice" onRetry={retry}>Algumas coleções não carregaram. Você pode continuar explorando as demais.</CatalogNotice>}
         <ContinueWatchingRow items={resume} />
-        {accountsEnabled&&<section className="home-demo" aria-labelledby="home-demo-title"><h2 id="home-demo-title">Demonstração</h2><Link to="/demo/teste-de-video" className="home-demo-card" aria-label="Assistir teste de video"><span className="home-demo-badge">Vídeo livre · CC BY</span><strong>teste de video</strong><span>Reprodução protegida pela sua assinatura</span></Link></section>}
+        {accountsEnabled&&<section className="home-demo" aria-labelledby="home-demo-title"><h2 id="home-demo-title">Demonstrações</h2><div className="home-demo-list">{DEMO_TITLES.map(t=><Link key={t.id} to={`/demo/${t.id}`} className="home-demo-card" aria-label={`Assistir ${t.name} (${t.label})`}>
+          <span className="home-demo-tag">{t.label}</span>
+          <strong>{t.name}</strong>
+          <span className="home-demo-meta"><b data-rating={t.rating}>{t.rating}</b>{t.year} · {t.duration} · {t.ratingName}</span>
+          <span className="home-demo-summary">{t.summary}</span>
+          <span className="home-demo-foot">{t.tech} · © {t.credit} · {t.license}</span>
+        </Link>)}</div></section>}
         {savedItems.length>0&&<ContentRow title="Sua lista, seu momento" items={savedItems} mediaType="saved"/>}
         <EditorialShelf items={editorial} isLoading={pending.trending && !editorial.length} />
         <Top10Row items={ranked} isLoading={pending.top10 && !ranked.length} />

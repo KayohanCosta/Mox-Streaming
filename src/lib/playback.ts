@@ -40,7 +40,7 @@ async function call<T>(route: string, body: unknown, signal?: AbortSignal): Prom
   return json;
 }
 
-export type PlayGrant = { url: string; expiresIn: number; ads: boolean; attribution: string | null };
+export type PlayGrant = { url: string; expiresIn: number; ads: boolean; attribution: string | null; rating?: string };
 export const requestPlay = (titleId: string, signal?: AbortSignal) => call<PlayGrant>('play', { titleId, deviceId: deviceId() }, signal);
 export const sendBeat = () => call<{ ok: true }>('beat', { deviceId: deviceId() });
 export const stopPlayback = () => call<{ ok: true }>('stop', { deviceId: deviceId() }).catch(() => undefined);
