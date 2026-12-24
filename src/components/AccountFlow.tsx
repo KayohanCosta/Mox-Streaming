@@ -54,7 +54,15 @@ export default function AccountFlow({ initial, onBack }: { initial: 'signup' | '
     setBusy(true); setError('');
     const { data, error: err } = await c.auth.signUp({ email: mail, password, options: { data: { first_name: first, last_name: last }, emailRedirectTo: window.location.origin } });
     setBusy(false);
-    if (err) { setError(/registered|already/i.test(err.message) ? 'Este e-mail já tem uma conta. Entre para continuar.' : 'Não foi possível criar a conta agora. Tente novamente.'); return; }
+    if (err) {
+      const code = (err as { code?: string }).code;
+      setError(/registered|already/i.test(err.message) ? 'Este e-mail já tem uma conta. Entre para continuar.'
+        : code === 'email_address_invalid' ? 'Este e-mail não é aceito. Use outro endereço.'
+        : code === 'over_email_send_rate_limit' || /rate limit/i.test(err.message) ? 'Muitas tentativas em pouco tempo. Aguarde um pouco e tente de novo.'
+        : code === 'weak_password' ? 'Esta senha é fraca demais. Escolha outra.'
+        : 'Não foi possível criar a conta agora. Tente novamente.');
+      return;
+    }
     if (data.user && data.user.identities?.length === 0) { setError('Este e-mail já tem uma conta. Entre para continuar.'); return; }
     setEmail(mail);
     setStep(data.session ? 'paying' : 'verify');

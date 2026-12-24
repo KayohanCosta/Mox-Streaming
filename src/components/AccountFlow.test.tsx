@@ -51,3 +51,13 @@ it('tells existing users to sign in', async () => {
   fill('uma-senha-boa-9');
   expect(await screen.findByRole('alert')).toHaveTextContent('já tem uma conta');
 });
+
+it('explains why sign-up was refused', async () => {
+  signUp.mockResolvedValueOnce({ data: { user: null, session: null }, error: { message: 'x', code: 'over_email_send_rate_limit' } });
+  await go();
+  fill('uma-senha-boa-9');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Muitas tentativas');
+  signUp.mockResolvedValueOnce({ data: { user: null, session: null }, error: { message: 'x', code: 'email_address_invalid' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+  expect(await screen.findByText(/não é aceito/)).toBeInTheDocument();
+});
