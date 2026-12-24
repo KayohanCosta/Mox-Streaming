@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import CatalogImage from './CatalogImage';
 import { setPlan, type PlanId } from '@/lib/ads';
 import { accountsEnabled } from '@/lib/account';
+import { formatBRL, PLAN_PRICING, planTotalCents, type Billing } from '@/lib/plan-pricing';
 import AccountFlow, { savePendingPlan } from './AccountFlow';
 import { Link } from 'react-router-dom';
 import { Check, ChevronLeft, ChevronRight, Megaphone, Popcorn, Sparkles, Users } from 'lucide-react';
@@ -43,6 +44,17 @@ const faq = [
 
 
 const monthlyPrice = (price: string) => Number(price.replace(/[^\d,]/g, '').replace(',', '.'));
+/** Mensal: preço por mês. Anual: total do ano em destaque, o equivalente por mês e quanto economiza. */
+function PlanPrice({ planId, billing, className = 'plan-price' }: { planId: string; billing: Billing; className?: string }) {
+  const monthly = PLAN_PRICING[planId].monthlyCents;
+  if (billing === 'monthly') return <p className={className}><strong>{formatBRL(monthly)}</strong> <span>/mês</span></p>;
+  const total = planTotalCents(planId, 'annual'); const full = monthly * 12;
+  return <div className="plan-price-annual">
+    <p className={className}><strong>{formatBRL(total)}</strong> <span>/ano</span></p>
+    <p className="plan-price-sub">Equivale a {formatBRL(Math.round(total / 12))}/mês</p>
+    <p className="plan-price-save">Economize {formatBRL(full - total)} <span>(no mensal seriam {formatBRL(full)})</span></p>
+  </div>;
+}
 const money = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace('.', ',')}`;
 
 function EntryFlow({ step, goSignin, goPlans, finish }: { step: 'loading' | 'signin' | 'plans'; goSignin: () => void; goPlans: () => void; finish: () => void }) {
@@ -90,10 +102,9 @@ function EntryFlow({ step, goSignin, goPlans, finish }: { step: 'loading' | 'sig
       <p className="entry-sub">Filmes, séries, animes, doramas e TV ao vivo em um só lugar.</p>
       <div className="billing-toggle" role="tablist" aria-label="Cobrança"><button type="button" role="tab" aria-selected={billing === 'annual'} onClick={() => setBilling('annual')}>Anual parcelado <em>Economize 25%</em></button><button type="button" role="tab" aria-selected={billing === 'monthly'} onClick={() => setBilling('monthly')}>Mensal</button></div>
       <div className="entry-plans" role="radiogroup" aria-label="Planos">{plans.map(plan => {
-        const base = Math.round(monthlyPrice(plan.price) * 100); const price = billing === 'annual' ? Math.round(base * 0.75) : base;
         return <button key={plan.id} type="button" role="radio" aria-checked={selected === plan.id} className={`entry-plan${selected === plan.id ? ' is-selected' : ''}`} onClick={() => setSelected(plan.id)}>
           <h2>{plan.name}</h2>
-          <p className="entry-plan-price"><strong>{money(price)}</strong> <span>/mês</span></p>
+          <PlanPrice planId={plan.id} billing={billing} className="entry-plan-price" />
           <ul>{plan.features.map(f => <li key={f.text}><f.icon size={18} aria-hidden="true" /><span>{f.text}</span></li>)}</ul>
         </button>;
       })}</div>
@@ -167,11 +178,10 @@ export default function WelcomeLanding({ onEnter: finish, returning = false }: {
       <h2 id="welcome-plans-title">Escolha o melhor plano para você</h2>
       <div className="billing-toggle" role="tablist" aria-label="Cobrança"><button type="button" role="tab" aria-selected={billing === 'annual'} onClick={() => setBilling('annual')}>Anual parcelado <em>Economize 25%</em></button><button type="button" role="tab" aria-selected={billing === 'monthly'} onClick={() => setBilling('monthly')}>Mensal</button></div>
       <div className="plan-grid">{plans.map(plan => {
-        const base = Math.round(monthlyPrice(plan.price) * 100); const price = billing === 'annual' ? Math.round(base * 0.75) : base;
         return <article key={plan.id} className="plan-card" aria-labelledby={`plan-${plan.id}`}>
           <header><h3 id={`plan-${plan.id}`}>{plan.name}</h3></header>
           <ul>{plan.features.map(f => <li key={f.text}><f.icon size={18} aria-hidden="true" /><span>{f.text}</span></li>)}</ul>
-          <footer><p className="plan-price"><strong>{money(price)}</strong><span>/mês</span></p>
+          <footer><PlanPrice planId={plan.id} billing={billing} />
             <button type="button" className="plan-select" onClick={() => choosePlan(plan.id)}>Selecionar plano</button></footer>
         </article>;
       })}</div>

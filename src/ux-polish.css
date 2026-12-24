@@ -780,3 +780,10 @@ html .entry .entry-card input:is(:focus,:focus-visible){outline:none!important}
 .entry-summary-total span{color:#b9a6e0}
 .entry-summary .entry-primary{justify-self:stretch;margin-top:10px}
 .entry-summary .entry-skip{justify-self:center}
+
+/* 42. Annual price breakdown */
+.plan-price-annual{display:grid;gap:3px}
+.plan-price-annual .plan-price,.plan-price-annual .entry-plan-price{margin:0}
+.plan-price-sub{margin:0;font-size:14px;color:#d9cff0}
+.plan-price-save{margin:0;font-size:13px;font-weight:700;color:#b9f0c9}
+.plan-price-save span{font-weight:400;color:#a79cc0}
