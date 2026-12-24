@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import CatalogImage from './CatalogImage';
 import { setPlan, type PlanId } from '@/lib/ads';
+import { accountsEnabled } from '@/lib/account';
+import AccountFlow, { savePendingPlan } from './AccountFlow';
 import { Link } from 'react-router-dom';
 import { Check, ChevronLeft, ChevronRight, Megaphone, Popcorn, Sparkles, Users } from 'lucide-react';
 import { backdropUrl, CATEGORIES, fetchCategory, fetchNowPlayingBrazil, fetchTrending, getTitle, posterUrl, type MediaItem } from '@/lib/tmdb';
@@ -110,8 +112,9 @@ export function welcomeSeen() {
   try { return sessionStorage.getItem(WELCOME_KEY) === '1'; } catch { return true; }
 }
 
-export default function WelcomeLanding({ onEnter: finish }: { onEnter: () => void }) {
-  const [step, setStep] = useState<'landing' | 'loading' | 'signin' | 'plans'>('landing');
+export default function WelcomeLanding({ onEnter: finish, returning = false }: { onEnter: () => void; returning?: boolean }) {
+  const [step, setStep] = useState<'landing' | 'loading' | 'signin' | 'plans' | 'account'>(accountsEnabled && returning ? 'account' : 'landing');
+  const [accountMode, setAccountMode] = useState<'signup' | 'signin' | 'return'>(returning ? 'return' : 'signup');
   const [items, setItems] = useState<MediaItem[]>([]);
   const [premieres, setPremieres] = useState<MediaItem[]>([]);
   const [billing, setBilling] = useState<'annual' | 'monthly'>('monthly');
@@ -138,8 +141,10 @@ export default function WelcomeLanding({ onEnter: finish }: { onEnter: () => voi
     fetchCategory(`discover/movie?sort_by=popularity.desc&with_genres=${activeTab.id}&vote_count.gte=200`).then(r => { if (alive) setByGenre(prev => ({ ...prev, [activeTab.id]: r.results.filter(i => i.backdrop_path).slice(0, 6) })); }).catch(() => undefined);
     return () => { alive = false; };
   }, [activeTab.id, byGenre]);
-  const start = () => setStep('loading');
+  const start = () => { if (accountsEnabled) { setAccountMode('signin'); setStep('account'); } else setStep('loading'); };
+  const choosePlan = (id: string) => { if (!accountsEnabled) { setStep('plans'); return; } savePendingPlan({ planId: id, billing }); setAccountMode('signup'); setStep('account'); };
   const toPlans = () => document.getElementById('welcome-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (step === 'account') return <AccountFlow key={accountMode} initial={accountMode} onBack={() => { setAccountMode('signup'); setStep('landing'); }} />;
   if (step !== 'landing') return <EntryFlow step={step} goSignin={() => setStep('signin')} goPlans={() => setStep('plans')} finish={finish} />;
   const tiles = items.slice(0, 40);
   const cheapest = money(Math.min(...plans.map(p => Math.round(monthlyPrice(p.price) * 100))));
@@ -167,10 +172,10 @@ export default function WelcomeLanding({ onEnter: finish }: { onEnter: () => voi
           <header><h3 id={`plan-${plan.id}`}>{plan.name}</h3></header>
           <ul>{plan.features.map(f => <li key={f.text}><f.icon size={18} aria-hidden="true" /><span>{f.text}</span></li>)}</ul>
           <footer><p className="plan-price"><strong>{money(price)}</strong><span>/mês</span></p>
-            <button type="button" className="plan-select" onClick={() => setStep('plans')}>Selecionar plano</button></footer>
+            <button type="button" className="plan-select" onClick={() => choosePlan(plan.id)}>Selecionar plano</button></footer>
         </article>;
       })}</div>
-      <p className="plan-note">Sem cobrança no acesso antecipado: os valores mostram como será a oferta do MOX. Telas simultâneas e perfis por plano ainda não são limitados pelo app. Economia anual calculada sobre 12 meses de plano mensal.</p>
+      <p className="plan-note">{accountsEnabled ? 'Pagamento seguro pela InfinitePay, com Pix ou cartão. O acesso dura o período pago. No anual, o valor total é cobrado de uma vez e pode ser parcelado no cartão. Telas simultâneas e perfis por plano ainda não são limitados pelo app.' : 'Sem cobrança no acesso antecipado: os valores mostram como será a oferta do MOX. Telas simultâneas e perfis por plano ainda não são limitados pelo app. Economia anual calculada sobre 12 meses de plano mensal.'}</p>
     </section>
     <section className="welcome-section welcome-wide" aria-labelledby="welcome-genres">
       <h2 id="welcome-genres">Milhares de histórias esperando por você</h2>

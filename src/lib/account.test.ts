@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { isEntitled, isValidEmail, passwordIssue } from './account';
+
+describe('account rules', () => {
+  it('validates e-mail shape', () => {
+    expect(isValidEmail('a@b.com')).toBe(true);
+    expect(isValidEmail('a@b')).toBe(false);
+    expect(isValidEmail('sem arroba')).toBe(false);
+  });
+  it('requires 10+ chars and at most 4 equal chars in a row', () => {
+    expect(passwordIssue('curta123')).toMatch(/10 caracteres/);
+    expect(passwordIssue('aaaaabcdefgh')).toMatch(/iguais/);
+    expect(passwordIssue('aaaabcdefgh')).toBeNull();
+    expect(passwordIssue('uma-senha-boa-9')).toBeNull();
+  });
+  it('is entitled only while the subscription has not expired', () => {
+    const now = Date.parse('2026-12-24T00:00:00Z');
+    expect(isEntitled(null, now)).toBe(false);
+    expect(isEntitled({ plan_id: 'premium', billing: 'monthly', expires_at: '2026-12-25T00:00:00Z' }, now)).toBe(true);
+    expect(isEntitled({ plan_id: 'premium', billing: 'monthly', expires_at: '2026-12-23T00:00:00Z' }, now)).toBe(false);
+  });
+});

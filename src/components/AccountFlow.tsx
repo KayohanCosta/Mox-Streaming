@@ -1,0 +1,179 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { getClient, isEntitled, isValidEmail, notifyAccountChanged, passwordIssue, startCheckout, useAccount, type Subscription } from '@/lib/account';
+
+export type PendingPlan = { planId: string; billing: 'monthly' | 'annual' };
+const PENDING_KEY = 'mox.pending-plan.v1';
+export const savePendingPlan = (p: PendingPlan) => { try { localStorage.setItem(PENDING_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } };
+export const readPendingPlan = (): PendingPlan | null => {
+  try {
+    const v = JSON.parse(localStorage.getItem(PENDING_KEY) ?? 'null') as PendingPlan | null;
+    return v && ['essencial', 'premium', 'familia'].includes(v.planId) && (v.billing === 'monthly' || v.billing === 'annual') ? v : null;
+  } catch { return null; }
+};
+
+type Step = 'loading' | 'email' | 'account' | 'signin' | 'verify' | 'paying' | 'return';
+const errorText: Record<string, string> = {
+  not_configured: 'O pagamento ainda não está ativo neste ambiente.', unauthorized: 'Sua sessão expirou. Entre novamente.',
+  origin_not_allowed: 'Este endereço não está liberado para pagamentos.', network: 'Não foi possível abrir o pagamento. Confira sua conexão e tente novamente.',
+};
+
+/** Telas de conta do MOX: e-mail → criar conta (ou entrar) → pagamento → confirmação. */
+export default function AccountFlow({ initial, onBack }: { initial: 'signup' | 'signin' | 'return'; onBack: () => void }) {
+  const account = useAccount();
+  const [step, setStep] = useState<Step>('loading');
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const started = useRef(false);
+
+  // O spinner do começo (como nos grandes serviços) e depois a primeira tela certa.
+  useEffect(() => {
+    if (account.loading || started.current) return;
+    started.current = true;
+    const t = setTimeout(() => {
+      if (initial === 'return') setStep('return');
+      else if (account.session && readPendingPlan()) setStep('paying');
+      else setStep(initial === 'signin' ? 'signin' : 'email');
+    }, 600);
+    return () => clearTimeout(t);
+  }, [account.loading, account.session, initial]);
+  useEffect(() => { document.title = 'Conta | MOX'; }, []);
+
+  const brand = <header className="entry-header"><button type="button" className="brand-wordmark entry-brand-button" onClick={onBack} aria-label="Voltar ao início">mox<span>•</span></button></header>;
+  const spinner = (label: string) => <main className="entry entry-loading" aria-busy="true"><span className="entry-spinner" role="status" aria-label={label} /></main>;
+
+  async function createAccount(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const mail = String(f.get('email')).trim(); const confirm = String(f.get('confirm')).trim();
+    const password = String(f.get('password')); const first = String(f.get('first')).trim(); const last = String(f.get('last')).trim();
+    const problem = !isValidEmail(mail) ? 'Digite um e-mail válido.' : mail.toLowerCase() !== confirm.toLowerCase() ? 'Os e-mails não são iguais.' : passwordIssue(password) ?? (!first || !last ? 'Informe seu nome e sobrenome.' : '');
+    if (problem) { setError(problem); return; }
+    const c = getClient(); if (!c) return;
+    setBusy(true); setError('');
+    const { data, error: err } = await c.auth.signUp({ email: mail, password, options: { data: { first_name: first, last_name: last }, emailRedirectTo: window.location.origin } });
+    setBusy(false);
+    if (err) { setError(/registered|already/i.test(err.message) ? 'Este e-mail já tem uma conta. Entre para continuar.' : 'Não foi possível criar a conta agora. Tente novamente.'); return; }
+    if (data.user && data.user.identities?.length === 0) { setError('Este e-mail já tem uma conta. Entre para continuar.'); return; }
+    setEmail(mail);
+    setStep(data.session ? 'paying' : 'verify');
+  }
+
+  async function signIn(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const c = getClient(); if (!c) return;
+    setBusy(true); setError('');
+    const { error: err } = await c.auth.signInWithPassword({ email: String(f.get('email')).trim(), password: String(f.get('password')) });
+    setBusy(false);
+    if (err) { setError('E-mail ou senha incorretos.'); return; }
+    const { data } = await c.from('mox_subscriptions').select('plan_id,billing,expires_at').maybeSingle();
+    if (isEntitled(data as Subscription | null)) { notifyAccountChanged(); return; } // já assinante: o app libera sozinho
+    if (readPendingPlan()) setStep('paying'); else onBack();
+  }
+
+  if (step === 'loading' || account.loading) return spinner('Carregando');
+  if (step === 'paying') return <Paying brand={brand} token={account.session?.access_token} onBack={onBack} />;
+  if (step === 'return') return <Returning brand={brand} onBack={onBack} />;
+  if (step === 'verify') return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
+    <h1 id="entry-title">Confirme seu e-mail</h1>
+    <p className="entry-sub">Enviamos um link para <strong>{email}</strong>. Abra o e-mail, confirme e depois entre para fazer o pagamento.</p>
+    <button type="button" className="entry-primary" onClick={() => { setError(''); setStep('signin'); }}>Já confirmei, entrar</button>
+  </section></main>;
+
+  if (step === 'email') return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
+    <h1 id="entry-title">Qual é o seu e-mail?</h1>
+    <p className="entry-sub">Vamos usar para criar a sua conta MOX.</p>
+    <form className="entry-card" noValidate onSubmit={e => { e.preventDefault(); if (!isValidEmail(email)) { setError('Digite um e-mail válido.'); return; } setError(''); setStep('account'); }}>
+      <label htmlFor="acc-email-first">Endereço de e-mail</label>
+      <input id="acc-email-first" data-tv-initial-focus type="email" autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} />
+      {error && <p className="entry-error" role="alert">{error}</p>}
+      <button type="submit" className="entry-primary">Continuar</button>
+    </form>
+    <p className="entry-aside"><strong>Já tem conta?</strong><span><button type="button" className="entry-inline" onClick={() => { setError(''); setStep('signin'); }}>Entrar</button></span></p>
+  </section></main>;
+
+  if (step === 'account') return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
+    <h1 id="entry-title">Crie sua conta</h1>
+    <p className="entry-sub">Você usará essas informações para assistir nos seus dispositivos favoritos.</p>
+    <form className="entry-card" noValidate onSubmit={createAccount}>
+      <label htmlFor="acc-email">Endereço de e-mail</label>
+      <input id="acc-email" name="email" type="email" autoComplete="email" defaultValue={email} />
+      <label htmlFor="acc-confirm">Confirmar endereço de e-mail</label>
+      <input id="acc-confirm" name="confirm" type="email" autoComplete="off" />
+      <label htmlFor="acc-password">Senha</label>
+      <input id="acc-password" name="password" type="password" autoComplete="new-password" aria-describedby="acc-password-hint" />
+      <p id="acc-password-hint" className="entry-fine">A senha precisa ter pelo menos 10 caracteres, com no máximo 4 caracteres repetidos em sequência.</p>
+      <label htmlFor="acc-first">Nome</label>
+      <input id="acc-first" name="first" autoComplete="given-name" />
+      <label htmlFor="acc-last">Sobrenome</label>
+      <input id="acc-last" name="last" autoComplete="family-name" />
+      <p className="entry-fine">Ao selecionar “Criar conta”, você confirma que tem 18 anos ou mais e concorda com os <Link to="/termos" target="_blank">Termos de Uso</Link> e com a <Link to="/privacidade" target="_blank">Política de Privacidade</Link> do MOX. Se uma criança for usar a conta, crie para ela um perfil Kids.</p>
+      {error && <p className="entry-error" role="alert">{error}</p>}
+      <button type="submit" className="entry-primary" disabled={busy}>{busy ? 'Criando conta…' : 'Criar conta'}</button>
+    </form>
+  </section></main>;
+
+  return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
+    <h1 id="entry-title">Entre</h1>
+    <p className="entry-sub">Use o e-mail e a senha da sua conta MOX.</p>
+    <form className="entry-card" noValidate onSubmit={signIn}>
+      <label htmlFor="acc-signin-email">Endereço de e-mail</label>
+      <input id="acc-signin-email" name="email" type="email" autoComplete="username" data-tv-initial-focus defaultValue={email} />
+      <label htmlFor="acc-signin-password">Senha</label>
+      <input id="acc-signin-password" name="password" type="password" autoComplete="current-password" />
+      {error && <p className="entry-error" role="alert">{error}</p>}
+      <button type="submit" className="entry-primary" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button>
+    </form>
+    <p className="entry-aside"><strong>Ainda não tem conta?</strong><span><button type="button" className="entry-inline" onClick={() => { setError(''); setStep('email'); }}>Criar conta</button></span></p>
+  </section></main>;
+}
+
+function Paying({ brand, token, onBack }: { brand: React.ReactNode; token?: string; onBack: () => void }) {
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const pending = readPendingPlan();
+    if (!pending || !token) { setError(!token ? 'unauthorized' : 'network'); return; }
+    let alive = true;
+    setError('');
+    startCheckout(pending.planId, pending.billing, token).then(r => {
+      if (!alive) return;
+      if (r.url) window.location.assign(r.url); else setError(r.error ?? 'provider_error');
+    });
+    return () => { alive = false; };
+  }, [token, attempt]);
+  if (!error) return <main className="entry entry-loading" aria-busy="true"><span className="entry-spinner" role="status" aria-label="Abrindo pagamento" /></main>;
+  return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
+    <h1 id="entry-title">Falta só o pagamento</h1>
+    <p className="entry-error" role="alert">{errorText[error] ?? 'Não foi possível abrir o pagamento agora. Tente novamente em instantes.'}</p>
+    <button type="button" className="entry-primary" onClick={() => setAttempt(n => n + 1)}>Tentar de novo</button>
+    <button type="button" className="entry-link entry-skip" onClick={onBack}>Escolher outro plano</button>
+  </section></main>;
+}
+
+function Returning({ brand, onBack }: { brand: React.ReactNode; onBack: () => void }) {
+  const [tries, setTries] = useState(0);
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (done) return;
+    const c = getClient(); if (!c) return;
+    let alive = true;
+    const tick = async () => {
+      const { data } = await c.from('mox_subscriptions').select('plan_id,billing,expires_at').maybeSingle();
+      if (!alive) return;
+      if (isEntitled(data as Subscription | null)) { setDone(true); notifyAccountChanged(); history.replaceState(null, '', '/'); return; }
+      setTries(n => n + 1);
+    };
+    const t = setTimeout(tick, tries === 0 ? 800 : 3000);
+    return () => { alive = false; clearTimeout(t); };
+  }, [tries, done]);
+  if (tries < 20) return <main className="entry entry-loading" aria-busy="true"><span className="entry-spinner" role="status" aria-label="Confirmando pagamento" /></main>;
+  return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
+    <h1 id="entry-title">Ainda estamos confirmando</h1>
+    <p className="entry-sub">O pagamento pode levar alguns instantes (Pix costuma ser rápido). Assim que for confirmado, o MOX libera sozinho.</p>
+    <button type="button" className="entry-primary" onClick={() => setTries(0)}>Verificar de novo</button>
+    <button type="button" className="entry-link entry-skip" onClick={onBack}>Voltar ao início</button>
+  </section></main>;
+}

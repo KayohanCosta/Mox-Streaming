@@ -29,7 +29,7 @@ function findCheckoutUrl(data: unknown): string | null {
 }
 
 const isInfinitePayUrl = (value: string) => {
-  try { const u = new URL(value); return u.protocol === 'https:' && /(^|\.)infinitepay\.io$/.test(u.hostname); } catch { return false; }
+  try { const u = new URL(value); return u.protocol === 'https:' && /(^|\.)infinitepay\.(io|com\.br)$/.test(u.hostname); } catch { return false; }
 };
 
 export default async function handler(req: Req, res: Res) {

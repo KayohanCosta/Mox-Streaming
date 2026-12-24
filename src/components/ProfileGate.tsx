@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import TvTextInput from './TvTextInput';
 import { AVATARS, avatarArt } from './avatars';
 import WelcomeLanding, { markWelcomeSeen, welcomeSeen } from './WelcomeLanding';
+import { accountsEnabled, useAccount } from '@/lib/account';
 import { activeProfileId, clearPinFailures, createPin, getProfiles, isValidPin, kidsPathAllowed, lastProfileId, pinLockSeconds, PROFILE_COLORS, PROFILE_EVENT, registerPinFailure, removeProfile, selectProfile, updateProfiles, verifyPin, type Profile } from '@/lib/profiles';
 
 export function ProfileAvatar({ profile, small = false }: { profile: Profile; small?: boolean }) {
@@ -59,6 +60,7 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   useEffect(() => { setPinDraft(''); setPinRemove(false); setPinOpen(false); setAvatarOpen(false); }, [editing?.id]);
   const [deleting, setDeleting] = useState(false);
   const [welcomed, setWelcomed] = useState(welcomeSeen);
+  const account = useAccount();
   useEffect(() => {
     const refresh = () => { setProfiles(getProfiles()); setActive(activeProfileId()); };
     window.addEventListener(PROFILE_EVENT, refresh); window.addEventListener('storage', refresh);
@@ -68,6 +70,9 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   const kidsBlocked = !!active && !choosing && profiles.some(p => p.id === active && p.kids) && !kidsPathAllowed(location.pathname);
   useEffect(() => { if (kidsBlocked) navigate('/', { replace: true }); }, [kidsBlocked, navigate]);
   useEffect(() => { if (choosing) document.title = 'Quem está assistindo? | MOX'; }, [choosing]);
+  // Com contas ativas, só entra quem está logado e com assinatura válida (páginas legais seguem públicas).
+  if (accountsEnabled && account.loading) return <main className="entry entry-loading" aria-busy="true"><span className="entry-spinner" role="status" aria-label="Carregando" /></main>;
+  if (accountsEnabled && !account.entitled && !/^\/(termos|privacidade|contato)\/?$/.test(location.pathname)) return <WelcomeLanding onEnter={() => undefined} returning={new URLSearchParams(location.search).get('pagamento') === 'retorno'} />;
   if (choosing && !active && !welcomed && location.pathname === '/') return <WelcomeLanding onEnter={() => { markWelcomeSeen(); setWelcomed(true); }} />;
   if (kidsBlocked) return null;
   if (!choosing) return <div key={active}>{children}</div>;
@@ -135,6 +140,6 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
         <button className={`profile-manage ${managing ? 'profile-primary' : 'profile-secondary'}`} data-tv-back={managing ? "" : undefined} onClick={() => setManaging(!managing)}>{managing ? <><Check size={17}/>Concluir</> : <><Pencil size={16}/>Gerenciar perfis</>}</button>
         <p className="profile-device-note">Perfis, sua lista e histórico salvos neste navegador.</p>
       </>}
-    </section>{!unlocking && editorModal}<footer className="profile-footer"><span>MOX</span><span>Histórias para todos os seus momentos.</span></footer>
+    </section>{!unlocking && editorModal}<footer className="profile-footer"><span>MOX</span><span>Histórias para todos os seus momentos.</span>{accountsEnabled && <button type="button" className="profile-signout" onClick={() => void account.signOut()}>Sair da conta</button>}</footer>
   </main>;
 }

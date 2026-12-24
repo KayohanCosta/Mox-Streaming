@@ -11,3 +11,7 @@ verify_jwt = false
 # Experimental only; not connected to the production player.
 [functions.mox-http-resolver]
 verify_jwt = true
+
+# Cria pedidos (exige login, verificado dentro da função) e recebe o webhook da InfinitePay.
+[functions.mox-payments]
+verify_jwt = false

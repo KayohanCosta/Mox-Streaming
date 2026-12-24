@@ -749,3 +749,11 @@ html .entry .entry-card input:is(:focus,:focus-visible){outline:none!important}
 .profile-avatar-choice:is(:hover){border-color:#ffffff66}
 .profile-avatar-choice:is(:focus,:focus-visible){outline:none!important;border-color:#fff}
 .profile-avatar-small .profile-avatar-art{inset:0}
+
+/* 39. Account flow */
+.entry-brand-button{background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit}
+.entry-card .entry-fine a{color:#d4acff;text-decoration:underline}
+.entry-card .entry-fine{margin:-4px 0 8px}
+.entry-card .entry-error{margin:0 0 6px}
+.profile-signout{background:none;border:0;color:#b9a6e0;cursor:pointer;text-decoration:underline;font:inherit;padding:4px 8px}
+.profile-signout:is(:hover,:focus-visible){color:#fff}
