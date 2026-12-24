@@ -1,4 +1,4 @@
-import {afterEach,beforeEach,expect,it} from 'vitest';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import ProfileGate from './ProfileGate';
@@ -10,4 +10,19 @@ it('requires a profile selection before mounting the catalog',()=>{
 });
 it('creates a named profile and selects it after saving',()=>{
  mount();fireEvent.click(screen.getByRole('button',{name:'Adicionar perfil'}));fireEvent.change(screen.getByLabelText('Nome do perfil'),{target:{value:'Costa'}});fireEvent.click(screen.getByRole('button',{name:'Azul'}));fireEvent.click(screen.getByRole('button',{name:'Salvar perfil'}));expect(getProfiles()).toHaveLength(2);fireEvent.click(screen.getByRole('button',{name:'Assistir como Costa'}));expect(screen.getByText('Catálogo MOX')).toBeInTheDocument();expect(activeProfileId()).toBe(getProfiles()[1].id);
+});
+it('protects a profile with a 4-digit numeric PIN',async()=>{
+ mount();fireEvent.click(screen.getByRole('button',{name:'Adicionar perfil'}));
+ fireEvent.change(screen.getByLabelText('Nome do perfil'),{target:{value:'Costa'}});
+ fireEvent.change(screen.getByLabelText('PIN de 4 dígitos'),{target:{value:'12ab34567'}});
+ expect(screen.getByLabelText('PIN de 4 dígitos')).toHaveValue('1234');
+ fireEvent.click(screen.getByRole('button',{name:'Salvar perfil'}));
+ await vi.waitFor(()=>expect(getProfiles()).toHaveLength(2));
+ expect(getProfiles()[1].pin).toBeTruthy();expect(JSON.stringify(getProfiles()[1])).not.toContain('1234');
+ fireEvent.click(screen.getByRole('button',{name:'Assistir como Costa'}));
+ expect(screen.getByRole('heading',{name:'Digite o PIN'})).toBeInTheDocument();
+ fireEvent.change(screen.getByLabelText('PIN de 4 dígitos'),{target:{value:'0000'}});
+ expect(await screen.findByRole('alert')).toHaveTextContent('PIN incorreto');expect(activeProfileId()).toBeNull();
+ fireEvent.change(screen.getByLabelText('PIN de 4 dígitos'),{target:{value:'1234'}});
+ expect(await screen.findByText('Catálogo MOX')).toBeInTheDocument();expect(activeProfileId()).toBe(getProfiles()[1].id);
 });

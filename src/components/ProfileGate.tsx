@@ -1,13 +1,39 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, ChevronLeft, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, ChevronLeft, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import TvTextInput from './TvTextInput';
 import WelcomeLanding, { markWelcomeSeen, welcomeSeen } from './WelcomeLanding';
-import { activeProfileId, getProfiles, lastProfileId, PROFILE_COLORS, PROFILE_EVENT, removeProfile, selectProfile, updateProfiles, type Profile } from '@/lib/profiles';
+import { activeProfileId, clearPinFailures, createPin, getProfiles, isValidPin, lastProfileId, pinLockSeconds, PROFILE_COLORS, PROFILE_EVENT, registerPinFailure, removeProfile, selectProfile, updateProfiles, verifyPin, type Profile } from '@/lib/profiles';
 
 export function ProfileAvatar({ profile, small = false }: { profile: Profile; small?: boolean }) {
   return <span className={`profile-avatar${small ? ' profile-avatar-small' : ''}`} style={{ '--profile-color': PROFILE_COLORS[profile.color] } as React.CSSProperties} aria-hidden="true"><span className="profile-avatar-shape"/><span className="profile-initial">{Array.from(profile.name.trim())[0]?.toLocaleUpperCase('pt-BR')}</span></span>;
+}
+function PinPrompt({ profile, onCancel, onUnlock }: { profile: Profile; onCancel: () => void; onUnlock: () => void }) {
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState('');
+  const [locked, setLocked] = useState(pinLockSeconds);
+  useEffect(() => {
+    if (!locked) return;
+    const timer = setInterval(() => { const left = pinLockSeconds(); setLocked(left); if (!left) setError(''); }, 1000);
+    return () => clearInterval(timer);
+  }, [locked]);
+  const submit = async (value: string) => {
+    if (locked || !isValidPin(value)) return;
+    if (await verifyPin(profile, value)) { clearPinFailures(); onUnlock(); return; }
+    registerPinFailure(); setPin('');
+    const left = pinLockSeconds(); setLocked(left);
+    setError(left ? `Muitas tentativas. Aguarde ${left}s para tentar de novo.` : 'PIN incorreto. Tente novamente.');
+  };
+  return <form className="profile-editor profile-pin-prompt" onSubmit={e => { e.preventDefault(); void submit(pin); }}>
+    <p className="profile-eyebrow">PERFIL PROTEGIDO</p><h1 id="profiles-title">Digite o PIN</h1>
+    <ProfileAvatar profile={profile}/><p className="profile-pin-name">{profile.name}</p>
+    <label className="sr-only" htmlFor="profile-pin-entry">PIN de 4 dígitos</label>
+    <input id="profile-pin-entry" className="profile-pin-input" type="password" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="off" autoFocus disabled={locked > 0} value={pin} placeholder="••••"
+      onChange={e => { const next = e.target.value.replace(/\D/g, '').slice(0, 4); setPin(next); setError(''); if (next.length === 4) void submit(next); }}/>
+    <p className="profile-pin-error" role="alert">{locked ? `Muitas tentativas. Aguarde ${locked}s para tentar de novo.` : error}</p>
+    <div className="profile-editor-actions"><button type="button" className="profile-secondary" data-tv-back onClick={onCancel}>Cancelar</button><button className="profile-primary" type="submit" disabled={pin.length !== 4 || locked > 0}>Entrar</button></div>
+  </form>;
 }
 export default function ProfileGate({ children }: { children: ReactNode }) {
   const location = useLocation(); const navigate = useNavigate();
@@ -15,6 +41,10 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(activeProfileId);
   const [managing, setManaging] = useState(false);
   const [editing, setEditing] = useState<Profile | null>(null);
+  const [unlocking, setUnlocking] = useState<{ profile: Profile; mode: 'watch' | 'edit' } | null>(null);
+  const [pinDraft, setPinDraft] = useState('');
+  const [pinRemove, setPinRemove] = useState(false);
+  useEffect(() => { setPinDraft(''); setPinRemove(false); }, [editing?.id]);
   const [deleting, setDeleting] = useState(false);
   const [welcomed, setWelcomed] = useState(welcomeSeen);
   useEffect(() => {
@@ -27,32 +57,45 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   if (choosing && !active && !welcomed && location.pathname === '/') return <WelcomeLanding onEnter={() => { markWelcomeSeen(); setWelcomed(true); }} />;
   if (!choosing) return <div key={active}>{children}</div>;
   const choose = (profile: Profile) => {
+    if (profile.pin) { setUnlocking({ profile, mode: managing ? 'edit' : 'watch' }); return; }
+    open(profile);
+  };
+  const open = (profile: Profile) => {
     if (managing) { setEditing({ ...profile }); setDeleting(false); return; }
     try { selectProfile(profile.id); if (location.pathname === '/profiles') navigate('/', { replace: true }); }
     catch { toast.error('Permita o armazenamento do navegador para selecionar um perfil.'); }
   };
-  const save = (event: React.FormEvent) => {
+  const save = async (event: React.FormEvent) => {
     event.preventDefault(); if (!editing) return;
     try {
+      if (pinDraft && !isValidPin(pinDraft)) { toast.error('O PIN deve ter 4 números.'); return; }
+      const next: Profile = { ...editing };
+      if (pinDraft) next.pin = await createPin(pinDraft); else if (pinRemove) delete next.pin;
       const exists = profiles.some(p => p.id === editing.id);
-      updateProfiles(exists ? profiles.map(p => p.id === editing.id ? editing : p) : [...profiles, editing]);
+      updateProfiles(exists ? profiles.map(p => p.id === editing.id ? next : p) : [...profiles, next]);
       setEditing(null);
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Não foi possível salvar o perfil.'); }
   };
   return <main className="profile-screen">
     <header className="profile-header"><span className="brand-wordmark">mox<span>•</span></span>{active && <button className="profile-back" onClick={() => navigate('/')}><ChevronLeft size={18}/>Voltar ao início</button>}</header>
     <section className="profile-stage" aria-labelledby="profiles-title">
-      {editing ? <form className="profile-editor" onSubmit={save}>
+      {unlocking ? <PinPrompt profile={unlocking.profile} onCancel={() => setUnlocking(null)} onUnlock={() => { const { profile, mode } = unlocking; setUnlocking(null); if (mode === 'edit') { setEditing({ ...profile }); setDeleting(false); } else { try { selectProfile(profile.id); if (location.pathname === '/profiles') navigate('/', { replace: true }); } catch { toast.error('Permita o armazenamento do navegador para selecionar um perfil.'); } } }}/> : editing ? <form className="profile-editor" onSubmit={e => void save(e)}>
         <p className="profile-eyebrow">SEU ESPAÇO NA MOX</p><h1 id="profiles-title">{profiles.some(p => p.id === editing.id) ? 'Editar perfil' : 'Um novo olhar.'}</h1>
         <ProfileAvatar profile={editing}/>
         <label htmlFor="profile-name">Nome do perfil</label><TvTextInput id="profile-name" autoFocus autoComplete="off" maxLength={24} required value={editing.name} onValueChange={name => setEditing({ ...editing, name })} placeholder="Como podemos te chamar?"/>
         <fieldset className="profile-colors"><legend>Escolha sua cor</legend>{PROFILE_COLORS.map((color, i) => <button type="button" key={color} aria-label={['Roxo', 'Azul', 'Coral', 'Verde', 'Dourado'][i]} aria-pressed={editing.color === i} style={{ background: color }} onClick={() => setEditing({ ...editing, color: i })}>{editing.color === i && <Check size={18}/>}</button>)}</fieldset>
+        <fieldset className="profile-pin"><legend><Lock size={14} aria-hidden="true"/> Bloqueio com PIN <span>opcional</span></legend>
+          {editing.pin && !pinRemove && <p className="profile-pin-state">PIN ativo neste perfil. Digite um novo para trocar.</p>}
+          {pinRemove && <p className="profile-pin-state">O PIN será removido ao salvar.</p>}
+          <input id="profile-pin" aria-label="PIN de 4 dígitos" type="password" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="new-password" placeholder="4 números" value={pinDraft} onChange={e => { setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4)); setPinRemove(false); }}/>
+          {editing.pin && !pinRemove && <button type="button" className="profile-pin-remove" onClick={() => { setPinRemove(true); setPinDraft(''); }}>Remover PIN</button>}
+        </fieldset>
         <div className="profile-editor-actions"><button type="button" className="profile-secondary" data-tv-back onClick={() => setEditing(null)}>Cancelar</button><button className="profile-primary" type="submit" disabled={!editing.name.trim()}>Salvar perfil</button></div>
         {profiles.length > 1 && profiles.some(p => p.id === editing.id) && (deleting ? <div className="profile-delete-confirm"><p>Excluir este perfil e seu histórico neste navegador?</p><button type="button" className="profile-danger" onClick={() => { try { removeProfile(editing.id); setEditing(null); } catch { toast.error('Não foi possível excluir o perfil.'); } }}>Sim, excluir perfil</button><button type="button" className="profile-secondary" onClick={() => setDeleting(false)}>Manter perfil</button></div> : <button type="button" className="profile-delete" onClick={() => setDeleting(true)}><Trash2 size={15}/>Excluir perfil</button>)}
       </form> : <>
         <p className="profile-eyebrow">CADA PERFIL, UM UNIVERSO.</p><h1 id="profiles-title">{managing ? 'Do seu jeito.' : 'Quem está assistindo?'}</h1><p className="profile-subtitle">{managing ? 'Um nome, uma cor e histórias para chamar de suas.' : 'Escolha seu perfil. Sua próxima história está aqui.'}</p>
         <div className="profile-options">{profiles.map(profile => <button key={profile.id} className="profile-option" onClick={() => choose(profile)} aria-label={`${managing ? 'Editar' : 'Assistir como'} ${profile.name}`}>
-          <span className="profile-avatar-wrap"><ProfileAvatar profile={profile}/>{managing && <span className="profile-pencil"><Pencil size={20}/></span>}</span><span className="profile-name">{profile.name}</span>{!managing && lastProfileId() === profile.id && <span className="profile-last">Último acesso</span>}
+          <span className="profile-avatar-wrap"><ProfileAvatar profile={profile}/>{managing && <span className="profile-pencil"><Pencil size={20}/></span>}</span><span className="profile-name">{profile.pin && <Lock size={13} className="profile-lock" aria-label="Protegido por PIN"/>}{profile.name}</span>{!managing && lastProfileId() === profile.id && <span className="profile-last">Último acesso</span>}
         </button>)}{profiles.length < 5 && <button className="profile-option profile-add" onClick={() => { setEditing({ id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : "profile-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10), name: '', color: profiles.length % PROFILE_COLORS.length }); setDeleting(false); }}><span className="profile-avatar profile-avatar-add"><Plus size={38} strokeWidth={1.3}/></span><span className="profile-name">Adicionar perfil</span></button>}</div>
         <button className={`profile-manage ${managing ? 'profile-primary' : 'profile-secondary'}`} data-tv-back={managing ? "" : undefined} onClick={() => setManaging(!managing)}>{managing ? <><Check size={17}/>Concluir</> : <><Pencil size={16}/>Gerenciar perfis</>}</button>
         <p className="profile-device-note">Perfis, sua lista e histórico salvos neste navegador.</p>

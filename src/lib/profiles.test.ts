@@ -24,3 +24,14 @@ describe('viewer profiles',()=>{
   expect(()=>selectProfile('missing')).toThrow();
  });
 });
+describe('profile PIN',()=>{
+ it('hashes the PIN, verifies it and rejects anything but 4 digits',async()=>{
+  const {createPin,verifyPin,isValidPin}=await import('./profiles');
+  expect(isValidPin('1234')).toBe(true);['123','12345','12a4',''].forEach(v=>expect(isValidPin(v)).toBe(false));
+  const pin=await createPin('4821');const profile={id:'p',name:'Costa',color:0,pin};
+  expect(JSON.stringify(pin)).not.toContain('4821');
+  expect(await verifyPin(profile,'4821')).toBe(true);expect(await verifyPin(profile,'4822')).toBe(false);
+  await expect(createPin('12')).rejects.toThrow();
+  updateProfiles([...getProfiles(),profile]);expect(getProfiles()[1].pin).toEqual(pin);
+ });
+});

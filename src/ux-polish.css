@@ -640,3 +640,18 @@ html.tv-mode .entry-spinner{animation-duration:1.2s}
 .entry-error{margin:14px auto 0;max-width:520px;text-align:center;color:#ffd2d2;font-size:14px}
 .entry-continue:disabled{opacity:.7;cursor:progress}
 .entry-skip{display:block;margin:14px auto 0;color:#c9b8ee;font-size:14px;background:none;border:0}
+
+/* 33. Profile editor: one single focus ring on inputs + PIN lock UI */
+html .profile-screen .profile-editor input:is(:focus,:focus-visible){outline:none!important;outline-offset:0;border-color:#fff;box-shadow:0 0 0 1px #fff}
+html .entry .entry-card input:is(:focus,:focus-visible){outline:none!important}
+.profile-pin{border:0;margin:22px 0 26px;padding:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.profile-pin legend{display:flex;align-items:center;gap:6px;justify-content:center;width:100%;padding:0;color:#c1b7d0;font-size:12px;margin-bottom:10px}
+.profile-pin legend span{color:#8f869e}
+.profile-pin input{text-align:center;letter-spacing:.5em;font-size:20px}
+.profile-pin-state{margin:0;color:#c9b8ee;font-size:13px;text-align:center}
+.profile-pin-remove{background:none;border:0;color:#c9b8ee;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px}
+.profile-editor.profile-pin-prompt>.profile-avatar{margin:26px 0 12px}
+.profile-pin-name{margin:0 0 22px;color:#e8e3f3;font-size:16px}
+.profile-pin-input{text-align:center;letter-spacing:.7em;font-size:28px;max-width:240px}
+.profile-pin-error{min-height:22px;margin:12px 0 18px;color:#ffd2d2;font-size:14px;text-align:center}
+.profile-lock{display:inline-block;vertical-align:-1px;margin-right:5px;opacity:.8}
