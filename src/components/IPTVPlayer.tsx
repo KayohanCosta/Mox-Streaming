@@ -216,6 +216,14 @@ export default function IPTVPlayer({
     scheduleHide();
   }, [scheduleHide]);
 
+  // Trailer (YouTube): o estado de reprodução chega por mensagens, então sincroniza o auto-ocultar aqui.
+  useEffect(() => {
+    if (!youtubeId) return;
+    isPlayingRef.current = isPlaying;
+    if (isPlaying) scheduleHide();
+    else { clearHideTimeout(); setShowOverlay(true); }
+  }, [youtubeId, isPlaying, scheduleHide, clearHideTimeout]);
+
   // Both sources use the same MOX controls. Trailers never enter the film progress history.
   useEffect(() => {
     if (!youtubeId || !frameRef.current) return;

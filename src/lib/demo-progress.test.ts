@@ -1,11 +1,15 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDemoProgress, listDemoProgress, removeDemoProgress, saveDemoProgress } from './demo-progress';
 
 beforeEach(() => localStorage.clear());
 describe('demo progress', () => {
   it('saves where the viewer stopped and lists the newest first', () => {
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValueOnce(1000);
     saveDemoProgress('teste-mp4', { currentTime: 120, duration: 596 });
+    now.mockReturnValueOnce(2000);
     saveDemoProgress('teste-de-video', { currentTime: 30, duration: 734 });
+    now.mockRestore();
     expect(getDemoProgress('teste-mp4')).toMatchObject({ currentTime: 120, duration: 596, completed: false });
     expect(listDemoProgress().map(x => x.id)[0]).toBe('teste-de-video');
   });
