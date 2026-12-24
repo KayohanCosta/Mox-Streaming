@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import CatalogImage from './CatalogImage';
 import { Link } from 'react-router-dom';
-import { Check, ChevronLeft, ChevronRight, MonitorPlay, Sparkles, Tv, Users } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, MonitorPlay, Sparkles, Users } from 'lucide-react';
 import { backdropUrl, CATEGORIES, fetchCategory, fetchNowPlayingBrazil, fetchTrending, getTitle, posterUrl, type MediaItem } from '@/lib/tmdb';
 
 export const WELCOME_KEY = 'mox.welcome-seen';
@@ -24,11 +24,11 @@ type Plan = { id: string; name: string; tagline: string; price: string; featured
 /** Edite aqui nomes, preços e benefícios. Hoje o MOX é gratuito no acesso antecipado. */
 export const plans: Plan[] = [
   { id: 'essencial', name: 'Essencial', tagline: 'Para começar a assistir', price: 'R$ 14,90', features: [
-    { icon: MonitorPlay, text: '1 tela por vez, até Full HD' }, { icon: Users, text: '2 perfis personalizáveis' }, { icon: Check, text: 'Minha lista e histórico' }] },
+    { icon: MonitorPlay, text: '1 tela por vez, até Full HD' }, { icon: Users, text: '2 perfis personalizáveis' }] },
   { id: 'premium', name: 'Premium', tagline: 'O favorito de quem maratona', price: 'R$ 24,90', featured: true, features: [
-    { icon: MonitorPlay, text: '2 telas ao mesmo tempo, Full HD' }, { icon: Users, text: '4 perfis personalizáveis' }, { icon: Tv, text: 'Modo TV com controle remoto' }, { icon: Check, text: 'Minha lista e histórico' }] },
+    { icon: MonitorPlay, text: '2 telas ao mesmo tempo, Full HD' }, { icon: Users, text: '4 perfis personalizáveis' }] },
   { id: 'familia', name: 'Família', tagline: 'Todo mundo na mesma conta', price: 'R$ 34,90', features: [
-    { icon: MonitorPlay, text: '4 telas ao mesmo tempo, Full HD' }, { icon: Users, text: '5 perfis personalizáveis' }, { icon: Tv, text: 'Modo TV com controle remoto' }, { icon: Sparkles, text: 'Acesso antecipado a novidades' }] },
+    { icon: MonitorPlay, text: '4 telas ao mesmo tempo, Full HD' }, { icon: Users, text: '5 perfis personalizáveis' }, { icon: Sparkles, text: 'Acesso antecipado a novidades' }] },
 ];
 const mosaicPattern = ['one', 'one', 'wide', 'big', 'one', 'wide', 'one', 'one', 'big', 'one', 'wide', 'one', 'one', 'wide', 'one', 'big'] as const;
 const faq = [
