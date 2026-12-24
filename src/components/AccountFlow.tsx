@@ -102,24 +102,24 @@ export default function AccountFlow({ initial, onBack }: { initial: 'signup' | '
     <p className="entry-aside"><strong>Já tem conta?</strong><span><button type="button" className="entry-inline" onClick={() => { setError(''); setStep('signin'); }}>Entrar</button></span></p>
   </section></main>;
 
-  if (step === 'account') return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
+  if (step === 'account') return <main className="entry">{brand}<section className="entry-stage entry-stage-account" aria-labelledby="entry-title">
     <h1 id="entry-title">Crie sua conta</h1>
     <p className="entry-sub">Você usará essas informações para assistir nos seus dispositivos favoritos.</p>
-    <form className="entry-card" noValidate onSubmit={createAccount}>
-      <label htmlFor="acc-email">Endereço de e-mail</label>
-      <input id="acc-email" name="email" type="email" autoComplete="email" defaultValue={email} />
-      <label htmlFor="acc-confirm">Confirmar endereço de e-mail</label>
-      <input id="acc-confirm" name="confirm" type="email" autoComplete="off" />
-      <label htmlFor="acc-password">Senha</label>
-      <input id="acc-password" name="password" type="password" autoComplete="new-password" aria-describedby="acc-password-hint" />
-      <p id="acc-password-hint" className="entry-fine">A senha precisa ter pelo menos 10 caracteres, com no máximo 4 caracteres repetidos em sequência.</p>
-      <label htmlFor="acc-first">Nome</label>
-      <input id="acc-first" name="first" autoComplete="given-name" />
-      <label htmlFor="acc-last">Sobrenome</label>
-      <input id="acc-last" name="last" autoComplete="family-name" />
-      <p className="entry-fine">Ao selecionar “Criar conta”, você confirma que tem 18 anos ou mais e concorda com os <Link to="/termos" target="_blank">Termos de Uso</Link> e com a <Link to="/privacidade" target="_blank">Política de Privacidade</Link> do MOX. Se uma criança for usar a conta, crie para ela um perfil Kids.</p>
-      {error && <p className="entry-error" role="alert">{error}</p>}
-      <button type="submit" className="entry-primary" disabled={busy}>{busy ? 'Criando conta…' : 'Criar conta'}</button>
+    <form className="entry-card entry-card-account" noValidate onSubmit={createAccount}>
+      <div className="entry-field"><label htmlFor="acc-email">Endereço de e-mail</label>
+        <input id="acc-email" name="email" type="email" autoComplete="email" defaultValue={email} /></div>
+      <div className="entry-field"><label htmlFor="acc-confirm">Confirmar endereço de e-mail</label>
+        <input id="acc-confirm" name="confirm" type="email" autoComplete="off" /></div>
+      <div className="entry-field entry-span"><label htmlFor="acc-password">Senha</label>
+        <input id="acc-password" name="password" type="password" autoComplete="new-password" aria-describedby="acc-password-hint" />
+        <p id="acc-password-hint" className="entry-fine">A senha precisa ter pelo menos 10 caracteres, com no máximo 4 caracteres repetidos em sequência.</p></div>
+      <div className="entry-field"><label htmlFor="acc-first">Nome</label>
+        <input id="acc-first" name="first" autoComplete="given-name" /></div>
+      <div className="entry-field"><label htmlFor="acc-last">Sobrenome</label>
+        <input id="acc-last" name="last" autoComplete="family-name" /></div>
+      <p className="entry-fine entry-span">Ao selecionar “Criar conta”, você confirma que tem 18 anos ou mais e concorda com os <Link to="/termos" target="_blank">Termos de Uso</Link> e com a <Link to="/privacidade" target="_blank">Política de Privacidade</Link> do MOX. Se uma criança for usar a conta, crie para ela um perfil Kids.</p>
+      {error && <p className="entry-error entry-span" role="alert">{error}</p>}
+      <button type="submit" className="entry-primary entry-span" disabled={busy}>{busy ? 'Criando conta…' : 'Criar conta'}</button>
     </form>
   </section></main>;
 

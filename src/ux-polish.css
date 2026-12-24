@@ -751,9 +751,22 @@ html .entry .entry-card input:is(:focus,:focus-visible){outline:none!important}
 .profile-avatar-small .profile-avatar-art{inset:0}
 
 /* 39. Account flow */
-.entry-brand-button{background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit}
+.entry-brand-button{background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
 .entry-card .entry-fine a{color:#d4acff;text-decoration:underline}
 .entry-card .entry-fine{margin:-4px 0 8px}
 .entry-card .entry-error{margin:0 0 6px}
 .profile-signout{background:none;border:0;color:#b9a6e0;cursor:pointer;text-decoration:underline;font:inherit;padding:4px 8px}
 .profile-signout:is(:hover,:focus-visible){color:#fff}
+
+/* 40. Account form: compact, 2 columns on desktop, 1 on phones */
+.entry-stage-account{max-width:700px;padding-top:12px}
+.entry-stage-account h1{font-size:clamp(26px,4vw,34px);margin:0 0 6px}
+.entry-stage-account .entry-sub{margin:0 0 16px;font-size:15px}
+.entry-card-account{grid-template-columns:1fr 1fr;gap:12px 14px;padding:22px 24px 24px}
+.entry-card-account .entry-field{display:grid;gap:6px;min-width:0}
+.entry-card-account .entry-span{grid-column:1/-1}
+.entry-card-account label{font-size:14px}
+.entry-card-account input{height:44px;font-size:16px;margin-bottom:0;width:100%;min-width:0}
+.entry-card-account .entry-fine{margin:0;font-size:12px;line-height:1.5}
+.entry-card-account .entry-primary{justify-self:stretch;padding:12px 24px}
+@media (max-width:620px){.entry-card-account{grid-template-columns:1fr;padding:18px 16px 20px}.entry-stage-account{padding:8px 14px 24px}}
