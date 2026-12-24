@@ -799,3 +799,23 @@ html .entry .entry-card input:is(:focus,:focus-visible){outline:none!important}
 
 /* 44. Esqueci minha senha */
 .entry-forgot{justify-self:start;margin:-4px 0 4px;font-size:14px}
+
+/* 45. Escolha de perfil: cabe na janela, sem rolagem da página, em qualquer tamanho */
+html .profile-screen{--pa:clamp(80px,min(max(12vw,104px),19vh),180px);height:100vh;height:100dvh;min-height:0;overflow:hidden}
+html .profile-header{flex:none;height:clamp(60px,10vh,112px);padding-block:0}
+html .profile-stage{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;justify-content:safe center;padding:clamp(8px,2vh,42px) 24px clamp(10px,3vh,60px)}
+html .profile-stage h1{font-size:clamp(26px,min(4.6vw,7vh),68px)}
+html .profile-eyebrow{margin-bottom:clamp(6px,1.8vh,20px)}
+html .profile-options{margin:clamp(14px,4vh,44px) auto clamp(14px,3.5vh,40px)}
+html .profile-avatar{width:var(--pa);height:var(--pa)}
+html .profile-option{width:calc(var(--pa) + 24px)}
+html .profile-name{margin-top:clamp(6px,1.4vh,14px)}
+html .profile-footer{flex:none;padding-block:clamp(8px,2vh,26px)}
+@media (max-height:480px){
+  html .profile-header{height:44px}
+  html .profile-eyebrow,html .profile-subtitle,html .profile-device-note{display:none}
+  html .profile-screen{--pa:clamp(52px,21vh,96px)}
+  html .profile-footer{padding-block:6px}
+  html .profile-options{margin:10px auto}
+  html .profile-stage h1{font-size:clamp(22px,8vh,30px)}
+}
