@@ -100,7 +100,6 @@ export default function NavigationDrawer({ open, onClose, items, genreItems = []
         role={open ? "dialog" : undefined} aria-modal={open || undefined} aria-labelledby="mox-navigation-title">
         <header className="nav-drawer-header">
           <button type="button" data-dialog-close className="nav-icon nav-drawer-close" tabIndex={open ? 0 : -1} aria-label="Fechar menu" onClick={() => closeRef.current()}><X size={24} /></button>
-          <span className="brand-wordmark" aria-label="MOX">mox<span>•</span></span>
         </header>
         <h2 className="sr-only" id="mox-navigation-title">Menu de navegação</h2>
         <nav aria-label="Seções MOX" className="nav-drawer-links">
