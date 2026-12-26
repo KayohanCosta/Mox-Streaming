@@ -1055,3 +1055,14 @@ html .profile-with-video .profile-picker-footer .profile-signout{
   html .profile-with-video .profile-picker-stage .profile-options{margin:10px auto}
   html .profile-with-video .profile-picker-stage .profile-manage{min-height:42px}
 }
+
+/* The new-profile action uses its solid fill as its focus indicator. */
+html .profile-screen.profile-with-video .profile-options>.profile-add:is(:hover,:focus,:focus-visible) .profile-avatar-wrap{
+  border-color:transparent;box-shadow:none;outline:none;
+}
+html .profile-screen.profile-with-video .profile-options>.profile-add:is(:hover,:focus,:focus-visible) .profile-avatar-add{
+  background:#fff;color:#17121f;border-color:transparent;outline:none!important;box-shadow:none;
+}
+html .profile-screen.profile-with-video .profile-options>.profile-add:is(:hover,:focus,:focus-visible) .profile-avatar-add::after{
+  box-shadow:none;
+}
