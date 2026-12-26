@@ -3,20 +3,20 @@ import { ProfileAvatar } from "./ProfileGate";
 import NavigationDrawer, { type NavigationItem } from "./NavigationDrawer";
 import { useRef, useCallback } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { Search, Home, Film, Tv, Sparkles, Menu, Bookmark, Clapperboard, Heart, BookOpen, Library, Tag } from "lucide-react";
+import { Search, Menu, Bookmark } from "lucide-react";
 import { useKidsCollections } from "@/hooks/useKidsCollections";
 import { genresFor } from "@/lib/catalog-browser";
 
 const allNavItems: NavigationItem[] = [
-  { label: "Início", path: "/", icon: Home },
-  { label: "Filmes", path: "/category/movies", icon: Film },
-  { label: "Séries", path: "/category/series", icon: Clapperboard },
-  { label: "Animes", path: "/category/anime", icon: Sparkles },
-  { label: "Doramas", path: "/category/doramas", icon: Heart },
-  { label: "Novelas", path: "/category/novelas", icon: BookOpen },
-  { label: "TV", path: "/tv", icon: Tv },
-  { label: "Acervo", path: "/acervo", icon: Library },
-  { label: "Minha lista", path: "/my-list", icon: Bookmark },
+  { label: "Início", path: "/" },
+  { label: "Filmes", path: "/category/movies" },
+  { label: "Séries", path: "/category/series" },
+  { label: "Animes", path: "/category/anime" },
+  { label: "Doramas", path: "/category/doramas" },
+  { label: "Novelas", path: "/category/novelas" },
+  { label: "TV", path: "/tv" },
+  { label: "Acervo", path: "/acervo" },
+  { label: "Minha lista", path: "/my-list" },
 ];
 const genreOrder = ["drama","action","comedy","scifi","fantasy","crime","horror","adventure","animation","documentary","family","romance","mystery","kids"];
 
@@ -42,7 +42,7 @@ export default function Navbar() {
   const genres = genresFor("all");
   const genreItems: NavigationItem[] = genreOrder.flatMap(key => {
     const item = genres.find(g => g.key === key);
-    return item ? [{label:item.label,path:"/search?genre="+item.key,icon:Tag}] : [];
+    return item ? [{label:item.label,path:"/search?genre="+item.key}] : [];
   });
   const currentSection = navItems.find(item => item.path === activePath)?.label;
   return <>

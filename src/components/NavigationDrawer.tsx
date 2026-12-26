@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { ChevronRight, X, type LucideIcon } from "lucide-react";
+import { X } from "lucide-react";
 
-export type NavigationItem = { label: string; path: string; icon: LucideIcon };
+export type NavigationItem = { label: string; path: string };
 type Props = {
   open: boolean;
   onClose: () => void;
@@ -104,16 +104,16 @@ export default function NavigationDrawer({ open, onClose, items, genreItems = []
         </header>
         <h2 className="sr-only" id="mox-navigation-title">Menu de navegação</h2>
         <nav aria-label="Seções MOX" className="nav-drawer-links">
-          {items.map(({ label, path, icon: Icon }) => <Link key={path} to={path} replace tabIndex={open ? 0 : -1}
+          {items.map(({ label, path }) => <Link key={path} to={path} replace tabIndex={open ? 0 : -1}
             className={`nav-drawer-link${activePath === path ? " is-active" : ""}`} aria-current={pathname === path ? "page" : activePath === path ? "location" : undefined}
             onClick={event => { if (pathname === path) { event.preventDefault(); closeRef.current(); } }}>
-            <Icon size={21} aria-hidden="true"/><span>{label}</span><ChevronRight className="nav-drawer-chevron" size={17} aria-hidden="true"/>
+            <span>{label}</span>
           </Link>)}
           {genreItems.length > 0 && <>
             <h3 className="nav-drawer-group-title">Gêneros</h3>
             {genreItems.map(({label,path}) => <Link key={path} to={path} replace tabIndex={open ? 0 : -1}
               className={`nav-drawer-link nav-drawer-genre${activePath === path ? " is-active" : ""}`} aria-current={pathname === path ? "page" : activePath === path ? "location" : undefined}
-              onClick={event => { if (pathname === path) { event.preventDefault(); closeRef.current(); } }}><span>{label}</span><ChevronRight className="nav-drawer-chevron" size={17} aria-hidden="true"/></Link>)}
+              onClick={event => { if (pathname === path) { event.preventDefault(); closeRef.current(); } }}><span>{label}</span></Link>)}
           </>}
         </nav>
       </section>
