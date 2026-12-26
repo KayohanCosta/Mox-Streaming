@@ -21,28 +21,41 @@ export function ProfileAvatar({ profile, small = false }: { profile: Profile; sm
   } as React.CSSProperties : undefined;
   return <span className={`profile-avatar${small ? ' profile-avatar-small' : ''}`} style={{ '--profile-color': PROFILE_COLORS[profile.color] } as React.CSSProperties} aria-hidden="true">
     <span className="profile-avatar-shape"/>
-    {picture ? <span className={`profile-avatar-image${picture.group === 'disney' ? ' has-webp' : ''}`} style={imageStyle}/> : original ? <svg className="profile-avatar-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">{original.art}</svg> : <span className="profile-initial">{Array.from(profile.name.trim())[0]?.toLocaleUpperCase('pt-BR')}</span>}
+    {picture ? <span className={`profile-avatar-image${picture.group !== 'netflix' ? ' has-webp' : ''}`} style={imageStyle}/> : original ? <svg className="profile-avatar-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">{original.art}</svg> : <span className="profile-initial">{Array.from(profile.name.trim())[0]?.toLocaleUpperCase('pt-BR')}</span>}
   </span>;
 }
 
 type GalleryGroup = 'mox' | AvatarGroup;
 const PAGE_SIZE = 36;
+const ALL_CATEGORIES = 'Todos';
 const GALLERY_GROUPS: { id: GalleryGroup; label: string }[] = [
-  { id: 'mox', label: 'MOX' }, { id: 'netflix', label: 'Netflix' }, { id: 'disney', label: 'Disney+' },
+  { id: 'mox', label: 'MOX' }, { id: 'netflix', label: 'Netflix' }, { id: 'disney', label: 'Disney+' }, { id: 'hbo', label: 'HBO Max' },
 ];
 
 function AvatarGallery({ profile, onChange }: { profile: Profile; onChange: (id?: string) => void }) {
   const selected = collectionAvatar(profile.avatar);
   const [group, setGroup] = useState<GalleryGroup>(selected?.group ?? 'mox');
-  const [page, setPage] = useState(() => selected ? Math.floor(COLLECTION_AVATARS.filter(a => a.group === selected.group).findIndex(a => a.id === selected.id) / PAGE_SIZE) : 0);
-  const items = group === 'mox' ? AVATARS : COLLECTION_AVATARS.filter(a => a.group === group);
-  const totalPages = Math.ceil(items.length / PAGE_SIZE);
+  const [category, setCategory] = useState(selected?.category ?? ALL_CATEGORIES);
+  const [page, setPage] = useState(() => selected ? Math.floor(COLLECTION_AVATARS.filter(a => a.group === selected.group && a.category === selected.category).findIndex(a => a.id === selected.id) / PAGE_SIZE) : 0);
+  const groupAvatars = COLLECTION_AVATARS.filter(a => a.group === group);
+  const categories = [ALL_CATEGORIES, ...new Set(groupAvatars.map(a => a.category))];
+  const items = group === 'mox' ? AVATARS : groupAvatars.filter(a => category === ALL_CATEGORIES || a.category === category);
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const pageItems = items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  function changeGroup(next: GalleryGroup) {
+    setGroup(next);
+    setCategory(COLLECTION_AVATARS.find(a => a.group === next)?.category ?? ALL_CATEGORIES);
+    setPage(0);
+  }
   return <section id="profile-avatar-picker" className="profile-avatar-gallery" aria-label="Escolher avatar">
     <div className="profile-avatar-gallery-groups" role="group" aria-label="Coleções de avatares">
-      {GALLERY_GROUPS.map(g => <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => { setGroup(g.id); setPage(0); }}>{g.label}</button>)}
+      {GALLERY_GROUPS.map(g => <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => changeGroup(g.id)}>{g.label}</button>)}
     </div>
-    <div className="profile-avatar-picker" role="radiogroup" aria-label="Avatar">
+    {group !== 'mox' && <div className="profile-avatar-gallery-categories" role="group" aria-label="Categorias de avatares">
+      {categories.map(name => <button key={name} type="button" aria-pressed={category === name} onClick={() => { setCategory(name); setPage(0); }}>{name}</button>)}
+    </div>}
+    {group !== 'mox' && <p className="profile-avatar-gallery-count" aria-live="polite">{items.length} {items.length === 1 ? 'avatar' : 'avatares'}</p>}
+    <div className="profile-avatar-picker" role="radiogroup" aria-label={group === 'mox' ? 'Avatar MOX' : category}>
       {group === 'mox' && <button type="button" role="radio" aria-checked={!profile.avatar} aria-label="Inicial do nome" className="profile-avatar-choice" onClick={() => onChange(undefined)}><ProfileAvatar profile={{ ...profile, avatar: undefined }} small/></button>}
       {pageItems.map(a => <button key={a.id} type="button" role="radio" aria-checked={profile.avatar === a.id} aria-label={a.label} className="profile-avatar-choice" onClick={() => onChange(a.id)}><ProfileAvatar profile={{ ...profile, avatar: a.id }} small/></button>)}
     </div>

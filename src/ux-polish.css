@@ -1288,3 +1288,26 @@ html.tv-mode .profile-avatar-gallery-groups button:focus,html.tv-mode .profile-a
 @media(max-width:480px) {
   .profile-avatar-gallery .profile-avatar-picker { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
+
+/* Platform collections and franchise navigation, scrollable by touch or remote. */
+.profile-avatar-gallery-categories {
+  display:flex;flex-wrap:nowrap;align-items:center;gap:8px;
+  overflow-x:auto;overflow-y:hidden;margin-top:12px;padding:4px 3px 9px;
+  scroll-padding-inline:4px;scrollbar-width:thin;scrollbar-color:#665b75 transparent;
+  -webkit-overflow-scrolling:touch;
+}
+.profile-avatar-gallery-categories::-webkit-scrollbar {height:4px}
+.profile-avatar-gallery-categories::-webkit-scrollbar-thumb {background:#665b75;border-radius:4px}
+.profile-avatar-gallery-categories button {
+  flex:none;min-height:44px;padding:8px 14px;
+  border:1px solid #ffffff20;border-radius:999px;background:#211d2a;
+  color:#d9d1e3;font-size:13px;font-weight:600;white-space:nowrap;
+}
+.profile-avatar-gallery-categories button[aria-pressed=true]{
+  background:#e1cfff;color:#20142c;border-color:#e1cfff;
+}
+.profile-avatar-gallery-categories button:focus-visible,
+html.tv-mode .profile-avatar-gallery-categories button:focus {
+  outline:2px solid #fff;outline-offset:2px;
+}
+.profile-avatar-gallery-count {font-size:13px;color:#bfb6ce;margin:5px 0 0}
