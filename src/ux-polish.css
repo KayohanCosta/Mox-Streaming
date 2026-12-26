@@ -937,3 +937,45 @@ html .trailer-status{aspect-ratio:16/9;display:grid;place-items:center;padding:2
 .profile-with-video .profile-subtitle,.profile-with-video .profile-device-note{color:#e0dbe7;text-shadow:0 1px 5px #000}
 @media(max-width:760px){.profile-video-background video{object-position:50% center}}
 @media(prefers-reduced-motion:reduce){.profile-video-background video{display:none}}
+
+/* MOX profile interaction: soft lift, luminous edge, and a clear remote focus. */
+html .profile-with-video .profile-options>.profile-option{
+  transition:transform 260ms cubic-bezier(.2,.75,.25,1);
+  transform-origin:center 40%;
+}
+html .profile-with-video .profile-options>.profile-option .profile-avatar-wrap{
+  border:2px solid transparent;transition:border-color 220ms ease,box-shadow 220ms ease;
+}
+html .profile-with-video .profile-options>.profile-option .profile-avatar,
+html .profile-with-video .profile-options>.profile-option .profile-name{
+  transition:box-shadow 220ms ease,background-color 220ms ease,color 220ms ease;
+}
+@media(hover:hover) and (pointer:fine){
+  html .profile-with-video .profile-options>.profile-option:hover{
+    transform:translateY(-5px) scale(1.08);z-index:2;
+  }
+  html .profile-with-video .profile-options>.profile-option:hover .profile-avatar-wrap{
+    border-color:#d9adff;box-shadow:0 0 0 3px #b06cff55,0 0 24px #b06cff90,0 12px 28px #0008;
+  }
+  html .profile-with-video .profile-options>.profile-add:hover .profile-avatar-add{
+    box-shadow:inset 0 0 0 2px #dfaaff,0 0 22px #b06cff80;
+  }
+}
+html .profile-with-video .profile-options>.profile-option:focus-visible,
+html.tv-mode .profile-with-video .profile-options>.profile-option:focus{
+  transform:translateY(-4px) scale(1.08);z-index:2;
+}
+html .profile-with-video .profile-options>.profile-option:focus-visible .profile-avatar-wrap,
+html.tv-mode .profile-with-video .profile-options>.profile-option:focus .profile-avatar-wrap{
+  border:2px solid #fff;box-shadow:0 0 0 2px #fff,0 0 0 6px #b06cff65;
+}
+html .profile-with-video .profile-options>.profile-add:focus-visible .profile-avatar-add,
+html.tv-mode .profile-with-video .profile-options>.profile-add:focus .profile-avatar-add{
+  outline:2px solid #fff;outline-offset:5px;box-shadow:0 0 0 9px #b06cff65;
+}
+html .profile-with-video .profile-options>.profile-option:active{transform:scale(.96)}
+@media(prefers-reduced-motion:reduce){
+  html .profile-with-video .profile-options>.profile-option,
+  html .profile-with-video .profile-options>.profile-option *{transition:none!important}
+  html .profile-with-video .profile-options>.profile-option:is(:hover,:focus,:focus-visible,:active){transform:none}
+}
