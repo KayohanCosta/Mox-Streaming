@@ -938,44 +938,79 @@ html .trailer-status{aspect-ratio:16/9;display:grid;place-items:center;padding:2
 @media(max-width:760px){.profile-video-background video{object-position:50% center}}
 @media(prefers-reduced-motion:reduce){.profile-video-background video{display:none}}
 
-/* MOX profile interaction: soft lift, luminous edge, and a clear remote focus. */
-html .profile-with-video .profile-options>.profile-option{
-  transition:transform 260ms cubic-bezier(.2,.75,.25,1);
-  transform-origin:center 40%;
+/* MOX profiles: cinematic stage with independent, remote-friendly avatar focus. */
+html .profile-screen.profile-with-video {
+  --pa:clamp(86px,min(13vw,21vh),192px);
 }
-html .profile-with-video .profile-options>.profile-option .profile-avatar-wrap{
-  border:2px solid transparent;transition:border-color 220ms ease,box-shadow 220ms ease;
+html .profile-with-video .profile-options {
+  max-width:1440px;width:100%;gap:clamp(18px,3.1vw,54px);
+  padding:clamp(18px,3vh,36px) 12px;
+  margin:clamp(16px,3.2vh,42px) auto clamp(10px,2vh,26px);
 }
-html .profile-with-video .profile-options>.profile-option .profile-avatar,
-html .profile-with-video .profile-options>.profile-option .profile-name{
-  transition:box-shadow 220ms ease,background-color 220ms ease,color 220ms ease;
+html .profile-with-video.profile-managing .profile-stage h1 {
+  font-size:clamp(28px,3vw,44px);font-weight:650;letter-spacing:-.035em;
 }
-@media(hover:hover) and (pointer:fine){
-  html .profile-with-video .profile-options>.profile-option:hover{
-    transform:translateY(-5px) scale(1.08);z-index:2;
+html .profile-screen.profile-with-video .profile-options>.profile-option {
+  width:calc(var(--pa) + 18px);transform:none;outline:none;
+  color:#efebf6;transition:none;
+}
+html .profile-screen.profile-with-video .profile-options>.profile-option .profile-avatar-wrap {
+  border:2px solid transparent;padding:5px;flex:none;
+  transform-origin:center bottom;
+  transition:transform 230ms cubic-bezier(.2,.75,.25,1),border-color 180ms ease,box-shadow 180ms ease;
+}
+html .profile-with-video .profile-options>.profile-option .profile-avatar {
+  transition:background-color 180ms ease,color 180ms ease;
+}
+html .profile-with-video .profile-options>.profile-option .profile-name {
+  color:#ded9e7;font-weight:600;font-size:clamp(14px,1.3vw,21px);
+  margin-top:12px;transition:color 180ms ease,transform 180ms ease;
+  text-shadow:0 2px 8px #000;
+}
+html .profile-with-video .profile-options>.profile-option .profile-pencil {
+  position:absolute;inset:auto;right:-2px;bottom:2px;z-index:3;
+  width:clamp(30px,calc(var(--pa) * .28),52px);
+  height:clamp(30px,calc(var(--pa) * .28),52px);
+  border:2px solid #ffffff22;background:#191320;color:#fff;
+  box-shadow:0 3px 12px #0007;
+  transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease;
+}
+html .profile-with-video .profile-pencil svg {width:45%;height:45%}
+html .profile-with-video .profile-options>.profile-add .profile-avatar-add {
+  margin:0;background:#ffffff16;color:#f3eefa;box-shadow:inset 0 0 0 1px #ffffff36;
+}
+html .profile-screen.profile-with-video .profile-options>.profile-option:is(:focus,:focus-visible) {transform:none;z-index:2}
+html .profile-screen.profile-with-video .profile-options>.profile-option:is(:focus-visible,:focus) .profile-avatar-wrap {
+  transform:scale(1.18);border-color:#fff;box-shadow:0 0 0 3px #a66af24d;
+}
+html .profile-with-video .profile-options>.profile-option:focus .profile-pencil {
+  background:#f7f2ff;color:#21152f;border-color:transparent;
+}
+html .profile-screen.profile-with-video .profile-options>.profile-add:focus .profile-avatar-add {
+  background:#f7f2ff;color:#21152f;outline:none;box-shadow:none;
+}
+html .profile-with-video .profile-options>.profile-option:focus .profile-name {color:#fff}
+@media(hover:hover) and (pointer:fine) {
+  html .profile-screen.profile-with-video .profile-options>.profile-option:hover {transform:none;z-index:2}
+  html .profile-screen.profile-with-video .profile-options>.profile-option:hover .profile-avatar-wrap {
+    transform:scale(1.18);border-color:#fff;box-shadow:0 0 0 3px #a66af24d;
   }
-  html .profile-with-video .profile-options>.profile-option:hover .profile-avatar-wrap{
-    border-color:#d9adff;box-shadow:0 0 0 3px #b06cff55,0 0 24px #b06cff90,0 12px 28px #0008;
-  }
-  html .profile-with-video .profile-options>.profile-add:hover .profile-avatar-add{
-    box-shadow:inset 0 0 0 2px #dfaaff,0 0 22px #b06cff80;
-  }
+  html .profile-with-video .profile-options>.profile-option:hover .profile-name {color:#fff;transform:translateY(2px)}
+  html .profile-with-video .profile-options>.profile-option:hover .profile-pencil {background:#f7f2ff;color:#21152f;border-color:transparent}
+  html .profile-with-video .profile-options>.profile-add:hover .profile-avatar-add {background:#f7f2ff;color:#21152f;box-shadow:none}
 }
-html .profile-with-video .profile-options>.profile-option:focus-visible,
-html.tv-mode .profile-with-video .profile-options>.profile-option:focus{
-  transform:translateY(-4px) scale(1.08);z-index:2;
+@media(max-width:600px){
+  html .profile-screen.profile-with-video{--pa:clamp(76px,26vw,120px)}
+  html .profile-with-video .profile-options{gap:18px 15px;padding:20px 4px}
+  html .profile-with-video .profile-options>.profile-option .profile-name{font-size:15px;margin-top:8px}
 }
-html .profile-with-video .profile-options>.profile-option:focus-visible .profile-avatar-wrap,
-html.tv-mode .profile-with-video .profile-options>.profile-option:focus .profile-avatar-wrap{
-  border:2px solid #fff;box-shadow:0 0 0 2px #fff,0 0 0 6px #b06cff65;
+@media(max-height:510px) and (orientation:landscape){
+  html .profile-screen.profile-with-video{--pa:clamp(54px,19vh,96px)}
+  html .profile-with-video .profile-options{padding:12px 4px;margin:8px auto;gap:12px}
 }
-html .profile-with-video .profile-options>.profile-add:focus-visible .profile-avatar-add,
-html.tv-mode .profile-with-video .profile-options>.profile-add:focus .profile-avatar-add{
-  outline:2px solid #fff;outline-offset:5px;box-shadow:0 0 0 9px #b06cff65;
+@media(hover:none) and (pointer:coarse){
+  html .profile-screen:not(.tv-mode) .profile-options>.profile-option:active .profile-avatar-wrap {transform:scale(.96)}
 }
-html .profile-with-video .profile-options>.profile-option:active{transform:scale(.96)}
 @media(prefers-reduced-motion:reduce){
-  html .profile-with-video .profile-options>.profile-option,
-  html .profile-with-video .profile-options>.profile-option *{transition:none!important}
-  html .profile-with-video .profile-options>.profile-option:is(:hover,:focus,:focus-visible,:active){transform:none}
+  html .profile-screen.profile-with-video .profile-options>.profile-option *{transition:none!important;transform:none!important}
 }
