@@ -932,7 +932,7 @@ html .trailer-status{aspect-ratio:16/9;display:grid;place-items:center;padding:2
 .profile-video-background video{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
 .profile-video-background::after{
   content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(180deg,#08080d60 0%,#08080d45 32%,#08080d70 72%,#08080dbb 100%),radial-gradient(ellipse at center,#08080d30,transparent 75%);
+  background:linear-gradient(180deg,#0b081451 0%,#0b081418 36%,#0b08144f 66%,#0b0814af 100%),radial-gradient(ellipse at 50% 45%,transparent 24%,#0b081440 72%,#0b08146b 100%);
 }
 .profile-with-video .profile-subtitle,.profile-with-video .profile-device-note{color:#e0dbe7;text-shadow:0 1px 5px #000}
 @media(max-width:760px){.profile-video-background video{object-position:50% center}}
@@ -1065,4 +1065,34 @@ html .profile-screen.profile-with-video .profile-options>.profile-add:is(:hover,
 }
 html .profile-screen.profile-with-video .profile-options>.profile-add:is(:hover,:focus,:focus-visible) .profile-avatar-add::after{
   box-shadow:none;
+}
+
+/* Original MOX cinematic atmosphere, using the existing supplied backdrop. */
+.profile-with-video .profile-video-background video{position:relative;z-index:0}
+.profile-with-video .profile-video-background::after{z-index:2}
+.profile-with-video .profile-video-background::before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 40%,#ffce8c24 0%,transparent 62%);
+  opacity:.45;
+}
+@keyframes mox-profile-camera-drift{
+  0%,100%{transform:scale(1.01) translate3d(0,0,0)}
+  50%{transform:scale(1.045) translate3d(0,-.45%,0)}
+}
+@keyframes mox-profile-ambient-light{
+  0%,100%{opacity:.25}
+  50%{opacity:.68}
+}
+/* Keep expensive motion off remote-controlled TVs and preserve static fallbacks. */
+@media(prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
+  html:not(.tv-mode) .profile-with-video .profile-video-background video{
+    animation:mox-profile-camera-drift 26s ease-in-out infinite;
+    transform-origin:50% 45%;
+  }
+  html:not(.tv-mode) .profile-with-video .profile-video-background:has(video)::before{
+    animation:mox-profile-ambient-light 12s ease-in-out infinite;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .profile-with-video .profile-video-background::before{animation:none}
 }
