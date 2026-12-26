@@ -46,6 +46,12 @@ interface PlayerState {
 
 const localAddonTest = import.meta.env.DEV && import.meta.env.VITE_ADDON_LOCAL_TEST === "1";
 
+function isMissingPlaybackSource(error: unknown) {
+  if (!(error instanceof Error)) return false;
+  const code = (error as Error & {code?: string; status?: number}).code;
+  return (error as Error & {status?: number}).status === 404 || Boolean(code && ["tmdb_not_mapped","series_not_found","episodes_not_found","episode_unavailable","language_unavailable","item_not_found","ambiguous_episode","ambiguous_series","series_list_required"].includes(code));
+}
+
 export default function DetailsPage() {
   const { type, id } = useParams<{ type: string; id: string }>();
   const embedPreview = isRedeMuviDetailPreview(type, Number(id));
@@ -55,6 +61,7 @@ export default function DetailsPage() {
   const [localProbeResolvedKey,setLocalProbeResolvedKey] = useState<string|null>(null);
   const [seriesLookupResolvedKey,setSeriesLookupResolvedKey] = useState<string|null>(null);
   const [movieLookupResolvedKey,setMovieLookupResolvedKey] = useState<string|null>(null);
+  const [movieLookupFailed,setMovieLookupFailed]=useState(false);
   const [searchParams]=useSearchParams();
   const resumeRequest=useRef("");
   const navigate = useNavigate();
@@ -151,6 +158,7 @@ export default function DetailsPage() {
   useEffect(() => {
     setAudioOptions(undefined);
     setMovieLookupResolvedKey(null);
+    setMovieLookupFailed(false);
     if (type !== "movie" || !id || embedPreview) return;
     if (localAddonMovie) {
       setAudioOptions([{id:"pt",available:true,label:"Português (Dublado)",version:"dublado",audio_language:"pt"}]);
@@ -160,7 +168,7 @@ export default function DetailsPage() {
     const controller = new AbortController();
     fetchMovieSources(Number(id), controller.signal)
       .then((data) => { if (!controller.signal.aborted) setAudioOptions(data.languages); })
-      .catch(() => { /* No confirmed source: show the platform lookup instead. */ })
+      .catch((error: unknown) => { if (!controller.signal.aborted && !isMissingPlaybackSource(error)) setMovieLookupFailed(true); })
       .finally(() => { if (!controller.signal.aborted) setMovieLookupResolvedKey(id); });
     return () => controller.abort();
   }, [id, type, localAddonMovie, sourceRetry, embedPreview]);
@@ -219,7 +227,7 @@ export default function DetailsPage() {
     }
     fetchSeriesSources(Number(id), {title:getTitle(details),original_title:details.original_name,year:getYear(details)}, controller.signal)
       .then(data=>{if (!controller.signal.aborted) setSeriesSources(data);})
-      .catch(()=>{ /* A lista pode falhar enquanto a resolução direta ainda funciona. */ })
+      .catch((error: unknown)=>{ if(!controller.signal.aborted && !isMissingPlaybackSource(error))setSeriesLookupError("Não foi possível consultar as fontes de reprodução."); })
       .finally(()=>{if(!controller.signal.aborted)setSeriesLookupResolvedKey(lookupKey);});
     return ()=>controller.abort();
   }, [id,type,details,localAddonTV,localProbeResolvedKey,sourceRetry,embedPreview]);
@@ -450,6 +458,13 @@ export default function DetailsPage() {
   const resumeAvailable = !embedPreview && savedProgress && !savedProgress.completed && savedProgress.progress < 100 && (type === "movie" ? movieHasSource : episodeHasSource(savedProgress.season || 1, savedProgress.episode || 1));
   const canWatch = !addonTVUnavailable && (type === "movie" ? movieHasSource : !!resumeAvailable || (!episodeListLoading && availableEpisodes.length > 0));
   const sourceChecking = !embedPreview && (type === "movie" ? movieLookupResolvedKey !== id : !addonTVUnavailable && seriesLookupResolvedKey !== `${id}:${localAddonTV ? "addon" : "legacy"}`);
+  const sourceLookupFailed = !sourceChecking && (type === "movie" ? movieLookupFailed : Boolean(seriesLookupError));
+  const retrySources = () => {
+    setLocalProbeResolvedKey(null);
+    setSeriesLookupResolvedKey(null);
+    setMovieLookupResolvedKey(null);
+    setSourceRetry(value => value + 1);
+  };
   const showPlatforms = () => {
     const section=document.getElementById("detail-where-to-watch");
     section?.querySelector<HTMLElement>("h2")?.focus({preventScroll:true});
@@ -559,7 +574,8 @@ export default function DetailsPage() {
             <div className="detail-actions">
               {canWatch ? <button type="button" onClick={event => resumeAvailable ? startFrom(event.currentTarget,savedProgress!.season,savedProgress!.episode) : startFrom(event.currentTarget,type === "movie" ? undefined : selectedSeason,type === "movie" ? undefined : availableEpisodes[0]?.episode_number)} className="detail-action detail-action-primary">
                 <Play className="w-5 h-5 fill-current" aria-hidden="true" /> {resumeAvailable ? "Continuar Assistindo" : "Assistir"}
-              </button> : <button type="button" className="detail-action detail-action-primary" onClick={showPlatforms}><ArrowDown size={19} aria-hidden="true" /> Onde assistir</button>}
+              </button> : sourceChecking ? <button type="button" disabled aria-busy="true" className="detail-action detail-action-primary"><Loader2 size={19} className="animate-spin" aria-hidden="true"/> Consultando fontes</button> : <button type="button" className="detail-action detail-action-primary" onClick={showPlatforms}><ArrowDown size={19} aria-hidden="true" /> Onde assistir</button>}
+              {!canWatch && sourceLookupFailed && <button type="button" className="detail-action" onClick={retrySources}>Tentar novamente</button>}
               {/* The trailer remains actionable even when there is no verified video. */}
               {trailerStatus === "missing" ? <a className="detail-action" href={trailerSearchUrl} target="_blank" rel="noopener noreferrer" title="Buscar trailer oficial em português no YouTube"><Clapperboard size={19} aria-hidden="true" /> Trailer</a> : <button
                 onClick={() => { if (trailerKey) setShowTrailer(true); else { setTrailerNotice(true); if (trailerStatus === "error") retryTrailer(); } }}
