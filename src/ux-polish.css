@@ -922,3 +922,34 @@ html .trailer-status{aspect-ratio:16/9;display:grid;place-items:center;padding:2
 }
 @media (max-width:600px) and (orientation:portrait){html .trailer-dialog{aspect-ratio:4/3}}
 .profile-pin-boxes.is-locked{opacity:.45;pointer-events:none}
+
+/* 52. Tema "salão iluminado por velas": fundo original (sem usar imagens ou marcas de terceiros) */
+.profile-screen.profile-theme-candlelit{
+  position:relative;overflow:hidden;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% -8%,#4a2f1266,transparent 60%),
+    repeating-linear-gradient(90deg,transparent 0 142px,#00000030 142px 150px,transparent 150px 158px),
+    linear-gradient(180deg,#120d0a 0%,#1c140d 42%,#0c0907 100%);
+}
+.profile-screen.profile-theme-candlelit::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    radial-gradient(circle 2.5px at 9% 14%,#ffd98a,transparent 65%),
+    radial-gradient(circle 2.5px at 18% 8%,#ffcf78,transparent 65%),
+    radial-gradient(circle 2.5px at 29% 17%,#ffdd94,transparent 65%),
+    radial-gradient(circle 2.5px at 71% 9%,#ffd98a,transparent 65%),
+    radial-gradient(circle 2.5px at 82% 16%,#ffcf78,transparent 65%),
+    radial-gradient(circle 2.5px at 91% 11%,#ffdd94,transparent 65%),
+    radial-gradient(circle 2px at 14% 36%,#ffdd94aa,transparent 65%),
+    radial-gradient(circle 2px at 86% 34%,#ffdd94aa,transparent 65%);
+  filter:blur(.3px);
+  animation:profile-candle-flicker 3.2s ease-in-out infinite alternate;
+}
+.profile-screen.profile-theme-candlelit::after{
+  content:"";position:absolute;top:-10%;left:50%;width:340px;height:420px;transform:translateX(-50%);pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 50% 0%,#ffe6ac3d,transparent 72%);
+  filter:blur(8px);
+}
+.profile-theme-candlelit .profile-header,.profile-theme-candlelit .profile-stage,.profile-theme-candlelit .profile-footer{position:relative;z-index:1}
+@keyframes profile-candle-flicker{0%{opacity:.72}45%{opacity:1}70%{opacity:.86}100%{opacity:.95}}
+@media(prefers-reduced-motion:reduce){.profile-screen.profile-theme-candlelit::before{animation:none;opacity:.88}}
