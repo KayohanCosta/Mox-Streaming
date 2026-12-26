@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import LoginVideoBackground from './LoginVideoBackground';
 import { formatBRL, PLAN_PRICING, planTotalCents } from '@/lib/plan-pricing';
 import { clearRecovery, getClient, getRecovery, isEntitled, isValidEmail, notifyAccountChanged, passwordIssue, startCheckout, useAccount, type Subscription } from '@/lib/account';
 
@@ -162,7 +161,7 @@ export default function AccountFlow({ initial, onBack }: { initial: 'signup' | '
     </form>
   </section></main>;
 
-  return <main className="entry entry-with-video"><LoginVideoBackground />{brand}<section className="entry-stage" aria-labelledby="entry-title">
+  return <main className="entry">{brand}<section className="entry-stage" aria-labelledby="entry-title">
     <h1 id="entry-title">Entre</h1>
     <p className="entry-sub">Use o e-mail e a senha da sua conta MOX.</p>
     <form className="entry-card" noValidate onSubmit={signIn}>

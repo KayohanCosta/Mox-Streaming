@@ -923,23 +923,17 @@ html .trailer-status{aspect-ratio:16/9;display:grid;place-items:center;padding:2
 @media (max-width:600px) and (orientation:portrait){html .trailer-dialog{aspect-ratio:4/3}}
 .profile-pin-boxes.is-locked{opacity:.45;pointer-events:none}
 
-/* Login only: cinematic background, with a lightweight static fallback. */
-.login-video-background{
-  position:absolute;inset:0;pointer-events:none;overflow:hidden;
+/* Profile selection only: responsive cinematic backdrop. */
+.profile-screen.profile-with-video{position:relative;isolation:isolate;background:#0c0907}
+.profile-with-video .profile-video-background{
+  position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
   background:#0c0907 url('/login-background.jpg') center center / cover no-repeat;
 }
-.login-video-background video{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
-.entry.entry-with-video{position:relative;isolation:isolate;background:#0c0907;min-height:100vh;min-height:100svh}
-.entry.entry-with-video::before,.entry.entry-with-video::after{display:none}
-.entry.entry-with-video>:not(.login-video-background){position:relative;z-index:1}
-.entry.entry-with-video>.login-video-background{position:absolute;inset:0;z-index:0}
-.entry-with-video .login-video-background::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#08080d80,#08080d55 24%,#08080de0),radial-gradient(ellipse at center,#08080d40,transparent 80%)}
-.entry-with-video .entry-card{background:#17141bef;border-color:#ffffff26}
-.entry-with-video .entry-fine{color:#c7c1d2}
-.entry-with-video .entry-aside,.entry-with-video .entry-sub{color:#f0edf5}
-@media(max-width:760px){
-  .login-video-background video{object-position:50% center}
-  .entry-with-video .login-video-background::after{background:linear-gradient(180deg,#08080d96,#08080d72 40%,#08080de6)}
+.profile-video-background video{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.profile-video-background::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,#08080d60 0%,#08080d45 32%,#08080d70 72%,#08080dbb 100%),radial-gradient(ellipse at center,#08080d30,transparent 75%);
 }
-@media(prefers-reduced-motion:reduce){.login-video-background video{display:none}}
-html.tv-mode .login-video-background video{display:none}
+.profile-with-video .profile-subtitle,.profile-with-video .profile-device-note{color:#e0dbe7;text-shadow:0 1px 5px #000}
+@media(max-width:760px){.profile-video-background video{object-position:50% center}}
+@media(prefers-reduced-motion:reduce){.profile-video-background video{display:none}}

@@ -3,13 +3,13 @@ import { useEffect, useState } from 'react';
 const poster = '/login-background.jpg';
 const source = '/login-background.mp4';
 
-/** Decorative, silent video; the still image is also the low-motion/TV fallback. */
-export default function LoginVideoBackground() {
+/** Decorative, silent video; the still image is also the low-motion/data-saving fallback. */
+export default function ProfileVideoBackground() {
   const [play, setPlay] = useState(false);
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    const update = () => setPlay(!reduced?.matches && !connection?.saveData && !document.documentElement.classList.contains('tv-mode'));
+    const update = () => setPlay(!reduced?.matches && !connection?.saveData);
     update();
     if (reduced?.addEventListener) reduced.addEventListener('change', update);
     else reduced?.addListener?.(update);
@@ -18,7 +18,7 @@ export default function LoginVideoBackground() {
       else reduced?.removeListener?.(update);
     };
   }, []);
-  return <div className="login-video-background" aria-hidden="true">
+  return <div className="profile-video-background" aria-hidden="true">
     {play && <video src={source} poster={poster} autoPlay loop muted playsInline preload="metadata" tabIndex={-1} />}
   </div>;
 }

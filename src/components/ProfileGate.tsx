@@ -7,6 +7,7 @@ import { AVATARS, avatarArt } from './avatars';
 import WelcomeLanding, { markWelcomeSeen, welcomeSeen } from './WelcomeLanding';
 import { accountsEnabled, getRecovery, useAccount } from '@/lib/account';
 import AccountFlow from './AccountFlow';
+import ProfileVideoBackground from './ProfileVideoBackground';
 import { activeProfileId, clearPinFailures, createPin, getProfiles, isValidPin, kidsPathAllowed, lastProfileId, pinLockSeconds, PROFILE_COLORS, PROFILE_EVENT, registerPinFailure, removeProfile, selectProfile, updateProfiles, verifyPin, type Profile } from '@/lib/profiles';
 
 export function ProfileAvatar({ profile, small = false }: { profile: Profile; small?: boolean }) {
@@ -144,7 +145,8 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
         {profiles.length > 1 && profiles.some(p => p.id === editing.id) && (deleting ? <div className="profile-delete-confirm"><p>Excluir este perfil e seu histórico neste navegador?</p><button type="button" className="profile-danger" onClick={() => { try { removeProfile(editing.id); setEditing(null); } catch { toast.error('Não foi possível excluir o perfil.'); } }}>Sim, excluir perfil</button><button type="button" className="profile-secondary" onClick={() => setDeleting(false)}>Manter perfil</button></div> : <button type="button" className="profile-delete" onClick={() => setDeleting(true)}><Trash2 size={15}/>Excluir perfil</button>)}
     </form>
   </div>;
-  return <main className="profile-screen">
+  return <main className="profile-screen profile-with-video">
+    <ProfileVideoBackground />
     <header className="profile-header"><span className="brand-wordmark">mox<span>•</span></span>{active && <button className="profile-back" onClick={() => navigate('/')}><ChevronLeft size={18}/>Voltar ao início</button>}</header>
     <section ref={stageRef} className="profile-stage" aria-labelledby="profiles-title">
       {unlocking ? <PinPrompt profile={unlocking.profile} onCancel={() => setUnlocking(null)} onUnlock={() => { const { profile, mode } = unlocking; setUnlocking(null); if (mode === 'edit') { setEditing({ ...profile }); setDeleting(false); } else { try { selectProfile(profile.id); if (location.pathname === '/profiles') navigate('/', { replace: true }); } catch { toast.error('Permita o armazenamento do navegador para selecionar um perfil.'); } } }}/> : <>

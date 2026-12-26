@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import CatalogImage from './CatalogImage';
-import LoginVideoBackground from './LoginVideoBackground';
 import { setPlan, type PlanId } from '@/lib/ads';
 import { accountsEnabled } from '@/lib/account';
 import { formatBRL, PLAN_PRICING, planTotalCents, type Billing } from '@/lib/plan-pricing';
@@ -81,8 +80,7 @@ function EntryFlow({ step, goSignin, goPlans, finish }: { step: 'loading' | 'sig
   useEffect(() => { document.title = step === 'plans' ? 'Escolha seu plano | MOX' : 'Entrar | MOX'; }, [step]);
   if (step === 'loading') return <main className="entry entry-loading" aria-busy="true"><span className="entry-spinner" role="status" aria-label="Carregando" /></main>;
   const brand = <header className="entry-header"><span className="brand-wordmark">mox<span>•</span></span>{step === 'signin' && <button type="button" className="entry-link" onClick={goPlans}>Cadastre-se agora</button>}</header>;
-  if (step === 'signin') return <main className="entry entry-with-video">
-    <LoginVideoBackground />
+  if (step === 'signin') return <main className="entry">
     {brand}
     <section className="entry-stage" aria-labelledby="entry-title">
       <h1 id="entry-title">Entre</h1>
