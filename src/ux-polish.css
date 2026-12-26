@@ -1096,3 +1096,106 @@ html .profile-screen.profile-with-video .profile-options>.profile-add:is(:hover,
 @media(prefers-reduced-motion:reduce){
   .profile-with-video .profile-video-background::before{animation:none}
 }
+
+/* MOX compact navigation: persistent light controls, left-side ambient drawer. */
+html .mox-compact-navbar.is-solid{background:#0c0a12;border-bottom-color:#ffffff0e;box-shadow:none}
+html .mox-compact-navbar .mox-header-inner{justify-content:space-between;gap:12px}
+.mox-header-start{display:flex;align-items:center;gap:clamp(12px,1.5vw,24px);min-width:0}
+html .mox-compact-navbar .mox-header-start .mox-header-menu,
+html .mox-compact-navbar .mox-header-actions .nav-icon{
+  display:grid;place-items:center;flex:none;width:clamp(44px,3vw,54px);height:clamp(44px,3vw,54px);
+  border:1px solid transparent;border-radius:12px;background:transparent;color:#d2cbdc;position:relative;
+  transition:background .18s,color .18s,border-color .18s;
+}
+html .mox-compact-navbar .nav-icon.is-active{color:#e2caff;background:#b485f01a;border-color:#c49aff30}
+html .mox-compact-navbar .nav-icon:hover{color:#fff;background:#ffffff0d}
+.mox-header-section{font-size:14px;color:#aca1bb;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:1px solid #ffffff18;padding-left:clamp(12px,1.5vw,24px)}
+html .mox-compact-navbar .mox-header-actions{gap:clamp(4px,1vw,16px)}
+html .mox-compact-navbar .mox-header-brand:focus-visible,
+html .mox-compact-navbar .mox-header-start .nav-icon:focus-visible,
+html .mox-compact-navbar .mox-header-actions :is(a,button):focus-visible,
+html.tv-mode[data-input="remote"] .mox-navbar.mox-compact-navbar :is(a,button):focus{
+  outline:2px solid #fff!important;outline-offset:3px!important;box-shadow:none!important;color:#fff;
+}
+html.tv-mode[data-input="remote"] .mox-compact-navbar .mox-header-actions :is(.nav-icon,.nav-profile):focus::after{display:none}
+html .nav-drawer-layer{justify-content:flex-start}
+html .nav-drawer-layer .nav-drawer-backdrop{background:linear-gradient(90deg,#09070cca 0%,#09070c84 55%,#09070c62 100%)}
+html .nav-drawer-layer .nav-drawer{
+  width:min(410px,92vw);border-left:0;border-right:1px solid #c6a3ff12;
+  background:linear-gradient(100deg,#121018fa 0%,#121018f5 70%,#121018e6 100%);
+  box-shadow:28px 0 85px #0006;animation:mox-drawer-left-in .22s ease both;
+  padding-left:env(safe-area-inset-left);padding-right:0;
+}
+html .nav-drawer-layer.is-closing .nav-drawer{animation:mox-drawer-left-out .22s ease both}
+@keyframes mox-drawer-left-in{from{transform:translateX(-100%);opacity:.7}to{transform:translateX(0);opacity:1}}
+@keyframes mox-drawer-left-out{from{transform:translateX(0);opacity:1}to{transform:translateX(-100%);opacity:0}}
+html .nav-drawer-layer .nav-drawer-header{justify-content:flex-start;gap:18px;border-bottom:1px solid #ffffff0d;padding:18px 23px 14px}
+html .nav-drawer-layer .nav-drawer-header .brand-wordmark{font-size:33px}
+html .nav-drawer-layer .nav-drawer-close{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;border:1px solid #ffffff17;background:#ffffff08}
+html .nav-drawer-layer .nav-drawer-links{padding:14px 16px 26px;gap:3px;scroll-padding:12px}
+html .nav-drawer-layer .nav-drawer-link{min-height:52px;border-radius:10px;padding:9px 15px;font-size:clamp(17px,1.25vw,21px);font-weight:550;gap:15px;color:#c8c0d3}
+html .nav-drawer-layer .nav-drawer-link.is-active{background:#a879ee18;color:#fff;font-weight:700}
+html .nav-drawer-layer .nav-drawer-link.is-active::before{background:#b887ff;left:3px;top:14px;bottom:14px}
+html .nav-drawer-layer .nav-drawer-link.is-active>svg:first-child{color:#d4b6ff}
+html .nav-drawer-layer .nav-drawer-links>a:nth-child(8){margin-top:0}
+html .nav-drawer-layer .nav-drawer-links>a:nth-child(8)::after{display:none}
+.nav-drawer-group-title{margin:16px 14px 7px;padding-top:15px;border-top:1px solid #ffffff24;color:#ae9fbe;font-size:13px;font-weight:650}
+html .nav-drawer-layer .nav-drawer-genre{min-height:46px;font-size:17px;padding-left:17px}
+html .nav-drawer.nav-drawer .nav-drawer-link:is(:focus,:focus-visible){background:#eee5ff!important;color:#21162f!important;outline:2px solid #fff!important;outline-offset:-2px!important}
+html.tv-mode .nav-drawer-layer .nav-drawer{width:min(470px,92vw)}
+html.tv-mode .nav-drawer-layer .nav-drawer-header{padding:3vh 30px 16px}
+html.tv-mode .nav-drawer-layer .nav-drawer-links{padding:14px 22px 5vh}
+html.tv-mode .nav-drawer-layer .nav-drawer-link{min-height:58px;font-size:21px}
+html.tv-mode .nav-drawer-layer .nav-drawer-genre{min-height:52px;font-size:19px}
+@media(max-width:650px){
+  .mox-header-section{display:none}
+  html .mox-compact-navbar .mox-header-inner{gap:6px}
+  .mox-header-start{gap:8px}
+  html .mox-compact-navbar .mox-header-actions{gap:2px}
+}
+@media(prefers-reduced-motion:reduce){
+  html .nav-drawer-layer .nav-drawer,html .nav-drawer-layer.is-closing .nav-drawer{animation:none}
+}
+/* Browse-first search, with real movie/TV collections and horizontally scrollable genre chips. */
+.mox-search-screen{background:linear-gradient(180deg,#0c0a12 0%,#0b0b10 420px,#0b0b10 100%)}
+html .mox-discovery-search{padding-top:110px;min-height:85vh}
+html .mox-discovery-search .search-page-field{
+  width:100%;max-width:none;min-height:68px;margin:0 0 18px;gap:16px;padding:9px 12px 9px 20px;
+  background:#17141f;border:1px solid #b9a5d84a;border-radius:13px;box-shadow:none;
+}
+html .mox-discovery-search .search-page-field:focus-within{border-color:#d7bdff;box-shadow:0 0 0 2px #b987f038}
+html .mox-discovery-search .search-page-field>svg{color:#e4daef}
+html .mox-discovery-search .search-page-field input{min-height:44px;font-size:clamp(16px,1.4vw,23px)!important;color:#fff;outline:none!important;box-shadow:none!important}
+html .mox-discovery-search .search-page-field input::placeholder{color:#a39aad}
+html .mox-discovery-search .search-page-field button{width:44px;height:44px;min-width:44px;border-radius:10px}
+html .mox-discovery-search .search-page-field .search-clear{background:transparent;border:0;color:#c9bed8}
+html .mox-discovery-search .search-page-field .search-go{background:#d8b8ff;color:#231237;border:0}
+html .mox-discovery-search .mox-search-chips{
+  display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;
+  padding:6px 4px 13px;margin:0 -4px 28px;scrollbar-width:none;
+}
+.mox-search-chips::-webkit-scrollbar{display:none}
+html .mox-discovery-search .mox-search-chips button{
+  flex:none;min-height:44px;padding:10px 21px;border:1px solid #ffffff12;border-radius:999px;
+  background:#1c1825;font-size:clamp(13px,1.06vw,17px);font-weight:600;color:#d1c7df;scroll-snap-align:start;
+}
+html .mox-discovery-search .mox-search-chips button[aria-pressed=true]{background:#d5b5ff;color:#21112d;border-color:#d5b5ff}
+html .mox-discovery-search .mox-search-chips button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html .mox-discovery-search .mox-search-content .section-heading{padding:0;margin-bottom:12px}
+html .mox-discovery-search .mox-search-content .catalog-track{margin-inline:-3px;padding-inline:3px}
+html .mox-discovery-search .mox-search-content .catalog-section{margin-bottom:32px}
+html .mox-discovery-search .mox-search-content .search-summary{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:8px 0 22px}
+html .mox-discovery-search .search-summary h2{font-size:clamp(19px,1.7vw,25px);font-weight:650;overflow-wrap:anywhere}
+html .mox-discovery-search .search-summary span{color:#b2a8c0;font-size:13px}
+html.tv-mode .mox-discovery-search{padding-top:140px}
+html.tv-mode .mox-discovery-search .search-page-field{min-height:76px}
+html.tv-mode .mox-discovery-search .mox-search-chips button{min-height:52px;font-size:18px;scroll-snap-align:start}
+@media(max-width:767px){
+  html:not(.tv-mode) .mox-discovery-search{padding-top:calc(var(--mox-mobile-header) + var(--mox-safe-top) + 15px)}
+  html .mox-discovery-search .search-page-field{min-height:58px;padding:6px 8px 6px 13px;gap:9px}
+  html .mox-discovery-search .search-page-field>svg{width:20px}
+  html .mox-discovery-search .mox-search-chips{margin-bottom:20px}
+}
+
+.mox-discovery-search .category-row-controls{display:flex;align-items:center;gap:12px}
+.mox-discovery-search .category-link{display:inline-flex;align-items:center;gap:5px;min-height:44px;font-size:13px;color:#dcc6f6;font-weight:600}

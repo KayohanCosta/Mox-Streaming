@@ -22,7 +22,8 @@ it('locks the page and confines arrow and Tab focus until Escape closes the draw
   const dialog = screen.getByRole('dialog', { name: 'Menu de navegação' });
   const links = within(dialog).getAllByRole('link');
   const close = within(dialog).getByRole('button', { name: 'Fechar menu' });
-  expect(links).toHaveLength(9);
+  expect(links.length).toBeGreaterThan(9);
+  expect(within(dialog).getByRole('link',{name:'Drama'})).toHaveAttribute('href','/search?genre=drama');
   expect(links[0]).toHaveAttribute('aria-current','page');
   expect(links[0]).toHaveFocus();
   expect(document.body.style.position).toBe('fixed');
@@ -64,30 +65,18 @@ it('uses real routes and replaces only the drawer history entry when selecting a
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('link',{name:'Acervo'}));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(screen.getByTestId('route')).toHaveTextContent('/acervo');
-  expect(within(screen.getByRole('navigation',{name:'Navegação principal'})).getByRole('link',{name:'Acervo'})).toHaveAttribute('aria-current','page');
+  fireEvent.click(opener);
+  expect(within(screen.getByRole('dialog')).getByRole('link',{name:'Acervo'})).toHaveAttribute('aria-current','page');
+  fireEvent.keyDown(document.activeElement!,{key:'Escape'});
   fireEvent.click(screen.getByRole('button', { name: 'Histórico voltar' }));
   expect(screen.getByTestId('route').textContent).toBe('/');
 });
 
-it('opens the search inside the header actions, closes on Escape or outside click, and submits the current query', () => {
+it('opens the dedicated search route and exposes the list shortcut', () => {
   setup();
-  const open = screen.getByRole('button', { name: 'Abrir busca' });
+  expect(screen.getByRole('link',{name:'Minha lista'})).toHaveAttribute('href','/my-list');
   expect(screen.queryByRole('search')).not.toBeInTheDocument();
-  fireEvent.click(open.querySelector('svg')!);
-  const search = screen.getByRole('search');
-  const input = within(search).getByRole('textbox');
-  expect(search.closest('.mox-header-actions')).toBeTruthy();
-  expect(input).toHaveFocus();
-  expect(document.querySelector('.search-results-panel')).not.toBeInTheDocument();
-  fireEvent.keyDown(input, { key: 'Escape' });
-  expect(screen.queryByRole('search')).not.toBeInTheDocument();
-  expect(open).toHaveFocus();
-  fireEvent.click(open);
-  fireEvent.click(screen.getByRole('button', {name:'Fora do menu'}));
-  expect(screen.queryByRole('search')).not.toBeInTheDocument();
-  fireEvent.click(open);
-  fireEvent.change(screen.getByRole('textbox'), {target:{value:'Duna'}});
-  fireEvent.submit(screen.getByRole('search'));
+  fireEvent.click(screen.getByRole('button',{name:'Abrir busca'}));
   expect(screen.getByTestId('route')).toHaveTextContent('/search');
-  expect(screen.queryByRole('search')).not.toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'Abrir busca'})).toHaveAttribute('aria-current','page');
 });

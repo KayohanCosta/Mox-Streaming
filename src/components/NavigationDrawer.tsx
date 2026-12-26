@@ -8,6 +8,7 @@ type Props = {
   open: boolean;
   onClose: () => void;
   items: NavigationItem[];
+  genreItems?: NavigationItem[];
   pathname: string;
   activePath: string;
   trigger: RefObject<HTMLButtonElement>;
@@ -15,7 +16,7 @@ type Props = {
 
 import { isRemoteBack, remoteKey } from "@/lib/tv-navigation";
 
-export default function NavigationDrawer({ open, onClose, items, pathname, activePath, trigger }: Props) {
+export default function NavigationDrawer({ open, onClose, items, genreItems = [], pathname, activePath, trigger }: Props) {
   const [present, setPresent] = useState(open);
   const panel = useRef<HTMLElement>(null);
   const closeRef = useRef(onClose);
@@ -49,6 +50,7 @@ export default function NavigationDrawer({ open, onClose, items, pathname, activ
     const focusables = () => Array.from(drawer.querySelectorAll<HTMLElement>("a[href], button:not(:disabled)"));
     const firstFocus = () => drawer.querySelector<HTMLElement>('[aria-current]') || focusables()[0];
     firstFocus()?.focus({ preventScroll: true });
+    firstFocus()?.scrollIntoView?.({block:"nearest",inline:"nearest",behavior:"auto"});
     root?.setAttribute("inert", "");
     root?.setAttribute("aria-hidden", "true");
     // Fixed body also prevents scrolling on mobile browsers without reliable overflow locking.
@@ -97,16 +99,22 @@ export default function NavigationDrawer({ open, onClose, items, pathname, activ
       <section ref={panel} id="mox-navigation-drawer" className="nav-drawer" data-nav-drawer={open ? "open" : undefined}
         role={open ? "dialog" : undefined} aria-modal={open || undefined} aria-labelledby="mox-navigation-title">
         <header className="nav-drawer-header">
-          <span className="brand-wordmark" aria-label="MOX">mox<span>•</span></span>
           <button type="button" data-dialog-close className="nav-icon nav-drawer-close" tabIndex={open ? 0 : -1} aria-label="Fechar menu" onClick={() => closeRef.current()}><X size={24} /></button>
+          <span className="brand-wordmark" aria-label="MOX">mox<span>•</span></span>
         </header>
         <h2 className="sr-only" id="mox-navigation-title">Menu de navegação</h2>
         <nav aria-label="Seções MOX" className="nav-drawer-links">
           {items.map(({ label, path, icon: Icon }) => <Link key={path} to={path} replace tabIndex={open ? 0 : -1}
             className={`nav-drawer-link${activePath === path ? " is-active" : ""}`} aria-current={pathname === path ? "page" : activePath === path ? "location" : undefined}
             onClick={event => { if (pathname === path) { event.preventDefault(); closeRef.current(); } }}>
-            <Icon size={23} aria-hidden="true" /><span>{label}</span><ChevronRight className="nav-drawer-chevron" size={17} aria-hidden="true" />
+            <Icon size={21} aria-hidden="true"/><span>{label}</span><ChevronRight className="nav-drawer-chevron" size={17} aria-hidden="true"/>
           </Link>)}
+          {genreItems.length > 0 && <>
+            <h3 className="nav-drawer-group-title">Gêneros</h3>
+            {genreItems.map(({label,path}) => <Link key={path} to={path} replace tabIndex={open ? 0 : -1}
+              className={`nav-drawer-link nav-drawer-genre${activePath === path ? " is-active" : ""}`} aria-current={pathname === path ? "page" : activePath === path ? "location" : undefined}
+              onClick={event => { if (pathname === path) { event.preventDefault(); closeRef.current(); } }}><span>{label}</span><ChevronRight className="nav-drawer-chevron" size={17} aria-hidden="true"/></Link>)}
+          </>}
         </nav>
       </section>
     </div>, document.body,
