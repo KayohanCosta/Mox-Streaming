@@ -16,6 +16,8 @@ function PinPrompt({ profile, onCancel, onUnlock }: { profile: Profile; onCancel
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [locked, setLocked] = useState(pinLockSeconds);
+  const [forgot, setForgot] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!locked) return;
     const timer = setInterval(() => { const left = pinLockSeconds(); setLocked(left); if (!left) setError(''); }, 1000);
@@ -31,10 +33,18 @@ function PinPrompt({ profile, onCancel, onUnlock }: { profile: Profile; onCancel
   return <form className="profile-editor profile-pin-prompt" onSubmit={e => { e.preventDefault(); void submit(pin); }}>
     <p className="profile-eyebrow">PERFIL PROTEGIDO</p><h1 id="profiles-title">Digite o PIN</h1>
     <ProfileAvatar profile={profile}/><p className="profile-pin-name">{profile.name}</p>
-    <label className="sr-only" htmlFor="profile-pin-entry">PIN de 4 dígitos</label>
-    <input id="profile-pin-entry" className="profile-pin-input" type="password" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="off" autoFocus disabled={locked > 0} value={pin} placeholder="••••"
-      onChange={e => { const next = e.target.value.replace(/\D/g, '').slice(0, 4); setPin(next); setError(''); if (next.length === 4) void submit(next); }}/>
+    <span className="profile-pin-lock" aria-hidden="true"><Lock size={16}/></span>
+    <p className="profile-pin-label">Insira o PIN do perfil</p>
+    <div className={`profile-pin-boxes${locked ? ' is-locked' : ''}`} role="presentation" onClick={() => inputRef.current?.focus()}>
+      {Array.from({ length: 4 }).map((_, i) => (
+        <span key={i} className={`profile-pin-box${pin.length === i && !locked ? ' is-active' : ''}${pin.length > i ? ' is-filled' : ''}`} aria-hidden="true">{pin.length > i ? '•' : ''}</span>
+      ))}
+      <input ref={inputRef} id="profile-pin-entry" aria-label="PIN de 4 dígitos" className="profile-pin-input" type="password" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="off" autoFocus disabled={locked > 0} value={pin}
+        onChange={e => { const next = e.target.value.replace(/\D/g, '').slice(0, 4); setPin(next); setError(''); if (next.length === 4) void submit(next); }}/>
+    </div>
     <p className="profile-pin-error" role="alert">{locked ? `Muitas tentativas. Aguarde ${locked}s para tentar de novo.` : error}</p>
+    <button type="button" className="profile-pin-forgot" onClick={() => setForgot(v => !v)}>Esqueceu o PIN?</button>
+    {forgot && <p className="profile-pin-forgot-hint">Peça para quem administra a conta remover o PIN em Gerenciar perfis.</p>}
     <div className="profile-editor-actions"><button type="button" className="profile-secondary" data-tv-back onClick={onCancel}>Cancelar</button><button className="profile-primary" type="submit" disabled={pin.length !== 4 || locked > 0}>Entrar</button></div>
   </form>;
 }
