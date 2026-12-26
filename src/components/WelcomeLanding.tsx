@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import CatalogImage from './CatalogImage';
+import LoginVideoBackground from './LoginVideoBackground';
 import { setPlan, type PlanId } from '@/lib/ads';
 import { accountsEnabled } from '@/lib/account';
 import { formatBRL, PLAN_PRICING, planTotalCents, type Billing } from '@/lib/plan-pricing';
@@ -34,7 +35,6 @@ export const plans: Plan[] = [
   { id: 'familia', name: 'Família', tagline: 'Todo mundo na mesma conta', price: 'R$ 34,90', features: [
     { icon: Check, text: '4 dispositivos ao mesmo tempo' }, { icon: Popcorn, text: 'Resolução de vídeo Full HD' }, { icon: Users, text: '5 perfis personalizáveis (1 Kids)' }, { icon: Megaphone, text: 'Sem anúncios' }, { icon: Sparkles, text: 'Acesso antecipado a novidades' }] },
 ];
-const mosaicPattern = ['one', 'one', 'wide', 'big', 'one', 'wide', 'one', 'one', 'big', 'one', 'wide', 'one', 'one', 'wide', 'one', 'big'] as const;
 const faq = [
   { q: 'Como começar?', a: 'Toque em Entrar, escolha seu perfil e pronto.' },
   { q: 'Em quais telas posso assistir?', a: 'No navegador do celular, computador e na TV. Para a TV, abra o endereço do MOX no navegador dela.' },
@@ -80,7 +80,8 @@ function EntryFlow({ step, goSignin, goPlans, finish }: { step: 'loading' | 'sig
   useEffect(() => { document.title = step === 'plans' ? 'Escolha seu plano | MOX' : 'Entrar | MOX'; }, [step]);
   if (step === 'loading') return <main className="entry entry-loading" aria-busy="true"><span className="entry-spinner" role="status" aria-label="Carregando" /></main>;
   const brand = <header className="entry-header"><span className="brand-wordmark">mox<span>•</span></span>{step === 'signin' && <button type="button" className="entry-link" onClick={goPlans}>Cadastre-se agora</button>}</header>;
-  if (step === 'signin') return <main className="entry">
+  if (step === 'signin') return <main className="entry entry-with-video">
+    <LoginVideoBackground />
     {brand}
     <section className="entry-stage" aria-labelledby="entry-title">
       <h1 id="entry-title">Entre</h1>
@@ -157,17 +158,12 @@ export default function WelcomeLanding({ onEnter: finish, returning = false }: {
   const toPlans = () => document.getElementById('welcome-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (step === 'account') return <AccountFlow key={accountMode} initial={accountMode} onBack={() => { setAccountMode('signup'); setStep('landing'); }} />;
   if (step !== 'landing') return <EntryFlow step={step} goSignin={() => setStep('signin')} goPlans={() => setStep('plans')} finish={finish} />;
-  const tiles = items.slice(0, 40);
   const cheapest = money(Math.min(...plans.map(p => Math.round(monthlyPrice(p.price) * 100))));
   const genreItems = byGenre[activeTab.id] ?? [];
   return <main className="welcome">
     <header className="welcome-header"><span className="brand-wordmark">mox<span>•</span></span><div className="welcome-actions"><button type="button" className="welcome-enter welcome-enter-small is-dark" onClick={start}>Entrar</button><button type="button" className="welcome-enter welcome-enter-small" onClick={toPlans}>Assine agora</button></div></header>
-    <section className="welcome-hero" aria-labelledby="welcome-title">
-      <div className="welcome-mosaic" aria-hidden="true">{tiles.map((item, i) => {
-        const kind = mosaicPattern[i % mosaicPattern.length];
-        const src = kind === 'wide' ? backdropUrl(item.backdrop_path, 'w300') : posterUrl(item.poster_path, kind === 'big' ? 'w342' : 'w185');
-        return <img key={`${item.media_type}-${item.id}`} className={`mosaic-tile mosaic-${kind}`} src={src} alt="" loading={i < 12 ? 'eager' : 'lazy'} decoding="async" />;
-      })}</div>
+    <section className="welcome-hero welcome-with-video" aria-labelledby="welcome-title">
+      <LoginVideoBackground />
       <div className="welcome-hero-copy">
         <h1 id="welcome-title">MOX<span className="welcome-dot" aria-hidden="true" /></h1>
         <p className="welcome-lead">Planos a partir de <strong>{cheapest}/mês</strong></p>
