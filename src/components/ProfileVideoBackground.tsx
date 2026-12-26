@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-const poster = '/profile-background-hd.jpg?v=20261226-2';
-const source = '/profile-background-hd.mp4?v=20261226-2';
+const poster = '/profile-background-hd.jpg?v=20261226-3';
+const source = '/profile-background-hd.mp4?v=20261226-3';
 
 /** Decorative, silent video; the still image is also the low-motion/data-saving fallback. */
 export default function ProfileVideoBackground() {

@@ -927,7 +927,7 @@ html .trailer-status{aspect-ratio:16/9;display:grid;place-items:center;padding:2
 .profile-screen.profile-with-video{position:relative;isolation:isolate;background:#0c0907}
 .profile-with-video .profile-video-background{
   position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
-  background:#0c0907 url('/profile-background-hd.jpg?v=20261226-2') center center / cover no-repeat;
+  background:#0c0907 url('/profile-background-hd.jpg?v=20261226-3') center center / cover no-repeat;
 }
 .profile-video-background video{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
 .profile-video-background::after{
@@ -1253,4 +1253,38 @@ html:not(.tv-mode):not([data-input="remote"]) .nav-drawer-layer .nav-drawer-link
     transition: none;
     transform: none !important;
   }
+}
+
+/* Imported profile portraits: a single atlas is loaded per page; older TV browsers use JPEG. */
+.profile-avatar-image {
+  position:absolute;inset:0;z-index:1;display:block;border-radius:50%;
+  background-image:var(--avatar-sheet);background-size:600% 600%;background-repeat:no-repeat;
+}
+@supports (background-image: image-set(url("x.webp") type("image/webp"))) {
+  .profile-avatar-image.has-webp {
+    background-image:image-set(var(--avatar-webp) type("image/webp"), var(--avatar-sheet) type("image/jpeg"));
+  }
+}
+.profile-avatar-gallery { margin-top:20px; }
+.profile-avatar-gallery-groups { display:flex;flex-wrap:wrap;gap:8px; }
+.profile-avatar-gallery-groups button,.profile-avatar-gallery-pages button {
+  min-height:44px;min-width:44px;padding:8px 14px;border:1px solid #ffffff25;border-radius:10px;
+  background:#ffffff08;color:#eee7f6;font-weight:600;
+}
+.profile-avatar-gallery-groups button[aria-pressed=true] { background:#e1cfff;color:#20142c;border-color:#e1cfff; }
+.profile-avatar-gallery .profile-avatar-picker {
+  margin-top:10px;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;
+  padding:10px;border:0;background:#100e16;
+}
+html .profile-avatar-gallery .profile-avatar-choice { min-width:0;min-height:44px;aspect-ratio:1;padding:3px; }
+html .profile-avatar-gallery .profile-avatar-choice .profile-avatar-small { width:100%;height:auto;aspect-ratio:1; }
+.profile-avatar-gallery-pages { display:flex;align-items:center;justify-content:center;gap:16px;margin-top:10px; }
+.profile-avatar-gallery-pages button { display:grid;place-items:center;padding:9px; }
+.profile-avatar-gallery-pages button[aria-disabled=true] { opacity:.5; }
+.profile-avatar-gallery-groups button:focus-visible,.profile-avatar-gallery-pages button:focus-visible,
+html.tv-mode .profile-avatar-gallery-groups button:focus,html.tv-mode .profile-avatar-gallery-pages button:focus {
+  outline:2px solid #fff;outline-offset:2px;
+}
+@media(max-width:480px) {
+  .profile-avatar-gallery .profile-avatar-picker { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }

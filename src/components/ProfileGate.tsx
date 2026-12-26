@@ -4,6 +4,7 @@ import { Baby, Check, ChevronLeft, ChevronRight, Lock, Pencil, Plus, Trash2, X }
 import { toast } from 'sonner';
 import TvTextInput from './TvTextInput';
 import { AVATARS, avatarArt } from './avatars';
+import { COLLECTION_AVATARS, collectionAvatar, type AvatarGroup } from './avatar-collections';
 import WelcomeLanding, { markWelcomeSeen, welcomeSeen } from './WelcomeLanding';
 import { accountsEnabled, getRecovery, useAccount } from '@/lib/account';
 import AccountFlow from './AccountFlow';
@@ -11,8 +12,48 @@ import ProfileVideoBackground from './ProfileVideoBackground';
 import { activeProfileId, clearPinFailures, createPin, getProfiles, isValidPin, kidsPathAllowed, pinLockSeconds, PROFILE_COLORS, PROFILE_EVENT, registerPinFailure, removeProfile, selectProfile, updateProfiles, verifyPin, type Profile } from '@/lib/profiles';
 
 export function ProfileAvatar({ profile, small = false }: { profile: Profile; small?: boolean }) {
-  return <span className={`profile-avatar${small ? ' profile-avatar-small' : ''}`} style={{ '--profile-color': PROFILE_COLORS[profile.color] } as React.CSSProperties} aria-hidden="true"><span className="profile-avatar-shape"/>{avatarArt(profile.avatar) ? <svg className="profile-avatar-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">{avatarArt(profile.avatar)!.art}</svg> : <span className="profile-initial">{Array.from(profile.name.trim())[0]?.toLocaleUpperCase('pt-BR')}</span>}</span>;
+  const picture = collectionAvatar(profile.avatar);
+  const original = avatarArt(profile.avatar);
+  const imageStyle = picture ? {
+    '--avatar-sheet': `url("${picture.sheet.replace(/\.webp$/, '.jpg')}")`,
+    '--avatar-webp': `url("${picture.sheet}")`,
+    backgroundPosition: `${picture.x}% ${picture.y}%`,
+  } as React.CSSProperties : undefined;
+  return <span className={`profile-avatar${small ? ' profile-avatar-small' : ''}`} style={{ '--profile-color': PROFILE_COLORS[profile.color] } as React.CSSProperties} aria-hidden="true">
+    <span className="profile-avatar-shape"/>
+    {picture ? <span className={`profile-avatar-image${picture.group === 'disney' ? ' has-webp' : ''}`} style={imageStyle}/> : original ? <svg className="profile-avatar-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">{original.art}</svg> : <span className="profile-initial">{Array.from(profile.name.trim())[0]?.toLocaleUpperCase('pt-BR')}</span>}
+  </span>;
 }
+
+type GalleryGroup = 'mox' | AvatarGroup;
+const PAGE_SIZE = 36;
+const GALLERY_GROUPS: { id: GalleryGroup; label: string }[] = [
+  { id: 'mox', label: 'MOX' }, { id: 'netflix', label: 'Netflix' }, { id: 'disney', label: 'Disney+' },
+];
+
+function AvatarGallery({ profile, onChange }: { profile: Profile; onChange: (id?: string) => void }) {
+  const selected = collectionAvatar(profile.avatar);
+  const [group, setGroup] = useState<GalleryGroup>(selected?.group ?? 'mox');
+  const [page, setPage] = useState(() => selected ? Math.floor(COLLECTION_AVATARS.filter(a => a.group === selected.group).findIndex(a => a.id === selected.id) / PAGE_SIZE) : 0);
+  const items = group === 'mox' ? AVATARS : COLLECTION_AVATARS.filter(a => a.group === group);
+  const totalPages = Math.ceil(items.length / PAGE_SIZE);
+  const pageItems = items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  return <section id="profile-avatar-picker" className="profile-avatar-gallery" aria-label="Escolher avatar">
+    <div className="profile-avatar-gallery-groups" role="group" aria-label="Coleções de avatares">
+      {GALLERY_GROUPS.map(g => <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => { setGroup(g.id); setPage(0); }}>{g.label}</button>)}
+    </div>
+    <div className="profile-avatar-picker" role="radiogroup" aria-label="Avatar">
+      {group === 'mox' && <button type="button" role="radio" aria-checked={!profile.avatar} aria-label="Inicial do nome" className="profile-avatar-choice" onClick={() => onChange(undefined)}><ProfileAvatar profile={{ ...profile, avatar: undefined }} small/></button>}
+      {pageItems.map(a => <button key={a.id} type="button" role="radio" aria-checked={profile.avatar === a.id} aria-label={a.label} className="profile-avatar-choice" onClick={() => onChange(a.id)}><ProfileAvatar profile={{ ...profile, avatar: a.id }} small/></button>)}
+    </div>
+    {totalPages > 1 && <div className="profile-avatar-gallery-pages">
+      <button type="button" aria-label="Página anterior de avatares" aria-disabled={page === 0} onClick={() => setPage(n => Math.max(0, n - 1))}><ChevronLeft size={20}/></button>
+      <span aria-live="polite">{page + 1} / {totalPages}</span>
+      <button type="button" aria-label="Próxima página de avatares" aria-disabled={page >= totalPages - 1} onClick={() => setPage(n => Math.min(totalPages - 1, n + 1))}><ChevronRight size={20}/></button>
+    </div>}
+  </section>;
+}
+
 function PinPrompt({ profile, onCancel, onUnlock }: { profile: Profile; onCancel: () => void; onUnlock: () => void }) {
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
@@ -124,10 +165,7 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
         <fieldset className="profile-colors"><legend>Escolha sua cor</legend>{PROFILE_COLORS.map((color, i) => <button type="button" key={color} aria-label={['Roxo', 'Azul', 'Coral', 'Verde', 'Dourado'][i]} aria-pressed={editing.color === i} style={{ background: color }} onClick={() => setEditing({ ...editing, color: i })}>{editing.color === i && <Check size={18}/>}</button>)}</fieldset>
         </div>
       </div>
-      {avatarOpen && <div id="profile-avatar-picker" className="profile-avatar-picker" role="radiogroup" aria-label="Avatar">
-        <button type="button" role="radio" aria-checked={!editing.avatar} aria-label="Inicial do nome" className="profile-avatar-choice" onClick={() => setEditing({ ...editing, avatar: undefined })}><ProfileAvatar profile={{ ...editing, avatar: undefined }} small/></button>
-        {AVATARS.map(a => <button key={a.id} type="button" role="radio" aria-checked={editing.avatar === a.id} aria-label={a.label} className="profile-avatar-choice" onClick={() => setEditing({ ...editing, avatar: a.id })}><ProfileAvatar profile={{ ...editing, avatar: a.id }} small/></button>)}
-      </div>}
+      {avatarOpen && <AvatarGallery profile={editing} onChange={avatar => setEditing({ ...editing, avatar })}/>}
       <hr className="profile-modal-rule"/>
         <div className="profile-options-card">
           <button type="button" role="switch" aria-checked={!!editing.kids} className={`profile-option-row profile-kids-switch${editing.kids ? ' is-on' : ''}`} onClick={() => setEditing({ ...editing, kids: !editing.kids })}>
