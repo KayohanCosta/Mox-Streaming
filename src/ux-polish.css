@@ -1014,3 +1014,44 @@ html .profile-with-video .profile-options>.profile-option:focus .profile-name {c
 @media(prefers-reduced-motion:reduce){
   html .profile-screen.profile-with-video .profile-options>.profile-option *{transition:none!important;transform:none!important}
 }
+
+/* Clean MOX profile entry and management, without secondary copy. */
+html .profile-screen.profile-with-video .profile-picker-stage{
+  justify-content:safe center;
+  padding:clamp(18px,3vh,36px) max(24px,5vw) clamp(28px,6vh,72px);
+}
+html .profile-with-video .profile-picker-stage h1{
+  font-size:clamp(28px,3.1vw,46px);font-weight:650;letter-spacing:-.035em;
+  line-height:1.15;color:#fff;text-shadow:0 2px 18px #0009;
+}
+html .profile-with-video .profile-picker-stage .profile-options{
+  margin:clamp(22px,8vh,100px) auto clamp(18px,5vh,56px);
+  align-items:flex-start;
+}
+html .profile-with-video .profile-picker-stage .profile-manage{
+  width:clamp(160px,16vw,250px);min-height:52px;border-radius:12px;
+  font-size:clamp(15px,1.2vw,20px);font-weight:650;letter-spacing:0;
+  background:#201a2bd9;border:1px solid #c6a0ff52;color:white;
+  box-shadow:0 8px 30px #0003;
+}
+html .profile-with-video .profile-picker-stage .profile-manage:is(:hover,:focus-visible){
+  background:#ede3fb;color:#20132f;border-color:#fff;
+}
+html .profile-with-video .profile-picker-footer{
+  justify-content:flex-end;border:0;padding-block:clamp(8px,1.5vh,18px);
+}
+html .profile-with-video .profile-picker-footer .profile-signout{
+  font-size:13px;color:#e0d7eb;min-height:40px;text-decoration:none;
+}
+@media(max-width:600px){
+  html .profile-screen.profile-with-video .profile-picker-stage{padding:20px 20px 28px}
+  html .profile-with-video .profile-picker-stage h1{font-size:clamp(25px,6.5vw,32px)}
+  html .profile-with-video .profile-picker-stage .profile-options{margin:24px auto 22px}
+  html .profile-with-video .profile-picker-stage .profile-manage{min-height:48px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  html .profile-screen.profile-with-video .profile-picker-stage{padding:10px 24px 16px}
+  html .profile-with-video .profile-picker-stage h1{font-size:26px}
+  html .profile-with-video .profile-picker-stage .profile-options{margin:10px auto}
+  html .profile-with-video .profile-picker-stage .profile-manage{min-height:42px}
+}

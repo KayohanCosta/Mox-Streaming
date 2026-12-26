@@ -8,7 +8,7 @@ import WelcomeLanding, { markWelcomeSeen, welcomeSeen } from './WelcomeLanding';
 import { accountsEnabled, getRecovery, useAccount } from '@/lib/account';
 import AccountFlow from './AccountFlow';
 import ProfileVideoBackground from './ProfileVideoBackground';
-import { activeProfileId, clearPinFailures, createPin, getProfiles, isValidPin, kidsPathAllowed, lastProfileId, pinLockSeconds, PROFILE_COLORS, PROFILE_EVENT, registerPinFailure, removeProfile, selectProfile, updateProfiles, verifyPin, type Profile } from '@/lib/profiles';
+import { activeProfileId, clearPinFailures, createPin, getProfiles, isValidPin, kidsPathAllowed, pinLockSeconds, PROFILE_COLORS, PROFILE_EVENT, registerPinFailure, removeProfile, selectProfile, updateProfiles, verifyPin, type Profile } from '@/lib/profiles';
 
 export function ProfileAvatar({ profile, small = false }: { profile: Profile; small?: boolean }) {
   return <span className={`profile-avatar${small ? ' profile-avatar-small' : ''}`} style={{ '--profile-color': PROFILE_COLORS[profile.color] } as React.CSSProperties} aria-hidden="true"><span className="profile-avatar-shape"/>{avatarArt(profile.avatar) ? <svg className="profile-avatar-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">{avatarArt(profile.avatar)!.art}</svg> : <span className="profile-initial">{Array.from(profile.name.trim())[0]?.toLocaleUpperCase('pt-BR')}</span>}</span>;
@@ -45,7 +45,7 @@ function PinPrompt({ profile, onCancel, onUnlock }: { profile: Profile; onCancel
     </div>
     <p className="profile-pin-error" role="alert">{locked ? `Muitas tentativas. Aguarde ${locked}s para tentar de novo.` : error}</p>
     <button type="button" className="profile-pin-forgot" onClick={() => setForgot(v => !v)}>Esqueceu o PIN?</button>
-    {forgot && <p className="profile-pin-forgot-hint">Peça para quem administra a conta remover o PIN em Gerenciar perfis.</p>}
+    {forgot && <p className="profile-pin-forgot-hint">Peça para quem administra a conta remover o PIN em Editar.</p>}
     <div className="profile-editor-actions"><button type="button" className="profile-secondary" data-tv-back onClick={onCancel}>Cancelar</button><button className="profile-primary" type="submit" disabled={pin.length !== 4 || locked > 0}>Entrar</button></div>
   </form>;
 }
@@ -148,15 +148,15 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   return <main className={`profile-screen profile-with-video${managing ? " profile-managing" : ""}`}>
     <ProfileVideoBackground />
     <header className="profile-header"><span className="brand-wordmark">mox<span>•</span></span>{active && <button className="profile-back" onClick={() => navigate('/')}><ChevronLeft size={18}/>Voltar ao início</button>}</header>
-    <section ref={stageRef} className="profile-stage" aria-labelledby="profiles-title">
+    <section ref={stageRef} className={`profile-stage${unlocking ? "" : " profile-picker-stage"}`} aria-labelledby={unlocking ? undefined : "profiles-title"}>
       {unlocking ? <PinPrompt profile={unlocking.profile} onCancel={() => setUnlocking(null)} onUnlock={() => { const { profile, mode } = unlocking; setUnlocking(null); if (mode === 'edit') { setEditing({ ...profile }); setDeleting(false); } else { try { selectProfile(profile.id); if (location.pathname === '/profiles') navigate('/', { replace: true }); } catch { toast.error('Permita o armazenamento do navegador para selecionar um perfil.'); } } }}/> : <>
-        {!managing && <p className="profile-eyebrow">CADA PERFIL, UM UNIVERSO.</p>}<h1 id="profiles-title">{managing ? 'Gerencie seus perfis' : 'Quem está assistindo?'}</h1>{!managing && <p className="profile-subtitle">Escolha seu perfil. Sua próxima história está aqui.</p>}
+        <h1 id="profiles-title">{managing ? 'Gerencie seus perfis' : 'Quem está assistindo?'}</h1>
         <div className="profile-options">{profiles.map(profile => <button key={profile.id} className="profile-option" onClick={() => choose(profile)} aria-label={`${managing ? 'Editar' : 'Assistir como'} ${profile.name}`}>
-          <span className="profile-avatar-wrap"><ProfileAvatar profile={profile}/>{managing && <span className="profile-pencil" aria-hidden="true"><Pencil size={20}/></span>}</span><span className="profile-name">{profile.pin && <Lock size={13} className="profile-lock" aria-label="Protegido por PIN"/>}{profile.name}{profile.kids && <em className="profile-kids-pill">Kids</em>}</span>{!managing && lastProfileId() === profile.id && <span className="profile-last">Último acesso</span>}
+          <span className="profile-avatar-wrap"><ProfileAvatar profile={profile}/>{managing && <span className="profile-pencil" aria-hidden="true"><Pencil size={20}/></span>}</span><span className="profile-name">{profile.pin && <Lock size={13} className="profile-lock" aria-label="Protegido por PIN"/>}{profile.name}{profile.kids && <em className="profile-kids-pill">Kids</em>}</span>
         </button>)}{profiles.length < 5 && <button className="profile-option profile-add" onClick={() => { setEditing({ id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : "profile-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10), name: '', color: profiles.length % PROFILE_COLORS.length }); setDeleting(false); }}><span className="profile-avatar-wrap"><span className="profile-avatar profile-avatar-add"><Plus size={38} strokeWidth={1.5} aria-hidden="true"/></span></span><span className="profile-name">Novo perfil</span></button>}</div>
-        <button className={`profile-manage ${managing ? 'profile-primary' : 'profile-secondary'}`} data-tv-back={managing ? "" : undefined} onClick={() => setManaging(!managing)}>{managing ? <><Check size={17}/>Concluir</> : <><Pencil size={16}/>Gerenciar perfis</>}</button>
-        <p className="profile-device-note">Perfis, sua lista e histórico salvos neste navegador.</p>
+        <button className={`profile-manage ${managing ? 'profile-primary' : 'profile-secondary'}`} aria-label={managing ? "Concluir edição de perfis" : "Editar perfis"} data-tv-back={managing ? "" : undefined} onClick={() => setManaging(!managing)}>{managing ? 'Concluir' : 'Editar'}</button>
+        
       </>}
-    </section>{!unlocking && editorModal}<footer className="profile-footer"><span>MOX</span><span>Histórias para todos os seus momentos.</span>{accountsEnabled && <button type="button" className="profile-signout" onClick={() => void account.signOut()}>Sair da conta</button>}</footer>
+    </section>{!unlocking && editorModal}{accountsEnabled && <footer className="profile-footer profile-picker-footer"><button type="button" className="profile-signout" onClick={() => void account.signOut()}>Sair da conta</button></footer>}
   </main>;
 }
