@@ -4,6 +4,39 @@ import { useEffect, useState, type RefObject } from 'react';
 type Pool = { observer: IntersectionObserver; callbacks: Map<Element, () => void> };
 const pools = new Map<number, Pool>();
 
+// Older TV engines lack IntersectionObserver: use one throttled scroll/resize
+// listener for all deferred images instead of reading layout once per image.
+const legacy = new Map<Element, { margin: number; reveal: () => void }>();
+let legacyFrame = 0;
+function checkLegacy() {
+  if (legacyFrame) return;
+  legacyFrame = window.requestAnimationFrame(() => {
+    legacyFrame = 0;
+    for (const [element, { margin, reveal }] of legacy) {
+      const rect = element.getBoundingClientRect();
+      if (rect.top < window.innerHeight + margin && rect.bottom > -margin &&
+          rect.left < window.innerWidth + margin && rect.right > -margin) reveal();
+    }
+  });
+}
+function observeLegacy(element: Element, margin: number, reveal: () => void) {
+  if (!legacy.size) {
+    window.addEventListener("scroll", checkLegacy, true);
+    window.addEventListener("resize", checkLegacy);
+  }
+  legacy.set(element, { margin, reveal });
+  checkLegacy();
+  return () => {
+    legacy.delete(element);
+    if (!legacy.size) {
+      window.removeEventListener("scroll", checkLegacy, true);
+      window.removeEventListener("resize", checkLegacy);
+      window.cancelAnimationFrame(legacyFrame);
+      legacyFrame = 0;
+    }
+  };
+}
+
 function observeOnce(element: Element, margin: number, reveal: () => void) {
   let pool = pools.get(margin);
   if (!pool) {
@@ -41,6 +74,7 @@ export default function useNearViewport(ref:RefObject<HTMLElement>, enabled=true
       observer.observe(element);
       return()=>observer.disconnect();
     }
+    if (shared) return observeLegacy(element, margin, () => setNear(true));
     const check=()=>{const rect=element.getBoundingClientRect();if(rect.top<window.innerHeight+margin&&rect.bottom>-margin&&rect.left<window.innerWidth+margin&&rect.right>-margin)setNear(true);};
     check();
     window.addEventListener('scroll',check,true);window.addEventListener('resize',check);

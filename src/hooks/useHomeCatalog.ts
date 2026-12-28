@@ -25,15 +25,39 @@ export function useHomeCatalog() {
 
   useEffect(() => {
     let active=true;setFailed([]);setPending({trending:true,nowPlaying:true,top10:true,movies:true,series:true,anime:true,doramas:true,novelas:true});
-    const run=<T,>(key:string,promise:Promise<T>,apply:(data:T)=>void)=>{void promise.then(data=>{if(active)apply(data);}).catch(()=>{if(active)setFailed(old=>[...old,key]);}).finally(()=>{if(active)setPending(old=>({...old,[key]:false}));});};
-    run('trending',fetchTrending(),setTrending);run('top10',fetchTop10Brasil(20),setTop10);
-    run('nowPlaying',fetchNowPlayingBrazil(),setNowPlaying);
-    run('movies',fetchCategory(CATEGORIES.movies),data=>setMovies(data.results));
-    run('series',fetchCategory(CATEGORIES.series),data=>setSeries(data.results));
-    run('anime',fetchCategory(CATEGORIES.anime),data=>setAnime(data.results));
-    run('doramas',fetchCategory(CATEGORIES.doramas),data=>setDoramas(data.results));
-    run('novelas',fetchCategory(CATEGORIES.novelas),data=>setNovelas(data.results));
-    return()=>{active=false;};
+    const run=<T,>(key:string,load:()=>Promise<T>,apply:(data:T)=>void)=>{
+      if (!active) return Promise.resolve();
+      return load().then(data=>{if(active)apply(data);}).catch(()=>{if(active)setFailed(old=>[...old,key]);}).finally(()=>{if(active)setPending(old=>({...old,[key]:false}));});
+    };
+    // The hero and first shelf get the first network slots. A bounded delay
+    // lets the remainder continue even if a priority endpoint is slow.
+    let secondaryStarted=false, collectionsStarted=false;
+    let secondaryTimer: ReturnType<typeof setTimeout>, collectionsTimer: ReturnType<typeof setTimeout>;
+    const collections=()=>{
+      if(!active||collectionsStarted)return;
+      collectionsStarted=true;
+      clearTimeout(collectionsTimer);
+      void run('anime',()=>fetchCategory(CATEGORIES.anime),data=>setAnime(data.results));
+      void run('doramas',()=>fetchCategory(CATEGORIES.doramas),data=>setDoramas(data.results));
+      void run('novelas',()=>fetchCategory(CATEGORIES.novelas),data=>setNovelas(data.results));
+    };
+    const secondary=()=>{
+      if(!active||secondaryStarted)return;
+      secondaryStarted=true;
+      clearTimeout(secondaryTimer);
+      collectionsTimer=setTimeout(collections,1200);
+      void Promise.all([
+        run('top10',()=>fetchTop10Brasil(20),setTop10),
+        run('movies',()=>fetchCategory(CATEGORIES.movies),data=>setMovies(data.results)),
+        run('series',()=>fetchCategory(CATEGORIES.series),data=>setSeries(data.results)),
+      ]).then(collections);
+    };
+    secondaryTimer=setTimeout(secondary,700);
+    void Promise.all([
+      run('nowPlaying',fetchNowPlayingBrazil,setNowPlaying),
+      run('trending',fetchTrending,setTrending),
+    ]).then(secondary);
+    return()=>{active=false;clearTimeout(secondaryTimer);clearTimeout(collectionsTimer);};
   }, [attempt]);
 
   const highlights = useMemo(() => selectHomeHighlights(nowPlaying, trending), [nowPlaying, trending]);

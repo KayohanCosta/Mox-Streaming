@@ -9,7 +9,7 @@ import CatalogNotice from "@/components/CatalogNotice";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Link,useParams,useSearchParams,useNavigate,useNavigationType } from "react-router-dom";
 import { isKidsProfile } from "@/lib/profiles";
-import { KIDS_GENRES, fetchDetails, fetchSeasonEpisodes, fetchSimilar, fetchCertification, MediaDetails, MediaItem, Episode, getTitle, getYear, getRating, backdropUrl, posterUrl } from "@/lib/tmdb";
+import { KIDS_GENRES, fetchDetails, fetchSeasonEpisodes, fetchSimilar, fetchCertification, MediaDetails, MediaItem, Episode, getTitle, getYear, getRating, backdropUrl, posterUrl, tmdbSrcSet } from "@/lib/tmdb";
 import { completeEpisodeList } from "@/lib/episode-list";
 import TrailerDialog from "@/components/TrailerDialog";
 import RedeMuviDialog from "@/components/RedeMuviDialog";
@@ -531,12 +531,12 @@ export default function DetailsPage() {
 
       {/* Hero */}
       <div className="details-hero premium-detail-hero relative w-full min-h-[70vh]">
-        <CatalogImage src={backdropUrl(details.backdrop_path, tvMode ? "w1280" : "original")} alt="" loading="eager" width={1280} height={720} className="detail-hero-backdrop absolute inset-0 w-full h-full" />
+        <CatalogImage src={backdropUrl(details.backdrop_path, "w1280")} srcSet={tmdbSrcSet(backdropUrl(details.backdrop_path, "w1280"), [780,1280])} sizes="(max-width: 700px) 100vw, 94vw" alt="" priority loading="eager" width={1280} height={720} className="detail-hero-backdrop absolute inset-0 w-full h-full" />
         <div className="detail-hero-scrim absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" aria-hidden="true" />
 
         <button type="button" ref={backButton} className="detail-back" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate("/") }><ArrowLeft size={18} /> Voltar ao catálogo</button>
         <div className="relative z-10 flex items-end min-h-[70vh] pb-12">
-          <div className="details-poster"><CatalogImage src={posterUrl(details.poster_path, tvMode ? "w342" : "w500")} alt={title} loading="eager" width={500} height={750}/></div>
+          <div className="details-poster"><CatalogImage src={posterUrl(details.poster_path, tvMode ? "w342" : "w500")} srcSet={tmdbSrcSet(posterUrl(details.poster_path), [185,342,500])} sizes="(max-width: 700px) 40vw, 230px" alt={title} loading="eager" width={500} height={750}/></div>
           <div className="details-copy px-4 md:px-12 max-w-3xl">
             <span className="eyebrow detail-eyebrow">{type === "movie" ? "Filme" : "Série"}{year && ` · ${year}`}</span>
             <h1 className="details-title mb-4">{title}</h1>

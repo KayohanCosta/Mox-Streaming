@@ -166,7 +166,7 @@ export default function WelcomeLanding({ onEnter: finish, returning = false }: {
       <div className="welcome-mosaic" aria-hidden="true">{tiles.map((item, i) => {
         const kind = mosaicPattern[i % mosaicPattern.length];
         const src = kind === 'wide' ? backdropUrl(item.backdrop_path, 'w300') : posterUrl(item.poster_path, kind === 'big' ? 'w342' : 'w185');
-        return <img key={`${item.media_type}-${item.id}`} className={`mosaic-tile mosaic-${kind}`} src={src} alt="" loading={i < 12 ? 'eager' : 'lazy'} decoding="async" />;
+        return <CatalogImage key={`${item.media_type}-${item.id}`} className={`mosaic-tile mosaic-${kind}`} width={kind === "wide" ? 300 : 185} height={kind === "wide" ? 169 : 278} src={src} alt="" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />;
       })}</div>
       <div className="welcome-hero-copy">
         <h1 id="welcome-title">MOX<span className="welcome-dot" aria-hidden="true" /></h1>
@@ -190,7 +190,7 @@ export default function WelcomeLanding({ onEnter: finish, returning = false }: {
     <section className="welcome-section welcome-wide" aria-labelledby="welcome-genres">
       <h2 id="welcome-genres">Milhares de histórias esperando por você</h2>
       <div className="welcome-tall-track">{genreTiles.map((t, i) => { const ref = items[i * 3]; return <Link key={t.to} to={t.to} onClick={markWelcomeSeen} className="welcome-tall">
-        {ref && <img src={posterUrl(ref.poster_path, 'w342')} alt="" loading="lazy" decoding="async" />}
+        {ref && <CatalogImage src={posterUrl(ref.poster_path, 'w342')} width={342} height={513} alt="" loading="lazy" decoding="async" />}
         <span className="welcome-tall-copy"><strong>{t.label}</strong><small>{t.tag}</small>{ref && <em>{getTitle(ref)}</em>}</span></Link>; })}</div>
     </section>
     <section className="welcome-section" aria-labelledby="welcome-all">
@@ -198,11 +198,11 @@ export default function WelcomeLanding({ onEnter: finish, returning = false }: {
       <div className="welcome-genre-tabs"><button type="button" aria-label="Gênero anterior" onClick={() => setTab((tab + genreTabs.length - 1) % genreTabs.length)}><ChevronLeft size={22} /></button>
         <div role="tablist" aria-label="Gêneros">{[-1, 0, 1].map(offset => { const idx = (tab + offset + genreTabs.length) % genreTabs.length; return <button key={offset} type="button" role="tab" aria-selected={offset === 0} className={offset === 0 ? 'is-active' : ''} onClick={() => setTab(idx)}>{genreTabs[idx].label}</button>; })}</div>
         <button type="button" aria-label="Próximo gênero" onClick={() => setTab((tab + 1) % genreTabs.length)}><ChevronRight size={22} /></button></div>
-      <ul className="welcome-grid3 welcome-grid3-genre">{genreItems.map(item => <li key={item.id}><img src={backdropUrl(item.backdrop_path, 'w500')} alt={getTitle(item)} loading="lazy" decoding="async" /><span>{getTitle(item)}</span></li>)}</ul>
+      <ul className="welcome-grid3 welcome-grid3-genre">{genreItems.map(item => <li key={item.id}><CatalogImage src={backdropUrl(item.backdrop_path, 'w300')} width={300} height={169} alt={getTitle(item)} loading="lazy" decoding="async" /><span>{getTitle(item)}</span></li>)}</ul>
     </section>
     {premieres.length > 0 && <section className="welcome-section" aria-labelledby="welcome-new">
       <h2 id="welcome-new">Estreias, estreias e mais estreias</h2>
-      <ul className="welcome-grid3">{premieres.map(item => <li key={`${item.media_type}-${item.id}`}><img src={backdropUrl(item.backdrop_path, 'w500')} alt={getTitle(item)} loading="lazy" decoding="async" /><span>{getTitle(item)}</span></li>)}</ul>
+      <ul className="welcome-grid3">{premieres.map(item => <li key={`${item.media_type}-${item.id}`}><CatalogImage src={backdropUrl(item.backdrop_path, 'w300')} width={300} height={169} alt={getTitle(item)} loading="lazy" decoding="async" /><span>{getTitle(item)}</span></li>)}</ul>
       <button type="button" className="welcome-enter" onClick={toPlans}>Assine agora</button>
     </section>}
     <section className="welcome-section" aria-labelledby="welcome-faq">

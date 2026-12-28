@@ -1,15 +1,22 @@
 import { useRef, useState, type ImgHTMLAttributes } from "react";
 import useNearViewport from "@/hooks/useNearViewport";
 
-/** Image failure keeps the original aspect ratio and provides a neutral fallback. */
-export default function CatalogImage({ src, loading = "lazy", decoding = "async", onError, ...props }: ImgHTMLAttributes<HTMLImageElement>) {
+type Props = ImgHTMLAttributes<HTMLImageElement> & { priority?: boolean };
+
+/** Defer both axes of a shelf, not just vertical browser-native lazy loading. */
+export default function CatalogImage({ src, srcSet, sizes, priority = false, loading = "lazy", decoding = "async", onError, ...props }: Props) {
   const [failedSrc, setFailedSrc] = useState<string>();
   const ref = useRef<HTMLImageElement>(null);
-  // Native lazy loading can fetch several screens in advance on a TV.
-  const defer = loading === "lazy" && document.documentElement.classList.contains("tv-mode")
-    && typeof IntersectionObserver === "function";
-  const near = useNearViewport(ref, defer, 260, true);
-  const url = failedSrc === src ? "/placeholder.svg" : src;
-  return <img {...props} ref={ref} src={defer && !near ? undefined : url} loading={loading} decoding={decoding}
-    onError={event => { if (failedSrc !== src) setFailedSrc(src); onError?.(event); }} />;
+  const defer = loading === "lazy" && !priority;
+  const near = useNearViewport(ref, defer, 200, true);
+  const requested = !defer || near;
+  const failed = failedSrc !== undefined && failedSrc === src;
+  const url = failed ? "/placeholder.svg" : src;
+  return <img {...props} ref={ref}
+    sizes={sizes}
+    srcSet={requested && !failed ? srcSet : undefined}
+    src={requested ? url : undefined}
+    loading={requested ? "eager" : "lazy"} decoding={decoding}
+    {...(priority ? { fetchpriority: "high" } : {})}
+    onError={event => { if (!failed && src) setFailedSrc(src); onError?.(event); }} />;
 }

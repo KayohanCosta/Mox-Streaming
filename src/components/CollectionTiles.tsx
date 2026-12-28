@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
-import { backdropUrl, type MediaItem } from "@/lib/tmdb";
+import { backdropUrl, tmdbSrcSet, type MediaItem } from "@/lib/tmdb";
 import CatalogImage from "./CatalogImage";
 
 const collections = [{ id: "movies", title: "Cinema" }, { id: "series", title: "Séries" }, { id: "anime", title: "Animes" }, { id: "doramas", title: "Doramas" }] as const;
@@ -18,7 +18,7 @@ export default function CollectionTiles({ sources }: { sources: Record<(typeof c
     {collections.map(({ id, title }) => {
       const art = collectionArt(id, sources[id]);
       return <Link key={id} to={`/category/${id}`}>
-        {art && <CatalogImage key={art} src={backdropUrl(art, "w780")} className="collection-art" width={780} height={439} alt="" onError={event => { event.currentTarget.style.visibility = "hidden"; }} />}
+        {art && <CatalogImage key={art} src={backdropUrl(art, "w780")} srcSet={tmdbSrcSet(backdropUrl(art, "w780"), [300,780])} sizes="(max-width: 700px) 45vw, 24vw" className="collection-art" width={780} height={439} alt="" onError={event => { event.currentTarget.style.visibility = "hidden"; }} />}
         <div className="collection-scrim" aria-hidden="true" />
         <h3>{title}</h3><span className="collection-arrow" aria-hidden="true"><ArrowUpRight size={20} /></span>
       </Link>;

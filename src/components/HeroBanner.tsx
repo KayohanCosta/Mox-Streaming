@@ -4,12 +4,12 @@ import CatalogImage from "./CatalogImage";
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
-import { MediaItem, fetchTitleLogo, getTitle, getRating, getYear, backdropUrl } from "@/lib/tmdb";
+import { MediaItem, fetchTitleLogo, getTitle, getRating, getYear, backdropUrl, tmdbSrcSet } from "@/lib/tmdb";
 
 const slideKey = (item: MediaItem) => `${item.media_type || (item.release_date ? "movie" : "tv")}-${item.id}`;
 const twoDigits = (n: number) => String(n).padStart(2, "0");
 
-function ActiveLogo({ item, next }: { item: MediaItem; next?: MediaItem }) {
+function ActiveLogo({ item }: { item: MediaItem }) {
   const [src, setSrc] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -20,8 +20,6 @@ function ActiveLogo({ item, next }: { item: MediaItem; next?: MediaItem }) {
       const current = await fetchTitleLogo(item).catch(() => null);
       if (disposed || !desktop.matches) return;
       setSrc(current);
-      // Warm the existing TMDB cache without mounting a second logo.
-      if (next) void fetchTitleLogo(next).catch(() => null);
     }
     void loadLogo();
     desktop.addEventListener?.("change", loadLogo);
@@ -29,7 +27,7 @@ function ActiveLogo({ item, next }: { item: MediaItem; next?: MediaItem }) {
       disposed = true;
       desktop.removeEventListener?.("change", loadLogo);
     };
-  }, [item, next]);
+  }, [item]);
 
   if (!src) return null;
   return (
@@ -41,6 +39,7 @@ function ActiveLogo({ item, next }: { item: MediaItem; next?: MediaItem }) {
 
 export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; isLoading?: boolean }) {
   const [current, setCurrent] = useState(0);
+  const [readyBackdrop, setReadyBackdrop] = useState<string>();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const paused = hovered || focused;
@@ -60,7 +59,7 @@ export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; i
   const href = `/details/${type}/${item.id}`;
   return <section className="cinema-hero" aria-label="Destaques" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}>
     <div className="hero-visual" aria-hidden="true">
-      {item.backdrop_path && <CatalogImage key={slideKey(item)} className="hero-backdrop" src={backdropUrl(item.backdrop_path, "original")} alt="" loading="eager" width={1280} height={720} />}
+      {item.backdrop_path && <CatalogImage key={slideKey(item)} className="hero-backdrop" src={backdropUrl(item.backdrop_path, "w1280")} srcSet={tmdbSrcSet(backdropUrl(item.backdrop_path, "w1280"), [780,1280])} sizes="(max-width: 700px) 100vw, 94vw" alt="" priority loading="eager" width={1280} height={720} onLoad={() => setReadyBackdrop(slideKey(item))} />}
       <div className="hero-scrim" />
     </div>
     <div className="hero-copy" key={`copy-${slideKey(item)}`}>
@@ -73,7 +72,7 @@ export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; i
     <div className="hero-bottom">
       {slides.length > 1 && (
         <div className="hero-pagination" role="group" aria-label="Navegar pelos destaques">
-          <ActiveLogo key={slideKey(item)} item={item} next={slides[(active + 1) % slides.length]} />
+          {readyBackdrop === slideKey(item) && <ActiveLogo key={slideKey(item)} item={item} />}
           <button type="button" aria-label="Destaque anterior"
             onClick={() => setCurrent((active + slides.length - 1) % slides.length)}>
             <ChevronLeft size={19} aria-hidden="true" />

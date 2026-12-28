@@ -113,6 +113,13 @@ export function backdropUrl(path: string | null, size = "original"): string {
   return `${IMG_BASE}${size}${path}`;
 }
 
+/** Use only TMDB's supported discrete variants; preserve external/local URLs. */
+export function tmdbSrcSet(url: string, widths: readonly number[]): string | undefined {
+  const match = /^https:\/\/image\.tmdb\.org\/t\/p\/(?:original|w\d+)(\/[^?#]+)$/.exec(url);
+  if (!match) return undefined;
+  return widths.map(width => `${IMG_BASE}w${width}${match[1]} ${width}w`).join(", ");
+}
+
 const metadataCache=new Map<string,{expires:number;promise:Promise<unknown>}>();
 async function tmdbFetch<T>(endpoint: string, language: "pt-BR" | "pt-PT" | "en-US" = "pt-BR"): Promise<T> {
   const cacheKey=language === "pt-BR" ? endpoint : `${language}:${endpoint}`;

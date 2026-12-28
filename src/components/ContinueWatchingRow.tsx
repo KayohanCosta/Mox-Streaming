@@ -1,3 +1,4 @@
+import CatalogImage from "./CatalogImage";
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react';
@@ -60,7 +61,7 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgressIte
     <div ref={row} className="cw-track scrollbar-hide" data-home-shelf onFocusCapture={e => revealHomeShelfCard(e.target)}>
       {entries.map(e => <article key={e.key} className="cw-card">
         <Link to={e.href} className="cw-art" aria-label={`Continuar ${e.title}. ${e.sub}. ${e.left}`}>
-          {e.art ? <img src={e.art} alt="" loading="lazy" decoding="async" /> : <span className="cw-art-fallback" aria-hidden="true">{e.title}</span>}
+          {e.art ? <CatalogImage src={e.art} width={320} height={180} alt="" loading="lazy" decoding="async" /> : <span className="cw-art-fallback" aria-hidden="true">{e.title}</span>}
           <span className="cw-shade" aria-hidden="true" />
           <span className="cw-play" aria-hidden="true"><Play size={22} fill="currentColor" /></span>
           <strong className="cw-title">{e.title}</strong>

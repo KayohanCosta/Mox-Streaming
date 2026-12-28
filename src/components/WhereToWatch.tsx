@@ -1,3 +1,4 @@
+import CatalogImage from "./CatalogImage";
 import { ArrowUpRight, Ticket, Tv } from 'lucide-react';
 import { useState } from 'react';
 import { getTitle, type MediaDetails, type Provider } from '@/lib/tmdb';
@@ -6,7 +7,7 @@ import { groupWatchProviderSections, justWatchLookup, providerDestination } from
 function ProviderLogo({ provider }: { provider: Provider }) {
   const [failed, setFailed] = useState(false);
   return <span className="watch-provider-logo" aria-hidden="true">
-    {provider.logo_path && !failed ? <img src={`https://image.tmdb.org/t/p/w92${provider.logo_path}`} alt="" width={92} height={92}
+    {provider.logo_path && !failed ? <CatalogImage src={`https://image.tmdb.org/t/p/w92${provider.logo_path}`} alt="" width={92} height={92}
       loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <Tv size={23}/>}
   </span>;
 }
