@@ -14,7 +14,7 @@
 
 ### Alterado
 
-- A página de detalhes oferece "Assistir" só em títulos licenciados. Nos demais, a ação principal é "Onde assistir".
+- "Assistir" abre um dos dois curtas licenciados como demonstração do player.
 - As listas mostram apenas episódios com data de lançamento confirmada.
 - `IPTVPlayer` passou a se chamar `VideoPlayer`.
 - Os esquemas SQL foram organizados em `supabase/schemas/`, sem duplicação.

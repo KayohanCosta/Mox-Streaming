@@ -21,7 +21,7 @@ flowchart LR
 4. Em `/stream`, token e assinatura são conferidos a cada pedido. Playlists HLS são reescritas para que os segmentos passem pela mesma verificação, e só o servidor do próprio título é aceito.
 5. Durante a reprodução, o app envia um sinal a cada 30 segundos. Uma tela sem sinal por 90 segundos deixa de contar no limite.
 
-`src/lib/demo-titles.ts` relaciona os títulos licenciados ao catálogo pelo IMDb. É essa lista que decide se a página mostra "Assistir" ou "Onde assistir".
+`src/lib/demo-titles.ts` define os vídeos licenciados. Em qualquer título, "Assistir" abre um deles como demonstração. O perfil infantil recebe só o de classificação livre.
 
 ## Dados do usuário
 

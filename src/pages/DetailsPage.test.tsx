@@ -22,18 +22,12 @@ it("shows Trailer without a language disclaimer and refreshes episodes from the 
  await waitFor(() => expect(tmdb.fetchSeasonEpisodes).toHaveBeenCalledWith(84958,2));
  expect(screen.getByRole('combobox',{name:'Selecionar temporada: Temporada 2'})).toBeInTheDocument();
 });
-it('lists episodes as information and offers the official platforms instead of playback', async () => {
- const {container}=render(<MemoryRouter initialEntries={['/details/tv/84958']}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
+it('lists episodes, offers Assistir and keeps official platforms in the details dialog', async () => {
+ render(<MemoryRouter initialEntries={['/details/tv/84958']}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
  expect(await screen.findByRole('article',{name:'Episódio 2: Episódio 2'})).toBeInTheDocument();
- expect(screen.queryByRole('link',{name:'Assistir'})).not.toBeInTheDocument();
- const platforms=screen.getByRole('button',{name:'Onde assistir'});
- expect(platforms).toHaveClass('detail-action-primary');
- fireEvent.click(platforms);
- expect(await screen.findByRole('dialog',{name:'Loki'})).toBeInTheDocument();
- expect(screen.getByRole('heading',{name:'Onde assistir'})).toBeInTheDocument();
- fireEvent.click(screen.getByRole('button',{name:'Fechar detalhes'}));
- await waitFor(()=>expect(platforms).toHaveFocus());
- expect(container.querySelector('video,iframe')).toBeNull();
+ expect(screen.getByRole('link',{name:'Assistir'})).toHaveClass('detail-action-primary');
+ fireEvent.click(screen.getByRole('button',{name:'Detalhes'}));
+ expect(await screen.findByRole('heading',{name:'Onde assistir'})).toBeInTheDocument();
 });
 
 it("opens the progress actions outside the hero so the menu is not clipped",async()=>{

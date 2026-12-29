@@ -12,5 +12,8 @@ export const DEMO_TITLES: DemoTitle[] = [
     tech: 'MP4 único · 640×360' },
 ];
 
-/** Título com licença que permite reprodução na MOX, identificado pelo IMDb. */
-export const licensedTitle = (imdbId?: string | null) => imdbId ? DEMO_TITLES.find(title => title.imdbId === imdbId) : undefined;
+/** Vídeo aberto por "Assistir": o próprio curta, se for ele, ou um dos dois como demonstração. O perfil Kids recebe só o de classificação livre. */
+export function playbackDemo(id: number, imdbId?: string | null, kids = false): DemoTitle {
+  const options = kids ? DEMO_TITLES.filter(title => title.rating === 'L') : DEMO_TITLES;
+  return options.find(title => title.imdbId === imdbId) ?? options[id % options.length];
+}

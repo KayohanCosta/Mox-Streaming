@@ -10,7 +10,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Link,useParams,useNavigate,useNavigationType } from "react-router-dom";
 import { isKidsProfile } from "@/lib/profiles";
 import { KIDS_GENRES, fetchDetails, fetchSeasonEpisodes, fetchSimilar, fetchCertification, MediaDetails, MediaItem, Episode, getTitle, getYear, getRating, backdropUrl, posterUrl, tmdbSrcSet } from "@/lib/tmdb";
-import { licensedTitle } from "@/lib/demo-titles";
+import { playbackDemo } from "@/lib/demo-titles";
 import { releasedEpisodes } from "@/lib/episode-list";
 import TrailerDialog from "@/components/TrailerDialog";
 import PageSkeleton from "@/components/PageSkeleton";
@@ -18,7 +18,7 @@ import SaveTitleButton from "@/components/SaveTitleButton";
 import ContentRow from "@/components/ContentRow";
 import SiteFooter from "@/components/SiteFooter";
 import Navbar from "@/components/Navbar";
-import { Baby, Star, Clock, Calendar, Play, X, Clapperboard, ArrowLeft, Ticket, Tv } from "lucide-react";
+import { Baby, Star, Clock, Calendar, Play, X, Clapperboard, ArrowLeft, Ticket } from "lucide-react";
 import { removeWatchProgress, useWatchProgress } from "@/hooks/useWatchProgress";
 import TitleInfoDialog from "@/components/TitleInfoDialog";
 import DetailSectionNav from "@/components/DetailSectionNav";
@@ -141,11 +141,7 @@ export default function DetailsPage() {
   const trailerSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} ${year} trailer oficial dublado legendado português`)}`;
 
   const filteredSeasons = details.seasons?.filter((s) => s.season_number > 0) || [];
-  const licensed = type === "movie" ? licensedTitle(details.external_ids?.imdb_id || details.imdb_id) : undefined;
-  const showPlatforms = (event: {currentTarget: HTMLButtonElement}) => {
-    titleInfoOrigin.current = event.currentTarget;
-    setShowTitleInfo(true);
-  };
+  const demo = playbackDemo(details.id, details.external_ids?.imdb_id || details.imdb_id, isKidsProfile());
   return (
     <div className="title-detail-page min-h-screen bg-background text-foreground overflow-x-hidden">
       <div className="fixed top-0 left-0 right-0 z-50">
@@ -195,12 +191,9 @@ export default function DetailsPage() {
               <p className="detail-synopsis-empty" role="status">{synopsisLoading ? "Buscando sinopse…" : "A sinopse ainda não está disponível na fonte de metadados."}</p>}
 
             <div className="detail-actions">
-              {licensed ? <Link to={`/demo/${licensed.id}`} className="detail-action detail-action-primary">
+              <Link to={`/demo/${demo.id}`} className="detail-action detail-action-primary">
                 <Play className="w-5 h-5 fill-current" aria-hidden="true" /> Assistir
-              </Link> : <button type="button" className="detail-action detail-action-primary" onClick={showPlatforms}>
-                <Tv className="w-5 h-5" aria-hidden="true" /> Onde assistir
-              </button>}
-              {/* The trailer remains actionable even when there is no licensed video. */}
+              </Link>
               {trailerStatus === "missing" ? <a className="detail-action" href={trailerSearchUrl} target="_blank" rel="noopener noreferrer" title="Buscar trailer oficial em português no YouTube"><Clapperboard size={19} aria-hidden="true" /> Trailer</a> : <button
                 onClick={() => { if (trailerKey) setShowTrailer(true); else { setTrailerNotice(true); if (trailerStatus === "error") retryTrailer(); } }}
                 aria-busy={trailerStatus === "loading"}

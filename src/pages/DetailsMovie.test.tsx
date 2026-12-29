@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import DetailsPage from "./DetailsPage";
+import { playbackDemo } from "@/lib/demo-titles";
 
 vi.mock("@/components/Navbar", () => ({ default: () => null }));
 vi.mock("@/components/ContentRow", () => ({ default: () => null }));
@@ -30,15 +31,18 @@ const open = (id: number) => render(
   </MemoryRouter>,
 );
 
-it("points to official platforms when the title is not licensed for playback", async () => {
+it("plays a demonstration video for titles without their own licensed video", async () => {
   open(1003596);
-  const primary = await screen.findByRole("button", { name: "Onde assistir" });
-  expect(primary.nextElementSibling).toBe(await screen.findByRole("button", { name: "Trailer" }));
-  expect(screen.queryByRole("link", { name: "Assistir" })).not.toBeInTheDocument();
+  const watch = await screen.findByRole("link", { name: "Assistir" });
+  expect(watch).toHaveAttribute("href", "/demo/teste-de-video");
+  expect(watch.nextElementSibling).toBe(await screen.findByRole("button", { name: "Trailer" }));
 });
 
-it("plays a Creative Commons title through the protected playback route", async () => {
+it("plays the Creative Commons short itself on its own page", async () => {
   open(10378);
   expect(await screen.findByRole("link", { name: "Assistir" })).toHaveAttribute("href", "/demo/teste-mp4");
-  expect(screen.queryByRole("button", { name: "Onde assistir" })).not.toBeInTheDocument();
+});
+
+it("never offers the 12+ short to a Kids profile", () => {
+  for (const id of [1, 2, 3]) expect(playbackDemo(id, "tt2285752", true).id).toBe("teste-mp4");
 });

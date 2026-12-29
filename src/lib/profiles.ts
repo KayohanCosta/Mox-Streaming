@@ -27,7 +27,7 @@ export function getProfiles(user = accountOwner()): Profile[] {
 }
 /** Perfil Kids: só catálogo livre/10 anos, sem áreas adultas (TV ao vivo, acervo, categorias abertas). */
 export function isKidsProfile() { const id = activeProfileId(); return !!id && getProfiles().some(p => p.id === id && p.kids === true); }
-export const KIDS_PATHS = [/^\/$/, /^\/search$/, /^\/details\/(movie|tv)\/\d+$/, /^\/my-list$/, /^\/category\/(movies|series|anime|doramas)$/, /^\/profiles$/, /^\/(termos|privacidade|contato)$/];
+export const KIDS_PATHS = [/^\/$/, /^\/search$/, /^\/details\/(movie|tv)\/\d+$/, /^\/my-list$/, /^\/demo\/teste-mp4$/, /^\/category\/(movies|series|anime|doramas)$/, /^\/profiles$/, /^\/(termos|privacidade|contato)$/];
 export const kidsPathAllowed = (pathname: string) => KIDS_PATHS.some(rule => rule.test(pathname));
 export function activeProfileId() {
   try { const id = sessionStorage.getItem(accountKey(ACTIVE)); return getProfiles().some(p => p.id === id) ? id : null; }

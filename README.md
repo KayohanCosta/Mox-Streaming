@@ -22,7 +22,7 @@ React · TypeScript · Vite · Tailwind CSS · TanStack Query · HLS.js · Supab
 
 ## Conteúdo e licenciamento
 
-A MOX só reproduz vídeos com licença para isso. Hoje são dois curtas da Blender Foundation, em CC BY 3.0: *Big Buck Bunny* e *Tears of Steel*. Nos demais títulos, a MOX mostra informações, trailer e as plataformas oficiais.
+A MOX só reproduz vídeos com licença para isso. Hoje são dois curtas da Blender Foundation, em CC BY 3.0: *Big Buck Bunny* e *Tears of Steel*. Em qualquer título, "Assistir" abre um deles como demonstração do player. As plataformas oficiais de cada título ficam em "Detalhes".
 
 ## Destaques técnicos
 
