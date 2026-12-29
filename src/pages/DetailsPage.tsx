@@ -351,7 +351,7 @@ export default function DetailsPage() {
     setPlayer({open:true,tab:"iptv-1",source:"iptv-1",seasonNum,episodeNum,initialTime:previous?.completed?0:previous?.currentTime || 0,language});
   },[details,id,type,seriesSources,absoluteEpisode,canOpenPlayer,audioOptions]);
   useEffect(()=>{
-    if(embedPreview||!searchParams.has("resume")||!details||details.id!==Number(id))return;
+    if(!searchParams.has("resume")||!details||details.id!==Number(id))return;
     const key=`${type}:${id}`;if(resumeRequest.current===key)return;
     const previous=getWatchProgress(Number(id),type==="movie"?"movie":"tv");
     if(previous&&!previous.completed&&canOpenPlayer&&(type==="movie"||episodeHasSource(previous.season||1,previous.episode||1))){resumeRequest.current=key;openPlayer(previous.season,previous.episode);}
@@ -553,7 +553,7 @@ export default function DetailsPage() {
 
       {/* Player Modal with Tabs */}
       {player.open && embedPreview && (
-        <RedeMuviDialog item={{...details, media_type: type}} fullscreen onClose={closePlayer}
+        <RedeMuviDialog key={playerKey} item={{...details, media_type: type}} fullscreen onClose={closePlayer}
           selection={type === "tv" ? {season: player.seasonNum || 1, episode: player.episodeNum || 1} : undefined} />
       )}
       {player.open && !embedPreview && (
