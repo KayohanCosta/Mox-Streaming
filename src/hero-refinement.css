@@ -245,3 +245,11 @@ html .premium-home .hero-harry-potter :is(.hero-side-arrow,.hero-mute) { color:#
   .hero-side-arrow { top:50%; }.hero-mute { top:auto; bottom:58px; }
 }
 @media(prefers-reduced-motion:reduce){.hero-preview,.hero-side-arrow,.hero-mute{transition:none;}}
+
+/* Center the hero call to action on mobile; keep desktop and TV unchanged. */
+@media (max-width: 767px) {
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-actions {
+    width: 100%;
+    justify-content: center;
+  }
+}
