@@ -1,7 +1,6 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useTitleSynopsis } from "@/hooks/useTitleSynopsis";
 import { useTitleTrailer } from "@/hooks/useTitleTrailer";
-import WhereToWatch from "@/components/WhereToWatch";
 import { useCinemaAvailability } from "@/hooks/useCinemaAvailability";
 import { setPageMetadata } from "@/lib/page-metadata";
 import CatalogImage from "@/components/CatalogImage";
@@ -83,6 +82,8 @@ export default function DetailsPage() {
   const inCinema = cinemaEligible && cinemaListed;
   const [trailerNotice,setTrailerNotice]=useState(false);
   const [showTrailer, setShowTrailer] = useState(false);
+  const [showTitleInfo, setShowTitleInfo] = useState(false);
+  const titleInfoOrigin = useRef<HTMLElement | null>(null);
   const closeTrailer=useCallback(()=>setShowTrailer(false),[]);
   useEffect(()=>{if(trailerNotice && trailerKey){setTrailerNotice(false);setShowTrailer(true);}},[trailerNotice,trailerKey]);
   const [similar, setSimilar] = useState<MediaItem[]>([]);
@@ -210,6 +211,7 @@ export default function DetailsPage() {
       .finally(() => {if(active)setLoading(false);});
 
     setShowTrailer(false);
+    setShowTitleInfo(false); titleInfoOrigin.current = null;
     setTrailerNotice(false);
 
     setDisplayCertification(null);setCertLoaded(false);
@@ -534,10 +536,9 @@ export default function DetailsPage() {
   const resumeAvailable = !embedPreview && savedProgress && !savedProgress.completed && savedProgress.progress < 100 && (type === "movie" ? movieHasSource : episodeHasSource(savedProgress.season || watchSeason, savedProgress.episode || 1));
   const canWatch = embedPreview || (!addonTVUnavailable && (type === "movie" ? movieHasSource : !!resumeAvailable || tvPending || (!episodeListLoading && availableEpisodes.length > 0)));
   const sourceChecking = !embedPreview && (type === "movie" ? movieLookupResolvedKey !== id : !addonTVUnavailable && seriesLookupResolvedKey !== `${id}:${localAddonTV ? "addon" : "legacy"}`);
-  const showPlatforms = () => {
-    const section=document.getElementById("detail-where-to-watch");
-    section?.querySelector<HTMLElement>("h2")?.focus({preventScroll:true});
-    section?.scrollIntoView?.({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  const showPlatforms = (event: {currentTarget: HTMLButtonElement}) => {
+    titleInfoOrigin.current = event.currentTarget;
+    setShowTitleInfo(true);
   };
   const startFrom = (origin:HTMLElement, season?:number, episode?:number, allowUnlisted = false) => {
     playerOrigin.current=origin;
@@ -683,8 +684,7 @@ export default function DetailsPage() {
 
       <DetailSectionNav key={`${type}-${id}`} sections={[
           ...(type === "tv" && filteredSeasons.length ? [{id:"episodes", label:"Episódios"}] : []),
-          {id:"where-to-watch", label:"Onde assistir"},
-          {id:"facts", label:"Detalhes", action:<TitleInfoDialog details={details} certification={displayCertification} synopsis={synopsis} />},
+          {id:"facts", label:"Detalhes", action:<TitleInfoDialog details={details} certification={displayCertification} synopsis={synopsis} inCinema={inCinema} open={showTitleInfo} onOpenChange={setShowTitleInfo} onCloseAutoFocus={event => { const origin=titleInfoOrigin.current; titleInfoOrigin.current=null; if(origin?.isConnected){event.preventDefault();origin.focus({preventScroll:true});} }} />},
           ...(similarLoading || similarError || similar.some(item => item.poster_path) ? [{id:"similar", label:"Relacionados"}] : []),
         ]} />
 
@@ -704,9 +704,6 @@ export default function DetailsPage() {
           </section>
         )}
 
-        <section id="detail-about" className="detail-information" aria-label="Sobre o título">
-          <WhereToWatch key={`${type}-${details.id}`} details={details} inCinema={inCinema} />
-        </section>
 
         {(similarLoading || similarError || similar.some(item => item.poster_path)) && (
           <section id="detail-similar" className="detail-related" aria-label="Conteúdos relacionados" tabIndex={-1}>

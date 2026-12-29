@@ -103,6 +103,12 @@ it('opens the first confirmed episode rather than an unavailable first episode',
  const watch=await screen.findByRole('button',{name:'Assistir'});
  expect(screen.getByRole('button',{name:'Episódio 1: Episódio 1'})).toHaveAttribute('aria-disabled','true');
  expect(screen.getByRole('button',{name:'Assistir episódio 2: Episódio 2'})).toHaveAttribute('aria-disabled','false');
+ const platforms=await screen.findByRole('button',{name:'Onde assistir'});
+ fireEvent.click(platforms);
+ expect(await screen.findByRole('dialog',{name:'Loki'})).toBeInTheDocument();
+ expect(screen.getByRole('heading',{name:'Onde assistir'})).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Fechar detalhes'}));
+ await waitFor(()=>expect(platforms).toHaveFocus());
  fireEvent.click(watch);
  await waitFor(()=>expect(container.querySelector('video')?.getAttribute('src')).toBe('/s1e2.mp4'));
 });
