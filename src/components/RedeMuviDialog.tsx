@@ -42,7 +42,7 @@ export default function RedeMuviDialog({ item, onClose, selection, fullscreen = 
         </button>}
       </header>
       <iframe key={src} src={src} title={`RedeMuvi — ${title}`}
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
         referrerPolicy="strict-origin-when-cross-origin"
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
       <footer>
