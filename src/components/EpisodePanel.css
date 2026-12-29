@@ -1,0 +1,72 @@
+.mox-episodes {
+  position: absolute; z-index: 50; right: clamp(16px, 2.6vw, 42px); bottom: 128px;
+  display: flex; flex-direction: column; width: min(600px, calc(100% - 32px)); max-height: min(640px, calc(100% - 210px));
+  overflow: hidden; color: #f7f3fc; border: 1px solid #ffffff1a; border-radius: 20px;
+  background: radial-gradient(120% 60% at 100% 0, #5a358c4d, transparent 70%), #121019f0;
+  backdrop-filter: blur(26px) saturate(140%); box-shadow: 0 30px 90px #000c, inset 0 1px #ffffff14;
+  animation: mox-episodes-in .24s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes mox-episodes-in { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+.mox-episodes-header { display: flex; flex: none; align-items: center; gap: 14px; padding: 18px 20px 16px; border-bottom: 1px solid #ffffff12; }
+.mox-episodes-header > div { flex: 1; min-width: 0; }
+.mox-episodes-header small { display: block; overflow: hidden; color: #b9a8cd; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.mox-episodes-header h2 { overflow: hidden; font-size: 22px; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; }
+.mox-episodes-header button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #ffffff0d; transition: background .15s ease; }
+.mox-episodes-header button:hover { background: #ffffff21; }
+.mox-episodes-count { flex: none; color: #b9a8cd; font-size: 13px; }
+.mox-episodes-scroll { flex: 1; min-height: 0; margin: 0; padding: 10px; overflow-y: auto; overscroll-behavior: contain; list-style: none; scrollbar-color: #ffffff30 transparent; scrollbar-width: thin; }
+.mox-episodes-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 56px 24px; color: #cfc4dc; font-size: 15px; text-align: center; }
+.mox-episodes-status button { min-height: 44px; padding: 0 18px; border: 1px solid #ffffff33; border-radius: 10px; font-weight: 600; }
+
+.mox-episode { border: 1px solid transparent; border-radius: 14px; transition: background .18s ease, border-color .18s ease; }
+.mox-episode:not(.is-open):hover { background: #ffffff0c; }
+.mox-episode.is-open { margin-block: 4px; border-color: #ffffff17; background: #ffffff0d; }
+.mox-episode.is-active.is-open { border-color: #b98cff73; background: linear-gradient(120deg, #8b5cf638, #8b5cf612); }
+.mox-episode-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 0 16px; text-align: left; }
+.mox-episode-number { flex: none; width: 24px; color: #a898ba; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.is-active .mox-episode-number { color: #d0adff; }
+.mox-episode-row strong { flex: 1; min-width: 0; overflow: hidden; font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.mox-episode-progress { flex: none; width: 84px; height: 4px; overflow: hidden; border-radius: 4px; background: #ffffff26; }
+.mox-episode-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8b5cf6, #cfa8ff); }
+.mox-episode-chevron { flex: none; color: #a898ba; transition: transform .2s ease; }
+.is-open .mox-episode-chevron { transform: rotate(180deg); }
+.mox-episode-body { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 18px; padding: 2px 16px 18px; animation: mox-episode-open .22s ease both; }
+@keyframes mox-episode-open { from { opacity: 0; transform: translateY(-6px); } }
+.mox-episode-body small { color: #b9a8cd; font-size: 13px; }
+.mox-episode-body p { display: -webkit-box; overflow: hidden; margin-top: 3px; color: #e2daeb; font-size: 14px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
+.mox-episode-art { position: relative; align-self: start; aspect-ratio: 16/9; overflow: hidden; border-radius: 11px; background: #251d33; box-shadow: 0 10px 28px #0007; }
+.mox-episode-art img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+.mox-episode-art:not(:disabled):hover img { transform: scale(1.05); }
+.mox-episode-play { position: absolute; inset: 0; display: grid; place-items: center; background: #0b071233; }
+.mox-episode-play svg { box-sizing: content-box; padding: 13px 12px 13px 14px; border-radius: 50%; background: #fff; color: #191222; box-shadow: 0 6px 22px #0008; transition: transform .18s ease; }
+.mox-episode-art:hover .mox-episode-play svg { transform: scale(1.08); }
+.mox-episode-now { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 3px; background: #0b0712a6; font-size: 15px; }
+.mox-episode-now b { margin-left: 8px; font-weight: 600; }
+.mox-episode-now i { width: 3px; height: 16px; border-radius: 3px; background: #cfa8ff; transform-origin: center; animation: mox-equalizer .9s ease-in-out infinite alternate; }
+.mox-episode-now i:nth-child(2) { animation-delay: -.45s; }
+.mox-episode-now i:nth-child(3) { animation-delay: -.2s; }
+@keyframes mox-equalizer { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+
+.mox-season { display: flex; align-items: center; gap: 16px; width: 100%; padding: 9px 16px 9px 10px; border: 1px solid transparent; border-radius: 14px; text-align: left; transition: background .15s ease; }
+.mox-season:hover { background: #ffffff0f; }
+.mox-season[aria-current] { border-color: #b98cff73; background: linear-gradient(120deg, #8b5cf638, #8b5cf612); }
+.mox-season-art { flex: none; width: 42px; aspect-ratio: 2/3; overflow: hidden; border-radius: 7px; background: #2b2139; }
+.mox-season-art img { width: 100%; height: 100%; object-fit: cover; }
+.mox-season-copy { flex: 1; min-width: 0; }
+.mox-season-copy strong { display: block; font-size: 16px; font-weight: 600; }
+.mox-season-copy small { color: #b9a8cd; font-size: 13px; }
+.mox-season > svg { flex: none; color: #a898ba; }
+.mox-season[aria-current] > svg { color: #d0adff; }
+.mox-episodes button:focus-visible { outline: 2px solid #d0adff; outline-offset: -2px; }
+
+.tv-mode .mox-episodes { width: 760px; bottom: 170px; max-height: calc(100% - 250px); }
+.tv-mode .mox-episodes :is(.mox-episode-row strong, .mox-season-copy strong) { font-size: 20px; }
+.tv-mode .mox-episode-body p { font-size: 17px; }
+@media (max-width: 600px) {
+  .mox-episodes { right: 0; bottom: 0; width: 100%; max-height: 82%; padding-bottom: env(safe-area-inset-bottom); border-radius: 22px 22px 0 0; }
+  .mox-episodes-count { display: none; }
+  .mox-episode-row { gap: 10px; padding-inline: 12px; }
+  .mox-episode-progress { width: 52px; }
+  .mox-episode-body { grid-template-columns: 1fr; gap: 12px; padding-inline: 12px; }
+}
+@media (max-height: 560px) and (min-width: 601px) { .mox-episodes { top: 14px; bottom: 14px; max-height: none; } }

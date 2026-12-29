@@ -7,14 +7,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import ProfileGate from "./components/ProfileGate";
 import DeviceNavigation from "./components/DeviceNavigation";
-const SourceCatalogPage=lazy(()=>import("./pages/SourceCatalogPage"));
-const SourceDetailsPage=lazy(()=>import("./pages/SourceDetailsPage"));
+import ViewportMotion from "./components/ViewportMotion";
 const MyListPage=lazy(()=>import("./pages/MyListPage"));
-import Index from "./pages/Index";
+const Index=lazy(()=>import("./pages/Index"));
 const SearchPage=lazy(()=>import("./pages/SearchPage"));
 const DetailsPage=lazy(()=>import("./pages/DetailsPage"));
 const CategoryPage=lazy(()=>import("./pages/CategoryPage"));
+const TVPage=lazy(()=>import("./pages/TVPage"));
+const AcervoPage=lazy(()=>import("./pages/AcervoPage"));
+const DemoPlayPage=lazy(()=>import("./pages/DemoPlayPage"));
 import NotFound from "./pages/NotFound";
+import InstitutionalPage from "./pages/InstitutionalPage";
 
 const queryClient = new QueryClient();
 
@@ -25,14 +28,19 @@ const App = () => (
       <Sonner theme="dark" position="bottom-right" closeButton/>
       <BrowserRouter>
         <DeviceNavigation />
+        <ViewportMotion />
         <ProfileGate><Suspense fallback={<PageSkeleton/>}><Routes>
           <Route path="/" element={<Index />} />
-          <Route path="/catalog" element={<SourceCatalogPage/>}/>
-          <Route path="/source/:id" element={<SourceDetailsPage/>}/>
           <Route path="/my-list" element={<MyListPage/>}/>
           <Route path="/search" element={<SearchPage />} />
           <Route path="/details/:type/:id" element={<DetailsPage />} />
           <Route path="/category/:category" element={<CategoryPage />} />
+          <Route path="/tv" element={<TVPage />} />
+          <Route path="/acervo" element={<AcervoPage/>}/>
+          <Route path="/demo/:titleId" element={<DemoPlayPage/>}/>
+          <Route path="/termos" element={<InstitutionalPage page="termos"/>}/>
+          <Route path="/privacidade" element={<InstitutionalPage page="privacidade"/>}/>
+          <Route path="/contato" element={<InstitutionalPage page="contato"/>}/>
           <Route path="*" element={<NotFound />} />
         </Routes></Suspense></ProfileGate>
       </BrowserRouter>

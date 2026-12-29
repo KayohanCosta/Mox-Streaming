@@ -1,2 +1,8 @@
 import Navbar from './Navbar';
-export default function PageSkeleton(){return <div className="min-h-screen bg-background" aria-busy="true"><Navbar/><main className="details-loading-shell"><div className="loading-poster animate-pulse"/><div className="loading-copy"><span className="loading-kicker animate-pulse"/><span className="loading-title animate-pulse"/><span className="loading-meta animate-pulse"/><span className="loading-description animate-pulse"/><span className="loading-description animate-pulse"/><span className="loading-action animate-pulse"/></div></main><span role="status" className="sr-only">Carregando informações do título</span></div>}
+import { SkeletonBlock, SkeletonCopy } from "./CatalogSkeleton";
+export default function PageSkeleton() {
+  return <div className="min-h-screen bg-background title-detail-loading" aria-busy="true">
+    <Navbar /><main className="details-loading-shell"><SkeletonBlock className="loading-poster" /><SkeletonCopy /></main>
+    <span role="status" className="sr-only">Carregando informações do título</span>
+  </div>;
+}

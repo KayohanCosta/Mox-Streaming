@@ -1,0 +1,14 @@
+.platform-library {padding-inline:var(--home-gutter);padding-bottom:56px;min-height:75vh;}
+.platform-tabs{margin-bottom:28px;}
+.platform-grid + .platform-grid{margin-top:40px;}
+.platform-empty{padding:28px 0;color:#b9b0c6;font-size:15px;}
+.platform-page .platform-library { padding-inline:0; padding-top:0; }
+.platform-page .platform-tabs { margin:0 var(--home-gutter) 16px; padding-inline:0; }
+.platform-page .platform-grid { margin-inline:var(--home-gutter); }
+.platform-page .platform-shelves { padding-top:clamp(12px,1.3vw,22px); }
+.platform-page .platform-shelf { min-height:1px; }
+.platform-page .platform-availability-note { margin:16px var(--home-gutter); color:#c8c0d3; font-size:14px; }
+.platform-page .platform-back-shelves { margin:0 var(--home-gutter) 22px; color:#dfcafa; min-height:44px; font-weight:600; }
+.platform-page .platform-shelf > .catalog-notice { margin-inline:var(--home-gutter); }
+
+.platform-page .cinema-hero + .platform-tabs { margin-top:clamp(18px,2vw,28px); }

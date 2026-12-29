@@ -1,9 +1,9 @@
 project_id = "mox-streaming"
 
-# Public catalog; account routes verify the user token inside the handler.
-[functions.mox-api]
+# Cria pedidos (exige login, verificado dentro da função) e recebe o webhook da InfinitePay.
+[functions.mox-payments]
 verify_jwt = false
 
-# Fixed-scope worker with a database lease and global rate limit.
-[functions.mox-catalog-sync]
+# Porteiro de reprodução: valida login e assinatura dentro da função.
+[functions.mox-play]
 verify_jwt = false

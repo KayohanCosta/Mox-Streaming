@@ -1,11 +1,31 @@
-# MOX on Supabase
+# Supabase
 
-Public API: https://bqkthfboqvlboglodiyz.supabase.co/functions/v1/mox-api
+| Caminho | Conteúdo |
+| --- | --- |
+| `schemas/01_profiles.sql` | Perfis, lista e progresso, com RLS |
+| `schemas/02_payments.sql` | Pedidos e assinaturas |
+| `schemas/03_playback.sql` | Títulos licenciados e telas ativas |
+| `functions/mox-payments` | Checkout e webhook da InfinitePay |
+| `functions/mox-play` | Reprodução protegida |
 
-The catalog function serves the imported index. The experimental raw source catalog is withdrawn from the product. /catalog redirects to the established movies browser. Existing /source links open the standard details page only when title, media type and year identify one TMDB result. Origin cover images are not rendered in the product. It is not a claim of complete upstream coverage or validated playback.
+## Configurar um projeto
 
-The mox-catalog-sync Edge Function maintains a durable queue, observes the same HTTPS origin, never executes source JavaScript and pauses on 401/403/429 or access verification. It accepts only fixed-scope work, at most three pages per globally leased minute; callers cannot choose an upstream URL. GET reports state, POST performs a bounded batch. The initial cloud test received HTTP 403 from the source and paused with the queue preserved. No automatic schedule was enabled against the refused origin.
+1. Execute os arquivos de `schemas/` na ordem, pelo SQL Editor.
+2. Defina o segredo da InfinitePay:
 
-Video acquisition and renewal still require the existing runtime. Production does not target localhost: it returns the explicit cloud playback dependency until a compatible resolver is validated. No VPS was provisioned. Browser-local profiles are not yet synchronized with account profiles.
+   ```sh
+   supabase secrets set INFINITEPAY_HANDLE=<sua-tag>
+   ```
 
-Never commit browser profiles, cookies, media tokens or service-role keys. Backend keys are read from function environment variables.
+3. Publique as funções:
+
+   ```sh
+   supabase functions deploy mox-payments
+   supabase functions deploy mox-play
+   ```
+
+4. Preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` no `.env`.
+
+As duas funções usam `verify_jwt = false` porque validam a sessão internamente: uma recebe webhooks e a outra atende o elemento de vídeo, que não envia o cabeçalho de login.
+
+A `service_role` existe apenas no ambiente das funções. Nunca a coloque no repositório nem em variáveis `VITE_`.

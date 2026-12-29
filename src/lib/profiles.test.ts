@@ -24,3 +24,25 @@ describe('viewer profiles',()=>{
   expect(()=>selectProfile('missing')).toThrow();
  });
 });
+describe('profile PIN',()=>{
+ it('hashes the PIN, verifies it and rejects anything but 4 digits',async()=>{
+  const {createPin,verifyPin,isValidPin}=await import('./profiles');
+  expect(isValidPin('1234')).toBe(true);['123','12345','12a4',''].forEach(v=>expect(isValidPin(v)).toBe(false));
+  const pin=await createPin('4821');const profile={id:'p',name:'Costa',color:0,pin};
+  expect(JSON.stringify(pin)).not.toContain('4821');
+  expect(await verifyPin(profile,'4821')).toBe(true);expect(await verifyPin(profile,'4822')).toBe(false);
+  await expect(createPin('12')).rejects.toThrow();
+  updateProfiles([...getProfiles(),profile]);expect(getProfiles()[1].pin).toEqual(pin);
+ });
+});
+describe('kids profile',()=>{
+ it('flags kids profiles, limits their routes and keeps the flag only when true',async()=>{
+  const {isKidsProfile,kidsPathAllowed}=await import('./profiles');
+  updateProfiles([...getProfiles(),{id:'kid',name:'Bia',color:2,kids:true},{id:'adult',name:'Pai',color:1,kids:false as unknown as true}]);
+  expect(getProfiles().find(p=>p.id==='kid')?.kids).toBe(true);expect('kids' in getProfiles().find(p=>p.id==='adult')!).toBe(false);
+  selectProfile('kid');expect(isKidsProfile()).toBe(true);
+  expect(['/','/search','/details/movie/12','/my-list','/demo/teste-mp4','/profiles','/category/movies','/category/series','/category/anime','/category/doramas'].every(kidsPathAllowed)).toBe(true);
+  expect(['/tv','/demo/teste-de-video','/acervo','/category/novelas','/catalog','/source/x'].some(kidsPathAllowed)).toBe(false);
+  selectProfile('default');expect(isKidsProfile()).toBe(false);
+ });
+});
