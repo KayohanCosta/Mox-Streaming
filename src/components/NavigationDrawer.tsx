@@ -114,7 +114,7 @@ export default function NavigationDrawer({ open, onClose, items, platformItems =
             <span>{label}</span>
           </Link>)}
           {platformItems.length > 0 && <>
-            <h3 className="nav-drawer-group-title">Streamings</h3>
+            <h3 className="nav-drawer-group-title nav-drawer-streamings-title">Streamings</h3>
             {platformItems.map(({label,path,logo}) => <Link key={path} to={path} replace tabIndex={open ? 0 : -1}
               className={`nav-drawer-link nav-drawer-platform${activePath === path ? " is-active" : ""}`} aria-label={label}
               aria-current={pathname === path ? "page" : activePath === path ? "location" : undefined}

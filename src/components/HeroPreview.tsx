@@ -78,7 +78,7 @@ export default function HeroPreview({ item, type, muted, onAvailable }: Props) {
 
   return <div ref={ref} className={`hero-preview${playing && visible ? " is-playing" : ""}`}>
     {key && !failed && visible && <iframe ref={frame} title={`Prévia oficial de ${item.title || item.name || "destaque"}`}
-      src={`https://www.youtube.com/embed/${key}?autoplay=0&mute=1&playsinline=1&controls=0&rel=0&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
+      src={`https://www.youtube.com/embed/${key}?autoplay=0&mute=1&playsinline=1&controls=0&fs=0&disablekb=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
       allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" tabIndex={-1} />}
   </div>;
 }

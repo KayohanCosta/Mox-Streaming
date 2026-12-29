@@ -25,6 +25,9 @@ it("loads only the active official preview, starts muted and exposes real mute c
   await act(async () => { await vi.advanceTimersByTimeAsync(2200); });
   expect(fetchVideos).toHaveBeenCalledWith(7, "movie");
   expect(container.querySelector("iframe")?.src).toContain("youtube.com/embed/abcdefghijk");
+  const params = new URL(container.querySelector("iframe")!.src).searchParams;
+  expect(params.get("controls")).toBe("0");
+  expect(params.get("fs")).toBe("0");
   expect(localPlayer.mute).toHaveBeenCalled();
   expect(localPlayer.playVideo).toHaveBeenCalled();
   expect(available).toHaveBeenCalledWith(true);

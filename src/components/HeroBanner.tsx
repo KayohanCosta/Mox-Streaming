@@ -26,7 +26,6 @@ export function nextEpisodeLabel(episode: { air_date?: string; episode_number?: 
 function ActiveTitle({ item, load }: { item: MediaItem; load: boolean }) {
   const [src, setSrc] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
-  const [stacked, setStacked] = useState(false);
   useEffect(() => {
     if (!load) return;
     let disposed = false;
@@ -34,13 +33,9 @@ function ActiveTitle({ item, load }: { item: MediaItem; load: boolean }) {
     return () => { disposed = true; };
   }, [item, load]);
   const harry = isHarryPotter(item);
-  return <h1 className={`hero-heading${ready ? " has-wordmark" : ""}${harry && stacked ? " hero-wordmark-stacked" : ""}`}>
+  return <h1 className={`hero-heading${ready ? " has-wordmark" : ""}${harry && src?.includes("rDBttAL7CXOwkQ52hpW6OdGOuTu.png") ? " hero-wordmark-hp-asset" : ""}`}>
     <span className={ready ? "sr-only" : undefined}>{getTitle(item)}</span>
-    {src && <img className={`hero-title-logo hero-wordmark${ready ? " is-ready" : ""}`} src={src} alt="" decoding="async" onLoad={event => {
-      const img = event.currentTarget;
-      setStacked(img.naturalHeight > 0 && img.naturalWidth / img.naturalHeight < 3.15);
-      setReady(true);
-    }} onError={() => { setSrc(null); setReady(false); }}/>}
+    {src && <img className={`hero-title-logo hero-wordmark${ready ? " is-ready" : ""}`} src={src} alt="" decoding="async" onLoad={() => setReady(true)} onError={() => { setSrc(null); setReady(false); }}/>}
   </h1>;
 }
 
@@ -95,12 +90,13 @@ export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; i
   if (isLoading) return <section className="cinema-hero cinematic-preview-hero hero-skeleton" aria-label="Carregando destaques" aria-busy="true"><SkeletonBlock className="hero-skeleton-art" /><SkeletonCopy className="hero-skeleton-copy" /><span className="sr-only" role="status">Carregando destaques</span></section>;
   if (!slides.length) return <section className="cinema-hero hero-empty"><span className="eyebrow">SEU UNIVERSO DE HISTÓRIAS</span><h1>Encontre sua próxima história.</h1><p>Explore o catálogo e escolha seu próximo play.</p><Link to="/category/movies" className="action-primary">Explorar filmes <ArrowUpRight size={17}/></Link></section>;
   const item = slides[active];
+  const harry = isHarryPotter(item);
   const type = item.media_type === "movie" || item.release_date ? "movie" : "tv";
   const href = `/details/${type}/${item.id}`;
-  return <section className={`cinema-hero cinematic-preview-hero${isHarryPotter(item) ? " hero-harry-potter" : ""}${getTitle(item).length >= 32 ? " hero-long-title" : ""}${paused ? " hero-paused" : ""}`} aria-label="Destaques" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}>
+  return <section className={`cinema-hero cinematic-preview-hero${harry ? " hero-harry-potter" : ""}${getTitle(item).length >= 32 ? " hero-long-title" : ""}${paused ? " hero-paused" : ""}`} aria-label="Destaques" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}>
     <div className="hero-visual">
       {item.backdrop_path && <CatalogImage key={activeKey} className="hero-backdrop" src={backdropUrl(item.backdrop_path, "w1280")} srcSet={tmdbSrcSet(backdropUrl(item.backdrop_path, "w1280"), [780,1280])} sizes="(max-width: 700px) 100vw, 94vw" alt="" priority loading="eager" width={1280} height={720} onLoad={() => setReadyBackdrop(activeKey)} />}
-      <HeroPreview key={`preview-${activeKey}`} item={item} type={type} muted={muted} onAvailable={reportPreview}/>
+      {harry && <HeroPreview key={`preview-${activeKey}`} item={item} type={type} muted={muted} onAvailable={reportPreview}/>}
       <div className="hero-scrim" aria-hidden="true" />
     </div>
     <div className="hero-copy" key={`copy-${activeKey}`}>
@@ -114,9 +110,9 @@ export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; i
       <button className="hero-side-arrow hero-previous" type="button" aria-label="Destaque anterior" onClick={() => setCurrent((active + slides.length - 1) % slides.length)}><ChevronLeft size={24}/></button>
       <button className="hero-side-arrow hero-next" type="button" aria-label="Próximo destaque" onClick={() => setCurrent((active + 1) % slides.length)}><ChevronRight size={24}/></button>
       <div className="hero-bottom"><div className="hero-progress" role="group" aria-label="Navegar pelos destaques">
-        {slides.map((slide, index) => <button key={slideKey(slide)} type="button" aria-label={`Destaque ${index + 1} de ${slides.length}: ${getTitle(slide)}`} aria-current={index === active ? "true" : undefined} onClick={() => setCurrent(index)}><span className="hero-dot-track" aria-hidden="true">{index === active && <span key={activeKey} className="hero-dot-fill" />}</span></button>)}
+        {slides.map((slide, index) => <button key={slideKey(slide)} type="button" aria-label={`Destaque ${index + 1} de ${slides.length}: ${getTitle(slide)}`} aria-current={index === active ? "true" : undefined} onClick={() => setCurrent(index)}><span className="hero-dot-track" aria-hidden="true">{index === active && <svg key={activeKey} className="hero-dot-ring" viewBox="0 0 24 24"><circle className="hero-dot-ring-track" cx="12" cy="12" r="9"/><circle className="hero-dot-fill" cx="12" cy="12" r="9" pathLength="100"/></svg>}</span></button>)}
       </div></div>
     </>}
-    {previewAvailable && <button type="button" className="hero-mute" aria-label={muted ? "Ativar som da prévia" : "Silenciar prévia"} aria-pressed={!muted} onClick={() => setMuted(value => !value)}>{muted ? <VolumeX size={20}/> : <Volume2 size={20}/>}</button>}
+    {harry && previewAvailable && <button type="button" className="hero-mute" aria-label={muted ? "Ativar som da prévia" : "Silenciar prévia"} aria-pressed={!muted} onClick={() => setMuted(value => !value)}>{muted ? <VolumeX size={20}/> : <Volume2 size={20}/>}</button>}
   </section>;
 }

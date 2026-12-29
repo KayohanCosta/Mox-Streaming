@@ -10,7 +10,7 @@ vi.mock("@/lib/tmdb", async original => ({
   fetchCertification: vi.fn(async () => "12"),
   fetchDetails: vi.fn(async () => ({ next_episode_to_air: null })),
 }));
-vi.mock("./HeroPreview", () => ({ default: () => null }));
+vi.mock("./HeroPreview", () => ({ default: () => <div data-testid="hero-preview-marker" /> }));
 
 afterEach(() => {
   cleanup();
@@ -57,6 +57,7 @@ it("themes only Harry Potter and resumes the countdown from the paused time", as
   const { container } = render(<MemoryRouter><HeroBanner items={items} /></MemoryRouter>);
   const hero = container.querySelector(".cinema-hero")!;
   expect(hero).toHaveClass("hero-harry-potter");
+  expect(hero.querySelector("[data-testid=hero-preview-marker]")).not.toBeNull();
   expect(hero.querySelectorAll(".hero-dot-fill")).toHaveLength(1);
   act(() => { vi.advanceTimersByTime(3000); });
   fireEvent.mouseEnter(hero);
@@ -68,6 +69,7 @@ it("themes only Harry Potter and resumes the countdown from the paused time", as
   expect(hero).toHaveClass("hero-harry-potter");
   act(() => { vi.advanceTimersByTime(1); });
   expect(hero).not.toHaveClass("hero-harry-potter");
+  expect(hero.querySelector("[data-testid=hero-preview-marker]")).toBeNull();
   expect(hero).toHaveClass("hero-long-title");
   expect(hero.querySelector("h1")).toHaveTextContent(items[1].title);
   expect(hero.querySelectorAll(".hero-dot-fill")).toHaveLength(1);
