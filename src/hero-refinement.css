@@ -253,3 +253,12 @@ html .premium-home .hero-harry-potter :is(.hero-side-arrow,.hero-mute) { color:#
     justify-content: center;
   }
 }
+
+/* Mobile: deslizar troca o destaque e o botão fica junto da base do card. */
+@media (max-width: 767px) {
+  html:not(.tv-mode) .cinematic-preview-hero { touch-action: pan-y; }
+  html:not(.tv-mode) .hero-side-arrow { display: none; }
+  html:not(.tv-mode) .premium-home .cinema-hero.cinematic-preview-hero .hero-copy { display: flex; flex-direction: column; justify-content: flex-start; padding-bottom: 12px; }
+  html:not(.tv-mode) .premium-home .cinema-hero.cinematic-preview-hero .hero-actions { margin: auto 0 14px; padding-top: 14px; }
+  html:not(.tv-mode) .premium-home .cinematic-preview-hero:not(.hero-harry-potter, .hero-long-title) .hero-copy > p { -webkit-line-clamp: 3; }
+}

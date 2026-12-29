@@ -71,8 +71,13 @@ it("lists episodes by season and plays the chosen one", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Episódios" }));
   const list = screen.getByRole("dialog", { name: "Lista de episódios" });
   expect(await within(list).findByRole("button", { name: "Episódio 1: Capítulo 1.1, reproduzindo" })).toHaveAttribute("aria-current", "true");
-  fireEvent.change(within(list).getByRole("combobox"), { target: { value: "2" } });
-  fireEvent.click(await within(list).findByRole("button", { name: "Episódio 1: Capítulo 2.1" }));
+  expect(within(list).getByRole("button", { name: "Assistindo agora" })).toBeDisabled();
+  fireEvent.click(within(list).getByRole("button", { name: "Escolher temporada" }));
+  expect(within(list).getByRole("button", { name: /Temporada 1/ })).toHaveAttribute("aria-current", "true");
+  fireEvent.click(within(list).getByRole("button", { name: /Temporada 2/ }));
+  expect(await within(list).findByRole("button", { name: "Episódio 1: Capítulo 2.1" })).toHaveAttribute("aria-expanded", "true");
+  expect(url()).toContain("t=1&e=1");
+  fireEvent.click(within(list).getByRole("button", { name: "Assistir episódio 1" }));
   await waitFor(() => expect(url()).toContain("t=2&e=1"));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });

@@ -70,6 +70,7 @@ export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; i
   const [previewAvailable, setPreviewAvailable] = useState(false);
   const reportPreview = useCallback((available: boolean) => setPreviewAvailable(available), []);
   const paused = hovered || focused;
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const slides = useMemo(() => items.slice(0, 5), [items]);
   const active = current % (slides.length || 1);
   const activeItem = slides[active];
@@ -93,7 +94,15 @@ export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; i
   const harry = isHarryPotter(item);
   const type = item.media_type === "movie" || item.release_date ? "movie" : "tv";
   const href = `/details/${type}/${item.id}`;
-  return <section className={`cinema-hero cinematic-preview-hero${harry ? " hero-harry-potter" : ""}${getTitle(item).length >= 32 ? " hero-long-title" : ""}${paused ? " hero-paused" : ""}`} aria-label="Destaques" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}>
+  return <section className={`cinema-hero cinematic-preview-hero${harry ? " hero-harry-potter" : ""}${getTitle(item).length >= 32 ? " hero-long-title" : ""}${paused ? " hero-paused" : ""}`} aria-label="Destaques"
+    onTouchStart={e => { touch.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }}
+    onTouchEnd={e => {
+      const start = touch.current; touch.current = null;
+      if (!start || slides.length < 2) return;
+      const dx = e.changedTouches[0].clientX - start.x, dy = e.changedTouches[0].clientY - start.y;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) setCurrent((active + (dx < 0 ? 1 : slides.length - 1)) % slides.length);
+    }}
+    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}>
     <div className="hero-visual">
       {item.backdrop_path && <CatalogImage key={activeKey} className="hero-backdrop" src={backdropUrl(item.backdrop_path, "w1280")} srcSet={tmdbSrcSet(backdropUrl(item.backdrop_path, "w1280"), [780,1280])} sizes="(max-width: 700px) 100vw, 94vw" alt="" priority loading="eager" width={1280} height={720} onLoad={() => setReadyBackdrop(activeKey)} />}
       {harry && <HeroPreview key={`preview-${activeKey}`} item={item} type={type} muted={muted} onAvailable={reportPreview}/>}
@@ -104,7 +113,7 @@ export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; i
       <ActiveTitle item={item} load={readyBackdrop === activeKey || !item.backdrop_path}/>
       <HeroMetadata item={item} type={type}/>
       {synopsis && <p lang={synopsis.language === "und" ? undefined : synopsis.language}>{synopsis.text}</p>}
-      <div className="hero-actions"><Link className="action-primary" to={href}>Descobrir agora <ArrowUpRight size={18} /></Link></div>
+      <div className="hero-actions"><Link className="action-primary" to={href}>Ver detalhes <ArrowUpRight size={18} /></Link></div>
     </div>
     {slides.length > 1 && <>
       <button className="hero-side-arrow hero-previous" type="button" aria-label="Destaque anterior" onClick={() => setCurrent((active + slides.length - 1) % slides.length)}><ChevronLeft size={24}/></button>

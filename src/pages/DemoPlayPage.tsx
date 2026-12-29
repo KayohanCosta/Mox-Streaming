@@ -66,7 +66,7 @@ export default function DemoPlayPage() {
         onProgress={p => saveDemoProgress(progressKey, { currentTime: p.currentTime, duration: p.duration, completed: p.completed })} onClose={close}
         nextEpisode={guide.next} onNextEpisode={guide.next && (() => openEpisode(guide.next!.season, guide.next!.episode))}
         episodeGuide={seriesId ? {
-          episodes: guide.episodes, seasons: guide.seasons, selectedSeason: guide.selectedSeason, activeSeason: season, activeEpisode: episode,
+          title: name, episodes: guide.episodes, seasons: guide.seasons, selectedSeason: guide.selectedSeason, activeSeason: season, activeEpisode: episode,
           loading: guide.loading, failed: guide.failed, onRetry: guide.retry, onSeasonChange: guide.setSelectedSeason, onSelect: openEpisode,
           progressOf: (s, e) => { const p = getDemoProgress(`tv-${seriesId}-${s}-${e}`); return p && (p.completed ? 100 : p.duration ? p.currentTime / p.duration * 100 : undefined); },
         } : undefined} />}

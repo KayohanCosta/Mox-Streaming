@@ -7,7 +7,7 @@ import type Hls from "hls.js";
 import type { MovieLanguage, MovieLanguageOption } from "@/lib/player-types";
 import { SubtitlePanel, usePlayerSubtitles } from "@/components/PlayerSubtitles";
 import AdBreak from "@/components/AdBreak";
-import EpisodeDrawer from "@/components/EpisodeDrawer";
+import EpisodePanel from "@/components/EpisodePanel";
 import { posterUrl } from "@/lib/tmdb";
 import type { NextEpisode } from "@/hooks/useEpisodeGuide";
 import { AD_MID_ROLL_SECONDS, AD_MIN_REMAINING_SECONDS, adsEnabled, pickAds, type AdBreakKind, type AdCreative } from "@/lib/ads";
@@ -97,7 +97,7 @@ interface PlayerOptions {
   onProgress?: (progress: { currentTime: number; duration: number; language: MovieLanguage; completed: boolean }) => void;
   onEnded?: () => void | Promise<void>;
   onPlaybackStarted?:()=>void;
-  episodeGuide?: Omit<React.ComponentProps<typeof EpisodeDrawer>, "onClose">;
+  episodeGuide?: Omit<React.ComponentProps<typeof EpisodePanel>, "onClose">;
   nextEpisode?: NextEpisode;
   onNextEpisode?: () => void;
   playbackKey?: string;
@@ -995,7 +995,7 @@ export default function VideoPlayer({
       {(streamUrl || (youtubeId && !error)) && (
         <div
           className={`player-controls absolute bottom-0 left-0 right-0 z-30 transition-opacity duration-500 ${
-            showOverlay ? "opacity-100" : "opacity-0 pointer-events-none"
+            showOverlay || showEpisodes ? "opacity-100" : "opacity-0 pointer-events-none"
           }`}
           style={{
             background:
@@ -1362,8 +1362,8 @@ export default function VideoPlayer({
       )}
       {showEpisodes && episodeGuide && (
         <>
-          <div className="absolute inset-0 z-40 bg-black/50" onClick={closeEpisodes} />
-          <EpisodeDrawer {...episodeGuide} onClose={closeEpisodes} onSelect={(s, e) => { closeEpisodes(); if (s !== season || e !== episode) episodeGuide.onSelect?.(s, e); }} />
+          <div className="absolute inset-0 z-40 bg-black/25" onClick={closeEpisodes} />
+          <EpisodePanel {...episodeGuide} onClose={closeEpisodes} onSelect={(s, e) => { closeEpisodes(); if (s !== season || e !== episode) episodeGuide.onSelect?.(s, e); }} />
         </>
       )}
       {adBreak&&<AdBreak key={adBreak.kind+adBreak.ads.map(a=>a.id).join()} kind={adBreak.kind} ads={adBreak.ads} title={contentTitle} onDone={finishAdBreak}/>}
