@@ -1,26 +1,41 @@
 # MOX Streaming
 
-Aplicação de descoberta e reprodução de filmes, séries, animes, doramas e novelas. A interface usa metadados e imagens do TMDB, com perfis locais, lista pessoal, histórico de reprodução, seleção de episódios e uma área de TV. O repositório contém também um **experimento local** de catálogo e reprodução baseado em referências públicas do addon BrazucaPlay.
+[![CI](https://github.com/KayohanCosta/Mox-Streaming/actions/workflows/ci.yml/badge.svg)](https://github.com/KayohanCosta/Mox-Streaming/actions/workflows/ci.yml)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-8b5cf6.svg)](LICENSE)
 
-> **Estado da reprodução:** catálogo e vídeo são coisas diferentes. Um título aparecer no MOX não confirma que exista uma mídia reproduzível. A experiência local do addon exige o serviço Python em `127.0.0.1:8791`; ele não é incluído no build da Vercel. A implantação atual usa a API do Supabase para dados de catálogo, mas a reprodução de mídia na nuvem ainda depende de um serviço compatível validado. Consulte [limitações e testes do addon](tools/ADDON-CATALOG.md) e [estado do Supabase](supabase/README.md).
+Plataforma web para descobrir filmes e séries, com perfis, assinaturas e reprodução protegida. Funciona em desktop, celular, tablet e navegador de Smart TV.
 
-## Como o projeto está organizado
+**Demo:** [mox-streaming.vercel.app](https://mox-streaming.vercel.app)
 
-| Parte | Função | Execução |
-| --- | --- | --- |
-| `src/` | Site React, navegação, player, perfis e páginas | Vite / Vercel |
-| `src/lib/tmdb.ts` | Metadados, títulos, capas e episódios | Navegador |
-| `src/lib/redecanais.ts` | Contrato da API de reprodução e erros | Navegador + API configurada |
-| `supabase/functions/mox-api/` | API publicada de catálogo e resposta explícita para vídeo não disponível | Supabase |
-| `supabase/functions/mox-catalog-sync/` | Sincronização limitada do catálogo | Supabase |
-| `tools/addon_*.py` | Importação, busca e teste local de fontes do addon | Python local |
-| `.local/addon-catalog/` | Índices gerados, fora do Git | Somente máquina local |
+React · TypeScript · Vite · Tailwind CSS · TanStack Query · HLS.js · Supabase · Vitest · Vercel
 
-As rotas principais são `/`, `/category/:category`, `/details/:type/:id`, `/search`, `/my-list` e `/tv`. A rota `/acervo` aparece somente em desenvolvimento com `VITE_ADDON_LOCAL_TEST=1`.
+## O que o projeto faz
 
-## Começar no computador
+- **Catálogo:** início, busca, categorias e páginas de sete plataformas (Netflix, Prime Video, Apple TV+, Disney+, HBO Max, Globoplay e Claro TV+), com dados do TMDB.
+- **Detalhes do título:** sinopse, elenco, classificação indicativa, trailer, recomendações e onde assistir oficialmente no Brasil.
+- **Temporadas e episódios:** só aparecem episódios já lançados, pela data de Brasília.
+- **Contas e perfis:** cadastro, recuperação de senha, até cinco perfis, PIN e perfil infantil com catálogo restrito.
+- **Sincronização:** perfis, lista e histórico ficam no navegador e são sincronizados com o Supabase.
+- **Player próprio:** HLS e MP4, qualidade, áudio, velocidade, tela cheia, atalhos e retomada de onde parou.
+- **Assinaturas:** três planos, checkout da InfinitePay e limite de telas por plano.
+- **Smart TV e PWA:** navegação por controle remoto, foco visível, instalação e página offline.
 
-Requisitos: Node.js compatível com o projeto, npm e Python 3 para o experimento do addon.
+## Conteúdo e licenciamento
+
+A MOX só reproduz vídeos com licença para isso. Hoje são dois curtas da Blender Foundation, em CC BY 3.0: *Big Buck Bunny* e *Tears of Steel*. Nos demais títulos, a MOX mostra informações, trailer e as plataformas oficiais.
+
+## Destaques técnicos
+
+- **O link original do vídeo não vai para o navegador.** A função `mox-play` confere assinatura e limite de telas, assina um token HMAC de curta duração e faz o proxy do vídeo, inclusive dos segmentos HLS.
+- **O preço é definido no servidor.** O navegador envia só o plano e o período. Um teste garante que a tabela da interface e a do servidor são iguais.
+- **Row Level Security** nas tabelas de perfis, lista e histórico: cada conta só acessa os próprios dados.
+- **Foco espacial para TV**, com suporte às teclas de controles Tizen e webOS.
+
+Os detalhes estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Como rodar
+
+Requisito: Node.js 20 ou mais recente.
 
 ```sh
 git clone https://github.com/KayohanCosta/Mox-Streaming.git
@@ -30,55 +45,44 @@ cp .env.example .env
 npm run dev
 ```
 
-Abra o endereço informado pelo Vite. A porta padrão configurada é `8080`; `npm run dev -- --port 8081` usa `8081`.
+Abra `http://localhost:8080`. O catálogo funciona sem configuração. Login, assinaturas e reprodução precisam de um projeto Supabase: veja [supabase/README.md](supabase/README.md).
 
-Para testar o addon localmente, em terminais separados:
-
-```sh
-python3 tools/addon_sync.py
-python3 tools/addon_local_server.py
-VITE_ADDON_LOCAL_TEST=1 npm run dev -- --port 8081 --strictPort
-```
-
-Abra `http://localhost:8081/acervo`. O serviço Python atende apenas em `127.0.0.1:8791`, e o Vite repassa as chamadas `/addon-local` para ele. A sincronização cria os índices em `.local/addon-catalog/`; esses arquivos são gerados, não versionados. Há detalhes de cobertura, famílias de fonte e títulos efetivamente testados em [tools/ADDON-CATALOG.md](tools/ADDON-CATALOG.md).
-
-### Configuração
-
-| Variável | Uso |
+| Comando | Função |
 | --- | --- |
-| `VITE_CATALOG_API_URL` | API de catálogo do Supabase; há um valor de exemplo em `.env.example`. |
-| `VITE_PLAYBACK_API_URL` | API pública de reprodução, **somente quando validada**. |
-| `VITE_ADDON_LOCAL_TEST=1` | Habilita rotas e proxy locais do addon em desenvolvimento; não habilita o addon no build de produção. |
-| `REDEMUVI_XTREAM_USERNAME` / `REDEMUVI_XTREAM_PASSWORD` | Credenciais Xtream Codes RedeMuvi; configure somente no servidor (Vercel ou `.env` local), nunca em variáveis `VITE_`. |
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm test` | Testes com Vitest e Testing Library |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Verificação de tipos |
+| `npm run build` | Build de produção em `dist/` |
 
-Variáveis `VITE_` ficam expostas no JavaScript enviado ao navegador. Não coloque nelas cookies, tokens privados ou chaves de serviço. Arquivos `.env*` locais e `.local/` são ignorados pelo Git.
+O CI executa lint, tipos, testes e build em cada pull request.
 
-## Disponibilidade e reprodução
+## Estrutura
 
-- A busca e as capas vêm do TMDB ou dos índices de catálogo. Isso **não** equivale a uma mídia confirmada.
-- No teste local, uma série só é associada a uma fonte do addon quando a referência do índice ou uma busca por título e ano exatos fornece episódios. Uma referência vencida pode ser procurada novamente. Se não houver fonte, os detalhes mostram “Indisponível no momento”.
-- Filmes com `movie2` e episódios com `serie3` usam um resolvedor local que valida uma resposta parcial MP4 antes de informar a fonte. URLs temporárias são obtidas novamente quando necessário. Outras famílias de referências do addon não foram integradas como mídia reproduzível.
-- A seção TV apresenta os canais encontrados no índice do addon, mas **nenhum canal desse índice foi confirmado como reproduzível no navegador**. O catálogo de canais não é uma lista IPTV funcional.
-- O build da Vercel não executa Python nem contém os índices gerados localmente. Portanto, publicar o frontend não disponibiliza automaticamente o acervo ou a reprodução do addon na internet.
-
-Para não exibir um erro transitório, a tela do player espera a consulta inicial de disponibilidade. “Tentar novamente” refaz a consulta quando a listagem de episódios falha. Um título comprovadamente ausente do addon aparece como indisponível sem precisar abrir o player.
-
-## Testes e build
-
-```sh
-npm test -- --run
-npm run build
-python3 -m unittest discover -s tools -p 'test_addon*.py'
+```text
+src/
+  components/   Interface, player e navegação para TV
+  hooks/        Catálogo, progresso, trailer e lista
+  lib/          Regras de negócio e integrações
+  pages/        Rotas da aplicação
+api/            Função serverless de checkout (Vercel)
+build/          Plugin do Vite que gera o service worker
+supabase/       Esquemas SQL e Edge Functions
+docs/           Arquitetura e PWA
 ```
 
-O build fica em `dist/`. Os testes do site verificam navegação, catálogo, player e progresso; os testes Python verificam parsing, referências e o fallback de episódios. Testes automatizados não substituem uma sessão real de reprodução. Os títulos já validados, com o escopo exato de cada teste, estão no documento do addon.
+## Limitações e próximos passos
 
-## Publicação
+- Os termos de uso e a política de privacidade ainda são provisórios.
+- O PIN é uma trava de conveniência do perfil, não uma autenticação.
+- Os anúncios do plano Essencial são internos, sem rede de anúncios.
+- A área de TV ao vivo está em construção.
+- Estão planejados o licenciamento de mais títulos e os apps para Android, iOS e Smart TV.
 
-`vercel.json` configura o build Vite, a pasta `dist` e o fallback das rotas do React. O projeto Vercel associado ao repositório publica o frontend. A API do Supabase é uma implantação separada: suas funções, esquema e limitações estão em [supabase/README.md](supabase/README.md). Não configure `VITE_PLAYBACK_API_URL` para um endereço que só funciona na sua máquina.
+## Créditos e licença
 
-## Dados, fontes e licença
+Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. Os dados de disponibilidade são do JustWatch. Marcas e logos pertencem aos respectivos donos.
 
-TMDB fornece metadados e imagens; não fornece os arquivos de vídeo. Referências de fonte podem sair do ar ou exigir uma sessão que não possa ser transferida. O importador não guarda credenciais do addon no repositório. Use fontes e distribuição de mídia apenas quando houver direito de acesso e uso.
+O código está sob a [licença MIT](LICENSE). Ela não cobre marcas, logos, imagens de avatares nem outros materiais de terceiros.
 
-Este repositório não contém um arquivo `LICENSE`; nenhum tipo de licença é afirmado aqui até que o proprietário escolha e publique um.
+Desenvolvido por [Kayohan Costa](https://github.com/KayohanCosta).
