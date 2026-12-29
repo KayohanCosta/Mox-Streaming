@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { formatBRL, PLAN_PRICING, planTotalCents } from '@/lib/plan-pricing';
@@ -45,7 +46,7 @@ export default function AccountFlow({ initial, onBack }: { initial: 'signup' | '
   }, [account.loading, account.session, initial]);
   useEffect(() => { document.title = 'Conta | MOX'; }, []);
 
-  const brand = <header className="entry-header"><button type="button" className="brand-wordmark entry-brand-button" onClick={onBack} aria-label="Voltar ao início">mox<span>•</span></button></header>;
+  const brand = <header className="entry-header"><button type="button" className="brand-wordmark entry-brand-button" onClick={onBack} aria-label="Voltar ao início"><BrandLogo decorative /></button></header>;
   const spinner = (label: string) => <main className="entry entry-loading" aria-busy="true"><span className="entry-spinner" role="status" aria-label={label} /></main>;
 
   async function createAccount(e: FormEvent<HTMLFormElement>) {

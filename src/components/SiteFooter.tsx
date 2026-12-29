@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo';
 import { Link } from "react-router-dom";
 import PwaControls from "./PwaControls";
 
@@ -15,7 +16,7 @@ export default function SiteFooter() {
   return <footer className="site-footer">
     <div className="footer-main">
       <div className="footer-brand">
-        <Link to="/" className="brand-wordmark" aria-label="MOX, início">mox<span aria-hidden="true">•</span></Link>
+        <Link to="/" className="brand-wordmark" aria-label="MOX, início"><BrandLogo decorative /></Link>
         <p>Histórias que ficam com você.</p>
         <PwaControls />
       </div>

@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo';
 import { activeProfileId, getProfiles, isKidsProfile } from "@/lib/profiles";
 import { ProfileAvatar } from "./ProfileGate";
 import NavigationDrawer, { type NavigationItem } from "./NavigationDrawer";
@@ -51,7 +52,7 @@ export default function Navbar() {
         <div className="mox-header-start">
           <button ref={menuButton} type="button" onClick={openDrawer} aria-label="Abrir menu" aria-expanded={drawerOpen}
             aria-controls="mox-navigation-drawer" aria-haspopup="dialog" className="nav-icon mox-header-menu"><Menu size={25} aria-hidden="true"/></button>
-          <Link to="/" aria-label="MOX, início" className="mox-header-brand"><span className="brand-wordmark" aria-hidden="true">mox<span>•</span></span></Link>
+          <Link to="/" aria-label="MOX, início" className="mox-header-brand"><span className="brand-wordmark" aria-hidden="true"><BrandLogo decorative /></span></Link>
           {currentSection && currentSection !== "Início" && <span className="mox-header-section">{currentSection}</span>}
         </div>
         <nav className="mox-header-actions" aria-label="Atalhos de navegação">

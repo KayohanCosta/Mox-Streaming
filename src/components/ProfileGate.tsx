@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Baby, Check, ChevronLeft, ChevronRight, Lock, Pencil, Plus, Trash2, X } from 'lucide-react';
@@ -202,7 +203,7 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   </div>;
   return <main className={`profile-screen profile-with-video${managing ? " profile-managing" : ""}`}>
     <ProfileVideoBackground />
-    <header className="profile-header"><span className="brand-wordmark">mox<span>•</span></span>{active && <button className="profile-back" onClick={() => navigate('/')}><ChevronLeft size={18}/>Voltar ao início</button>}</header>
+    <header className="profile-header"><span className="brand-wordmark"><BrandLogo /></span>{active && <button className="profile-back" onClick={() => navigate('/')}><ChevronLeft size={18}/>Voltar ao início</button>}</header>
     <section ref={stageRef} className={`profile-stage${unlocking ? "" : " profile-picker-stage"}`} aria-labelledby={unlocking ? undefined : "profiles-title"}>
       {unlocking ? <PinPrompt profile={unlocking.profile} onCancel={() => setUnlocking(null)} onUnlock={() => { const { profile, mode } = unlocking; setUnlocking(null); if (mode === 'edit') { setEditing({ ...profile }); setDeleting(false); } else { try { selectProfile(profile.id); if (location.pathname === '/profiles') navigate('/', { replace: true }); } catch { toast.error('Permita o armazenamento do navegador para selecionar um perfil.'); } } }}/> : <>
         <h1 id="profiles-title">{managing ? 'Gerencie seus perfis' : 'Quem está assistindo?'}</h1>

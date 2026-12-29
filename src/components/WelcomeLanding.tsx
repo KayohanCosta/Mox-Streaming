@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo';
 import { useEffect, useState } from 'react';
 import CatalogImage from './CatalogImage';
 import { setPlan, type PlanId } from '@/lib/ads';
@@ -79,7 +80,7 @@ function EntryFlow({ step, goSignin, goPlans, finish }: { step: 'loading' | 'sig
   }
   useEffect(() => { document.title = step === 'plans' ? 'Escolha seu plano | MOX' : 'Entrar | MOX'; }, [step]);
   if (step === 'loading') return <main className="entry entry-loading" aria-busy="true"><span className="entry-spinner" role="status" aria-label="Carregando" /></main>;
-  const brand = <header className="entry-header"><span className="brand-wordmark">mox<span>•</span></span>{step === 'signin' && <button type="button" className="entry-link" onClick={goPlans}>Cadastre-se agora</button>}</header>;
+  const brand = <header className="entry-header"><span className="brand-wordmark"><BrandLogo /></span>{step === 'signin' && <button type="button" className="entry-link" onClick={goPlans}>Cadastre-se agora</button>}</header>;
   if (step === 'signin') return <main className="entry">
     {brand}
     <section className="entry-stage" aria-labelledby="entry-title">
@@ -161,7 +162,7 @@ export default function WelcomeLanding({ onEnter: finish, returning = false }: {
   const cheapest = money(Math.min(...plans.map(p => Math.round(monthlyPrice(p.price) * 100))));
   const genreItems = byGenre[activeTab.id] ?? [];
   return <main className="welcome">
-    <header className="welcome-header"><span className="brand-wordmark">mox<span>•</span></span><div className="welcome-actions"><button type="button" className="welcome-enter welcome-enter-small is-dark" onClick={start}>Entrar</button><button type="button" className="welcome-enter welcome-enter-small" onClick={toPlans}>Assine agora</button></div></header>
+    <header className="welcome-header"><span className="brand-wordmark"><BrandLogo /></span><div className="welcome-actions"><button type="button" className="welcome-enter welcome-enter-small is-dark" onClick={start}>Entrar</button><button type="button" className="welcome-enter welcome-enter-small" onClick={toPlans}>Assine agora</button></div></header>
     <section className="welcome-hero" aria-labelledby="welcome-title">
       <div className="welcome-mosaic" aria-hidden="true">{tiles.map((item, i) => {
         const kind = mosaicPattern[i % mosaicPattern.length];
@@ -169,7 +170,7 @@ export default function WelcomeLanding({ onEnter: finish, returning = false }: {
         return <CatalogImage key={`${item.media_type}-${item.id}`} className={`mosaic-tile mosaic-${kind}`} width={kind === "wide" ? 300 : 185} height={kind === "wide" ? 169 : 278} src={src} alt="" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />;
       })}</div>
       <div className="welcome-hero-copy">
-        <h1 id="welcome-title">MOX<span className="welcome-dot" aria-hidden="true" /></h1>
+        <h1 id="welcome-title"><BrandLogo className="mox-brand-hero" /></h1>
         <p className="welcome-lead">Planos a partir de <strong>{cheapest}/mês</strong></p>
         <button type="button" data-tv-initial-focus className="welcome-enter" onClick={toPlans}>Assine agora</button>
       </div>

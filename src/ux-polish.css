@@ -532,7 +532,7 @@ html.tv-mode .entry-spinner{animation-duration:1.2s}
 
 /* 27. Purple dot of the MOX wordmark on the welcome hero */
 .welcome-hero h1{display:inline-flex;align-items:flex-end}
-.welcome-dot{display:inline-block;width:.15em;height:.15em;margin-left:.05em;margin-bottom:.07em;border-radius:50%;background:linear-gradient(135deg,#c8a2ff,#8a52f0);box-shadow:0 0 .25em #a879ff88}
+.welcome-hero h1 .mox-brand-hero{width:clamp(180px,29vw,370px);max-width:80vw;height:auto}
 
 /* 28. Landing sections, same order and pattern as the reference, in MOX style */
 .welcome-header{position:sticky;top:0;background:linear-gradient(#08080df2,#08080d99);padding:16px clamp(20px,4vw,60px)}
@@ -1371,3 +1371,8 @@ html .profile-avatar-gallery .profile-avatar-choice[aria-checked=true]{box-shado
 .profile-modal-save{box-shadow:0 8px 20px -8px #00000080}
 .profile-modal-save:hover:not(:disabled){filter:brightness(.96)}
 @media(prefers-reduced-motion:reduce){html .profile-avatar-gallery .profile-avatar-choice,.profile-modal .profile-colors button{transition:none}}
+
+/* MOX wordmark: one shared asset, responsive without stretching. */
+.mox-brand-image{display:block;height:auto;object-fit:contain;}
+.brand-wordmark{align-items:center;}
+.brand-wordmark .mox-brand-image{width:2.75em;max-width:100%;height:auto;flex:none;}

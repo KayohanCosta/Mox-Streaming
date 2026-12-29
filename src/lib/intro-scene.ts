@@ -2,7 +2,7 @@
 // Only the transparent region around the dot is cropped out of the letters.
 const center = 334;
 const baseline = 209;
-const spot = 629;
+const spot = 626.5;
 const smooth = (a: number, b: number, t: number) => {
   const u = Math.max(0, Math.min(1, (t - a) / (b - a)));
   return u * u * (3 - 2 * u);
@@ -13,8 +13,8 @@ export const INTRO_DURATION = 3650;
 export function createIntroScene(canvas: HTMLCanvasElement, image: HTMLImageElement) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const letters = document.createElement('canvas');
-  letters.width = image.naturalWidth;
-  letters.height = image.naturalHeight;
+  letters.width = 664;
+  letters.height = 363;
   const mark = letters.getContext('2d');
   if (!ctx || !mark) return null;
 
@@ -112,8 +112,8 @@ export function createIntroScene(canvas: HTMLCanvasElement, image: HTMLImageElem
 
     if (reveal > 0) {
       mark!.clearRect(0,0,letters.width,letters.height);
-      mark!.drawImage(image,0,0);
-      mark!.clearRect(599,178,60,62);
+      mark!.drawImage(image,0,0,letters.width,letters.height);
+      mark!.clearRect(589,170,75,83);
       mark!.globalCompositeOperation = 'source-atop';
       const sweep = -160 + smooth(.63, 2.53, t) * 1100;
       const silver = mark!.createLinearGradient(sweep - 280,290,sweep + 170,130);
@@ -135,8 +135,8 @@ export function createIntroScene(canvas: HTMLCanvasElement, image: HTMLImageElem
     }
 
     // Land the original violet dot, then let its highlight recede to the brand color.
-    const radius = rise * (24 + 6 * travel + 6 * settle);
-    if (radius > 0) ctx!.drawImage(image,599,179,60,60,x-radius,-radius,2*radius,2*radius);
+    const radius = rise * (29 + 8.5 * travel + 6 * settle);
+    if (radius > 0) ctx!.drawImage(image,1178,340,150,166,x-radius,2.5-radius*166/150,2*radius,2*radius*166/150);
     ctx!.globalCompositeOperation = 'lighter';
     shine(x, 0, 93, 93, rise * (.14 * afterglow + .82 * pulse + .6 * settle));
     shine(x, 0, 410, 3.5, settle * .95);
