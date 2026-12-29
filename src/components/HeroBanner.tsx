@@ -1,43 +1,69 @@
 import { useTitleSynopsis } from "@/hooks/useTitleSynopsis";
 import { SkeletonBlock, SkeletonCopy } from "./CatalogSkeleton";
 import CatalogImage from "./CatalogImage";
-import { useState, useEffect, useMemo, useRef } from "react";
+import HeroPreview from "./HeroPreview";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
-import { MediaItem, fetchTitleLogo, getTitle, getRating, getYear, backdropUrl, tmdbSrcSet } from "@/lib/tmdb";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Star, Volume2, VolumeX } from "lucide-react";
+import { MediaItem, type MediaDetails, fetchTitleLogo, fetchCertification, fetchDetails, getTitle, getRating, getYear, backdropUrl, tmdbSrcSet } from "@/lib/tmdb";
 
 const slideKey = (item: MediaItem) => `${item.media_type || (item.release_date ? "movie" : "tv")}-${item.id}`;
-const twoDigits = (n: number) => String(n).padStart(2, "0");
-const SLIDE_DURATION = 9000;
+export const HERO_SLIDE_DURATION = 18000;
 const isHarryPotter = (item: MediaItem) => [item.title, item.name, item.original_title, item.original_name]
   .some(title => /^harry potter$/i.test(title?.trim() || ""));
 
-function ActiveLogo({ item }: { item: MediaItem }) {
+export function nextEpisodeLabel(episode: { air_date?: string; episode_number?: number } | null | undefined, now = new Date()) {
+  const date = episode?.air_date;
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(now);
+  if (date < today) return null;
+  const parsed = new Date(date + "T12:00:00-03:00");
+  if (!Number.isFinite(parsed.getTime())) return null;
+  const formatted = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" }).format(parsed);
+  return `Próximo episódio: ${formatted}`;
+}
+
+function ActiveTitle({ item, load }: { item: MediaItem; load: boolean }) {
   const [src, setSrc] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [stacked, setStacked] = useState(false);
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 1001px)");
+    if (!load) return;
     let disposed = false;
-    async function loadLogo() {
-      if (!desktop.matches || disposed) return;
-      const current = await fetchTitleLogo(item).catch(() => null);
-      if (disposed || !desktop.matches) return;
-      setSrc(current);
-    }
-    void loadLogo();
-    desktop.addEventListener?.("change", loadLogo);
-    return () => {
-      disposed = true;
-      desktop.removeEventListener?.("change", loadLogo);
-    };
-  }, [item]);
+    void fetchTitleLogo(item).then(value => { if (!disposed) setSrc(value?.replace('/w300/', '/w500/') ?? null); }).catch(() => {});
+    return () => { disposed = true; };
+  }, [item, load]);
+  const harry = isHarryPotter(item);
+  return <h1 className={`hero-heading${ready ? " has-wordmark" : ""}${harry && stacked ? " hero-wordmark-stacked" : ""}`}>
+    <span className={ready ? "sr-only" : undefined}>{getTitle(item)}</span>
+    {src && <img className={`hero-title-logo hero-wordmark${ready ? " is-ready" : ""}`} src={src} alt="" decoding="async" onLoad={event => {
+      const img = event.currentTarget;
+      setStacked(img.naturalHeight > 0 && img.naturalWidth / img.naturalHeight < 3.15);
+      setReady(true);
+    }} onError={() => { setSrc(null); setReady(false); }}/>}
+  </h1>;
+}
 
-  if (!src) return null;
-  return (
-    <img className={`hero-title-logo${ready ? " is-ready" : ""}`}
-      src={src} alt="" decoding="async"
-      onLoad={() => setReady(true)} onError={() => setSrc(null)} />
-  );
+function HeroMetadata({ item, type }: { item: MediaItem; type: "movie" | "tv" }) {
+  const [rating, setRating] = useState<string | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    void fetchCertification(item.id, type).then(value => { if (active) setRating(value); }).catch(() => {});
+    if (type === "tv") void fetchDetails(item.id, type).then(data => {
+      const details = data as MediaDetails & { next_episode_to_air?: { air_date?: string; episode_number?: number } | null };
+      if (active) setNext(nextEpisodeLabel(details.next_episode_to_air));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [item.id, type]);
+  const certification = rating?.trim().toUpperCase();
+  return <>
+    {next && <div className="hero-episode-date">{next}</div>}
+    <div className="hero-metadata"><span className="hero-score"><Star size={14} fill="currentColor" /> {getRating(item)}%</span>
+      {getYear(item) && <span>{getYear(item)}</span>}<span>{type === "movie" ? "Filme" : "Série"}</span>
+      {certification && /^(L|10|12|14|16|18)$/.test(certification) && <span className="hero-age" aria-label={`Classificação indicativa: ${certification === "L" ? "Livre" : certification + " anos"}`}>{certification}</span>}
+    </div>
+  </>;
 }
 
 export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; isLoading?: boolean }) {
@@ -45,15 +71,18 @@ export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; i
   const [readyBackdrop, setReadyBackdrop] = useState<string>();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [muted, setMuted] = useState(true);
+  const [previewAvailable, setPreviewAvailable] = useState(false);
+  const reportPreview = useCallback((available: boolean) => setPreviewAvailable(available), []);
   const paused = hovered || focused;
   const slides = useMemo(() => items.slice(0, 5), [items]);
   const active = current % (slides.length || 1);
   const activeItem = slides[active];
   const activeKey = activeItem ? slideKey(activeItem) : "";
-  const clock = useRef({ key: "", remaining: SLIDE_DURATION });
+  const clock = useRef({ key: "", remaining: HERO_SLIDE_DURATION });
   const { synopsis } = useTitleSynopsis(activeItem, activeItem?.media_type === "movie" || activeItem?.release_date ? "movie" : "tv");
   useEffect(() => {
-    if (clock.current.key !== activeKey) clock.current = { key: activeKey, remaining: SLIDE_DURATION };
+    if (clock.current.key !== activeKey) clock.current = { key: activeKey, remaining: HERO_SLIDE_DURATION };
     if (isLoading || paused || slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const started = Date.now();
     const state = clock.current;
@@ -63,48 +92,31 @@ export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; i
       state.remaining = Math.max(0, state.remaining - (Date.now() - started));
     };
   }, [paused, slides.length, activeKey, isLoading]);
-  if (isLoading) return <section className="cinema-hero hero-skeleton" aria-label="Carregando destaques" aria-busy="true"><SkeletonBlock className="hero-skeleton-art" /><SkeletonCopy className="hero-skeleton-copy" /><span className="sr-only" role="status">Carregando destaques</span></section>;
-  if(!slides.length)return <section className="cinema-hero hero-empty"><span className="eyebrow">SEU UNIVERSO DE HISTÓRIAS</span><h1>Encontre sua próxima história.</h1><p>Explore o catálogo e escolha seu próximo play.</p><Link to="/category/movies" className="action-primary">Explorar filmes <ArrowUpRight size={17}/></Link></section>;
+  if (isLoading) return <section className="cinema-hero cinematic-preview-hero hero-skeleton" aria-label="Carregando destaques" aria-busy="true"><SkeletonBlock className="hero-skeleton-art" /><SkeletonCopy className="hero-skeleton-copy" /><span className="sr-only" role="status">Carregando destaques</span></section>;
+  if (!slides.length) return <section className="cinema-hero hero-empty"><span className="eyebrow">SEU UNIVERSO DE HISTÓRIAS</span><h1>Encontre sua próxima história.</h1><p>Explore o catálogo e escolha seu próximo play.</p><Link to="/category/movies" className="action-primary">Explorar filmes <ArrowUpRight size={17}/></Link></section>;
   const item = slides[active];
   const type = item.media_type === "movie" || item.release_date ? "movie" : "tv";
   const href = `/details/${type}/${item.id}`;
-  return <section className={`cinema-hero${isHarryPotter(item) ? " hero-harry-potter" : ""}${getTitle(item).length >= 32 ? " hero-long-title" : ""}${paused ? " hero-paused" : ""}`} aria-label="Destaques" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}>
-    <div className="hero-visual" aria-hidden="true">
-      {item.backdrop_path && <CatalogImage key={slideKey(item)} className="hero-backdrop" src={backdropUrl(item.backdrop_path, "w1280")} srcSet={tmdbSrcSet(backdropUrl(item.backdrop_path, "w1280"), [780,1280])} sizes="(max-width: 700px) 100vw, 94vw" alt="" priority loading="eager" width={1280} height={720} onLoad={() => setReadyBackdrop(slideKey(item))} />}
-      <div className="hero-scrim" />
+  return <section className={`cinema-hero cinematic-preview-hero${isHarryPotter(item) ? " hero-harry-potter" : ""}${getTitle(item).length >= 32 ? " hero-long-title" : ""}${paused ? " hero-paused" : ""}`} aria-label="Destaques" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}>
+    <div className="hero-visual">
+      {item.backdrop_path && <CatalogImage key={activeKey} className="hero-backdrop" src={backdropUrl(item.backdrop_path, "w1280")} srcSet={tmdbSrcSet(backdropUrl(item.backdrop_path, "w1280"), [780,1280])} sizes="(max-width: 700px) 100vw, 94vw" alt="" priority loading="eager" width={1280} height={720} onLoad={() => setReadyBackdrop(activeKey)} />}
+      <HeroPreview key={`preview-${activeKey}`} item={item} type={type} muted={muted} onAvailable={reportPreview}/>
+      <div className="hero-scrim" aria-hidden="true" />
     </div>
-    <div className="hero-copy" key={`copy-${slideKey(item)}`}>
+    <div className="hero-copy" key={`copy-${activeKey}`}>
       <span className="eyebrow hero-eyebrow"><span className="brand-spark" /> Em destaque</span>
-      <h1>{getTitle(item)}</h1>
-      <div className="hero-metadata"><span className="hero-score"><Star size={14} fill="currentColor" /> {getRating(item)}%</span><span>{getYear(item)}</span><span>{type === "movie" ? "Filme" : "Série"}</span></div>
+      <ActiveTitle item={item} load={readyBackdrop === activeKey || !item.backdrop_path}/>
+      <HeroMetadata item={item} type={type}/>
       {synopsis && <p lang={synopsis.language === "und" ? undefined : synopsis.language}>{synopsis.text}</p>}
       <div className="hero-actions"><Link className="action-primary" to={href}>Descobrir agora <ArrowUpRight size={18} /></Link></div>
     </div>
-    <div className="hero-bottom">
-      {slides.length > 1 && (
-        <div className="hero-pagination" role="group" aria-label="Navegar pelos destaques">
-          {readyBackdrop === slideKey(item) && <ActiveLogo key={slideKey(item)} item={item} />}
-          <button type="button" aria-label="Destaque anterior"
-            onClick={() => setCurrent((active + slides.length - 1) % slides.length)}>
-            <ChevronLeft size={19} aria-hidden="true" />
-          </button>
-          <span className="hero-count" aria-hidden="true">
-            {twoDigits(active + 1)}<small>/ {twoDigits(slides.length)}</small>
-          </span>
-          <div className="hero-dots">
-            {slides.map((slide, index) => (
-              <button key={slideKey(slide)} type="button"
-                aria-label={`Destaque ${index + 1} de ${slides.length}: ${getTitle(slide)}`}
-                aria-current={index === active ? "true" : undefined}
-                onClick={() => setCurrent(index)}><span className="hero-dot-track" aria-hidden="true">{index === active && <span key={activeKey} className="hero-dot-fill" />}</span></button>
-            ))}
-          </div>
-          <button type="button" aria-label="Próximo destaque"
-            onClick={() => setCurrent((active + 1) % slides.length)}>
-            <ChevronRight size={19} aria-hidden="true" />
-          </button>
-        </div>
-      )}
-    </div>
+    {slides.length > 1 && <>
+      <button className="hero-side-arrow hero-previous" type="button" aria-label="Destaque anterior" onClick={() => setCurrent((active + slides.length - 1) % slides.length)}><ChevronLeft size={24}/></button>
+      <button className="hero-side-arrow hero-next" type="button" aria-label="Próximo destaque" onClick={() => setCurrent((active + 1) % slides.length)}><ChevronRight size={24}/></button>
+      <div className="hero-bottom"><div className="hero-progress" role="group" aria-label="Navegar pelos destaques">
+        {slides.map((slide, index) => <button key={slideKey(slide)} type="button" aria-label={`Destaque ${index + 1} de ${slides.length}: ${getTitle(slide)}`} aria-current={index === active ? "true" : undefined} onClick={() => setCurrent(index)}><span className="hero-dot-track" aria-hidden="true">{index === active && <span key={activeKey} className="hero-dot-fill" />}</span></button>)}
+      </div></div>
+    </>}
+    {previewAvailable && <button type="button" className="hero-mute" aria-label={muted ? "Ativar som da prévia" : "Silenciar prévia"} aria-pressed={!muted} onClick={() => setMuted(value => !value)}>{muted ? <VolumeX size={20}/> : <Volume2 size={20}/>}</button>}
   </section>;
 }

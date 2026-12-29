@@ -34,3 +34,18 @@ it('never substitutes unrelated popular titles and labels the Claro Video fallba
   expect(result.related).toBe(true);
   expect(fetchCategory).toHaveBeenCalledWith(expect.stringContaining('with_watch_providers=167'),1);
 });
+
+it('requests provider-scoped rating and recent shelves instead of sorting a single page locally', async () => {
+  vi.mocked(fetchWatchProviders).mockResolvedValue([provider(8,'Netflix')]);
+  vi.mocked(fetchCategory).mockResolvedValue({results:[],total_pages:1});
+  const netflix = streamingPlatform('netflix')!;
+  await fetchPlatformCatalog(netflix, 'movie', 1, 'rating');
+  await fetchPlatformCatalog(netflix, 'tv', 1, 'recent');
+  const rating = new URLSearchParams(vi.mocked(fetchCategory).mock.calls[0][0].split('?')[1]);
+  const recent = new URLSearchParams(vi.mocked(fetchCategory).mock.calls[1][0].split('?')[1]);
+  expect(rating.get('sort_by')).toBe('vote_average.desc');
+  expect(rating.get('vote_count.gte')).toBe('80');
+  expect(recent.get('sort_by')).toBe('first_air_date.desc');
+  expect(recent.get('first_air_date.lte')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(recent.get('with_watch_providers')).toBe('8');
+});

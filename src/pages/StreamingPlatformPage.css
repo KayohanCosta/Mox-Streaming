@@ -3,3 +3,14 @@
 .platform-tabs{margin-bottom:28px;}
 .platform-grid + .platform-grid{margin-top:40px;}
 .platform-empty{padding:28px 0;color:#b9b0c6;font-size:15px;}
+.platform-page .platform-library { padding-inline:0; padding-top:clamp(105px,8vw,138px); }
+.platform-page .platform-library-header { margin:0 var(--home-gutter) 10px; padding-bottom:15px; border-bottom:1px solid #ffffff12; }
+.platform-page-logo { display:block; width:auto; max-width:clamp(130px,18vw,220px); height:clamp(38px,5vw,64px); object-fit:contain; object-position:left center; filter:brightness(0) invert(1); }
+.platform-page .platform-library-header p { margin-top:8px; font-size:13px; }
+.platform-page .platform-tabs { margin:0 var(--home-gutter) 16px; padding-inline:0; }
+.platform-page .platform-grid { margin-inline:var(--home-gutter); }
+.platform-page .platform-shelves { padding-top:clamp(26px,3vw,44px); }
+.platform-page .platform-shelf { min-height:1px; }
+.platform-page .platform-availability-note { margin:16px var(--home-gutter); color:#c8c0d3; font-size:14px; }
+.platform-page .platform-back-shelves { margin:0 var(--home-gutter) 22px; color:#dfcafa; min-height:44px; font-weight:600; }
+.platform-page .platform-shelf > .catalog-notice { margin-inline:var(--home-gutter); }

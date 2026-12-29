@@ -11,6 +11,7 @@ export const STREAMING_PLATFORMS = [
 ] as const;
 export type StreamingPlatform = typeof STREAMING_PLATFORMS[number];
 export type StreamingType = 'movie' | 'tv';
+export type StreamingSort = 'popular' | 'rating' | 'recent';
 export const streamingPlatform = (slug?: string) => STREAMING_PLATFORMS.find(platform => platform.slug === slug);
 export const platformPath = (platform: StreamingPlatform) => '/category/' + platform.slug;
 export const platformLogo = (platform: StreamingPlatform) => '/platforms/' + platform.slug + '.svg';
@@ -20,7 +21,7 @@ export function platformProviders(platform: StreamingPlatform, entries: Provider
 }
 
 /** Availability metadata only, not a playback or subscription integration. */
-export async function fetchPlatformCatalog(platform: StreamingPlatform, type: StreamingType, page = 1) {
+export async function fetchPlatformCatalog(platform: StreamingPlatform, type: StreamingType, page = 1, sort: StreamingSort = 'popular') {
   const entries = await fetchWatchProviders(type);
   const exact = platformProviders(platform, entries);
   // Claro Video is listed under its own name; don't silently label it Claro TV+.
@@ -31,9 +32,14 @@ export async function fetchPlatformCatalog(platform: StreamingPlatform, type: St
     watch_region: 'BR',
     with_watch_providers: [...new Set(providers.map(p => p.provider_id))].join('|'),
     with_watch_monetization_types: 'flatrate|ads|free',
-    sort_by: 'popularity.desc',
+    sort_by: sort === 'rating' ? 'vote_average.desc' : sort === 'recent' ? (type === 'movie' ? 'primary_release_date.desc' : 'first_air_date.desc') : 'popularity.desc',
     include_adult: 'false',
   });
+  if (sort === 'rating') params.set('vote_count.gte', type === 'movie' ? '80' : '30');
+  if (sort === 'recent') {
+    const dateField = type === 'movie' ? 'primary_release_date' : 'first_air_date';
+    params.set(dateField + '.lte', new Date().toISOString().slice(0, 10));
+  }
   const data = await fetchCategory('discover/' + type + '?' + params, page);
   return { ...data, results: data.results.map(item => ({ ...item, media_type: type })), unavailable: false, related };
 }
