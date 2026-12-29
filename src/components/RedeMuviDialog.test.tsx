@@ -14,7 +14,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it("on a public origin opens the selected episode in the official iframe with interactive controls and blocked popup windows", () => {
+it("on a public origin opens the selected episode in the official iframe with interactive controls and permitted provider popup windows", () => {
   const item:MediaItem = {id:25,media_type:"tv",name:"Droids",poster_path:null,backdrop_path:null,overview:"",vote_average:0,popularity:0};
   const onClose=vi.fn();
   render(<RedeMuviDialog item={item} selection={{season:1,episode:2}} fullscreen onClose={onClose}/>);
@@ -22,12 +22,12 @@ it("on a public origin opens the selected episode in the official iframe with in
   expect(frame).toHaveAttribute("src","https://embed.redemuvi.lat/series/25/1/2?color=B784FA");
   expect(frame).toHaveAttribute("referrerpolicy","strict-origin-when-cross-origin");
   const sandbox=frame.getAttribute("sandbox")?.split(" ") ?? [];
-  expect(sandbox).not.toContain("allow-popups");
-  expect(sandbox).not.toContain("allow-popups-to-escape-sandbox");
+  expect(sandbox).toContain("allow-popups");
+  expect(sandbox).toContain("allow-popups-to-escape-sandbox");
   expect(sandbox).toEqual(expect.arrayContaining(["allow-scripts","allow-same-origin","allow-forms","allow-presentation"]));
   expect(frame).toHaveAttribute("allowfullscreen");
   expect(frame.getAttribute("allow")).toContain("autoplay");
-  expect(screen.getByText("Player externo com anúncios")).toBeInTheDocument();
+  expect(screen.getByText(/Pode abrir uma nova aba/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button",{name:"Tentar outro servidor"}));
   expect(screen.getByTitle("RedeMuvi — Droids")).toHaveAttribute("src","https://embed.redemuviapi.lat/series/25/1/2?color=B784FA");
   fireEvent.click(screen.getByRole("button",{name:"Voltar"}));

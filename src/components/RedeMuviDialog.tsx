@@ -42,11 +42,11 @@ export default function RedeMuviDialog({ item, onClose, selection, fullscreen = 
         </button>}
       </header>
       <iframe key={src} src={src} title={`RedeMuvi — ${title}`}
-        sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation"
         referrerPolicy="strict-origin-when-cross-origin"
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
       <footer>
-        <span>Player externo com anúncios{local && " · O serviço pode bloquear a reprodução no localhost."}</span>
+        <span>Player externo com anúncios &#183; Pode abrir uma nova aba{local && " · O serviço pode bloquear a reprodução no localhost."}</span>
         <button type="button" onClick={() => setBackup(value => !value)}>
           <RefreshCw size={15} aria-hidden="true" />
           {backup ? "Voltar ao principal" : "Tentar outro servidor"}
