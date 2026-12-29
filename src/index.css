@@ -2334,4 +2334,6 @@ html.tv-mode .site-footer .footer-column h2 {font-size:20px}
 html .detail-options-menu:focus { outline: none !important; }
 html .detail-options-menu [role="menuitem"]:is(:focus,:focus-visible,[data-highlighted]) { outline: none !important; outline-offset: 0 !important; background: #ffffff16; box-shadow: inset 0 0 0 2px #fff; }
 .detail-options-menu .detail-options-destructive { color: #ff9a9a; }
+.detail-options-menu [data-disabled] { opacity: .58; cursor: default; box-shadow: none; }
+.detail-options-status { padding: 9px 15px 5px; font-size: 13px; color: #c5becb; }
 .tv-mode .detail-options-menu [role="menuitem"] { min-height: 54px; font-size: 18px; }

@@ -657,19 +657,20 @@ export default function DetailsPage() {
                 <Clapperboard size={19} aria-hidden="true" /> Trailer
               </button>}
               <SaveTitleButton item={details} type={type==="movie"?"movie":"tv"}/>
-              {!canWatch && <p className="detail-source-note" role="status">{sourceChecking ? "Consultando fontes de reprodução." : "Sem fonte de reprodução confirmada na MOX."}</p>}
-              {trailerNotice && !trailerKey && trailerStatus !== "missing" && <p id="trailer-availability" className="trailer-availability" role="status">{trailerStatus === "loading" ? "Buscando trailer…" : <>Não foi possível carregar o trailer. <a href={trailerSearchUrl} target="_blank" rel="noopener noreferrer">Buscar no YouTube</a></>}</p>}
-              {savedProgress && <DropdownMenu.Root modal={false}>
+              <DropdownMenu.Root modal={false}>
                 <DropdownMenu.Trigger className="detail-options-trigger flex items-center justify-center w-10 h-10 rounded-full hover:bg-[#28283a] transition-colors border border-[#28283a] shadow-md" aria-label="Mais op&#231;&#245;es" style={{ marginLeft: 8 }}>
                   <svg width="22" height="22" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="10" cy="16" r="1.5"/></svg>
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
                   <DropdownMenu.Content className="detail-options-menu" data-detail-options-dropdown align="end" sideOffset={8} collisionPadding={12}>
-                    <DropdownMenu.Item onSelect={() => removeWatchProgress(details.id,type==="movie"?"movie":"tv")}>Reiniciar</DropdownMenu.Item>
-                    <DropdownMenu.Item className="detail-options-destructive" onSelect={() => removeWatchProgress(details.id,type==="movie"?"movie":"tv")}>Remover dos Assistidos</DropdownMenu.Item>
+                    {!savedProgress && <DropdownMenu.Label className="detail-options-status">Sem hist&#243;rico neste perfil</DropdownMenu.Label>}
+                    <DropdownMenu.Item disabled={!savedProgress} onSelect={() => removeWatchProgress(details.id,type==="movie"?"movie":"tv")}>Reiniciar</DropdownMenu.Item>
+                    <DropdownMenu.Item disabled={!savedProgress} className="detail-options-destructive" onSelect={() => removeWatchProgress(details.id,type==="movie"?"movie":"tv")}>Remover dos Assistidos</DropdownMenu.Item>
                   </DropdownMenu.Content>
                 </DropdownMenu.Portal>
-              </DropdownMenu.Root>}
+              </DropdownMenu.Root>
+              {!canWatch && <p className="detail-source-note" role="status">{sourceChecking ? "Consultando fontes de reprodução." : "Sem fonte de reprodução confirmada na MOX."}</p>}
+              {trailerNotice && !trailerKey && trailerStatus !== "missing" && <p id="trailer-availability" className="trailer-availability" role="status">{trailerStatus === "loading" ? "Buscando trailer…" : <>Não foi possível carregar o trailer. <a href={trailerSearchUrl} target="_blank" rel="noopener noreferrer">Buscar no YouTube</a></>}</p>}
             </div>
           </div>
         </div>

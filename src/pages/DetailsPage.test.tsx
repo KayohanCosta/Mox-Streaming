@@ -133,3 +133,13 @@ it("opens the progress actions outside the hero so the menu is not clipped",asyn
  await waitFor(()=>expect(screen.queryByRole('menu')).not.toBeInTheDocument());
  await waitFor(()=>expect(trigger).toHaveFocus());
 });
+
+it("keeps the progress menu visible even for titles without watch history",async()=>{
+ render(<MemoryRouter initialEntries={['/details/tv/84958']}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
+ const trigger=await screen.findByRole('button',{name:/Mais op/});
+ trigger.focus();
+ fireEvent.keyDown(trigger,{key:'Enter'});
+ expect(await screen.findByRole('menu')).toBeInTheDocument();
+ expect(screen.getByRole('menuitem',{name:'Reiniciar'})).toHaveAttribute('aria-disabled','true');
+ expect(screen.getByRole('menuitem',{name:'Remover dos Assistidos'})).toHaveAttribute('aria-disabled','true');
+});
