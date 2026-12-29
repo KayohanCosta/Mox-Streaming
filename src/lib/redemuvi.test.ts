@@ -87,3 +87,17 @@ it("distinguishes local previews from public movie and series embeds", () => {
   expect(isRedeMuviDetailPreview("tv", 25)).toBe(true);
   expect(isRedeMuviDetailPreview("tv", 84958)).toBe(false);
 });
+
+it("enables the temporary external player for valid movie and series IDs and restores the default when disabled", () => {
+  vi.stubEnv("VITE_REDEMUVI_EMBED_MODE", "true");
+  try {
+    expect(isRedeMuviDetailPreview("movie", 1003596)).toBe(true);
+    expect(isRedeMuviDetailPreview("tv", 456)).toBe(true);
+    expect(isRedeMuviDetailPreview("person", 456)).toBe(false);
+    expect(isRedeMuviDetailPreview("movie", -1)).toBe(false);
+    vi.stubEnv("VITE_REDEMUVI_EMBED_MODE", "false");
+    expect(isRedeMuviDetailPreview("tv", 456)).toBe(false);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

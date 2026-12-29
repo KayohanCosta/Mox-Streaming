@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import CatalogImage from './CatalogImage';
 import CatalogNotice from './CatalogNotice';
@@ -14,11 +14,13 @@ it('reserves the poster slot only while hiding decorative placeholders from assi
   expect(container.querySelectorAll('.skeleton-card-meta')).toHaveLength(0);
 });
 
-it('keeps image dimensions and lazy loading on failure, and loads a new source when changed', () => {
+it('keeps image dimensions and lazy loading on failure, and loads a new source when changed', async () => {
   const { rerender } = render(<CatalogImage src="/poster.jpg" alt="Título" width={500} height={750}/>);
   const image = screen.getByRole('img', { name: 'Título' });
   expect(image).toHaveAttribute('loading', 'lazy');
   expect(image).toHaveAttribute('decoding', 'async');
+  await waitFor(() => expect(image).toHaveAttribute('src', '/poster.jpg'));
+  expect(image).toHaveAttribute('loading', 'eager');
   fireEvent.error(image);
   expect(image).toHaveAttribute('src', '/placeholder.svg');
   expect(image).toHaveAttribute('width', '500');

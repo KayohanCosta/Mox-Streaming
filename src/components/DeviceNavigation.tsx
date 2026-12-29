@@ -67,7 +67,7 @@ export default function DeviceNavigation() {
     // Do not steal a player's/iframe's focus or the card-return hook's restored focus.
     const recover = () => {
       if (html.dataset.input !== "remote" && !html.classList.contains("tv-mode")) return;
-      if (isPlayer() || document.querySelector('[data-nav-drawer="open"],[data-season-dropdown]')) return;
+      if (isPlayer() || document.querySelector('[data-nav-drawer="open"],[data-season-dropdown],[data-detail-options-dropdown]')) return;
       const root = modal() || document;
       const active = document.activeElement as HTMLElement;
       if (active && active !== document.body && active !== html && root.contains(active)
@@ -97,8 +97,8 @@ export default function DeviceNavigation() {
       const target = event.target as HTMLElement;
       const key = remoteKey(event);
       const tv = html.classList.contains("tv-mode");
-      const seasonDropdown = document.querySelector('[data-season-dropdown]');
-      if (seasonDropdown || (target instanceof HTMLElement && target.closest('.season-picker-trigger') && key === 'Enter')) {
+      const seasonDropdown = document.querySelector('[data-season-dropdown],[data-detail-options-dropdown]');
+      if (seasonDropdown || (target instanceof HTMLElement && target.closest('.season-picker-trigger,.detail-options-trigger') && key === 'Enter')) {
         // Radix owns focus and keyboard navigation while this anchored select is open.
         const normalized = key === 'Back' || (tv && key === 'Backspace') ? 'Escape' : key;
         if (normalized !== event.key && (arrows.includes(normalized) || normalized === 'Enter' || normalized === 'Escape')) {

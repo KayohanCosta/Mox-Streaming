@@ -206,7 +206,7 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
           <span className="profile-avatar-wrap"><ProfileAvatar profile={profile}/>{managing && <span className="profile-pencil" aria-hidden="true"><Pencil size={20}/></span>}</span><span className="profile-name">{profile.pin && <Lock size={13} className="profile-lock" aria-label="Protegido por PIN"/>}{profile.name}{profile.kids && <em className="profile-kids-pill">Kids</em>}</span>
         </button>)}{profiles.length < 5 && <button className="profile-option profile-add" onClick={() => { setEditing({ id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : "profile-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10), name: '', color: profiles.length % PROFILE_COLORS.length }); setDeleting(false); }}><span className="profile-avatar-wrap"><span className="profile-avatar profile-avatar-add"><Plus size={38} strokeWidth={1.5} aria-hidden="true"/></span></span><span className="profile-name">Novo perfil</span></button>}</div>
         <button className={`profile-manage ${managing ? 'profile-primary' : 'profile-secondary'}`} aria-label={managing ? "Concluir edição de perfis" : "Editar perfis"} data-tv-back={managing ? "" : undefined} onClick={() => setManaging(!managing)}>{managing ? 'Concluir' : 'Editar'}</button>
-        
+
       </>}
     </section>{!unlocking && editorModal}{accountsEnabled && <footer className="profile-footer profile-picker-footer"><button type="button" className="profile-signout" onClick={() => void account.signOut()}>Sair da conta</button></footer>}
   </main>;

@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { focusWithoutScroll } from "@/lib/tv-navigation";
 
-export type DetailSection = { id: string; label: string };
+export type DetailSection = { id: string; label: string; action?: ReactNode };
 
 export default function DetailSectionNav({ sections }: { sections: DetailSection[] }) {
-  const [active, setActive] = useState(sections[0]?.id);
-  const ids = sections.map(section => section.id).join(",");
+  const [active, setActive] = useState(sections.find(section => !section.action)?.id);
+  const ids = sections.filter(section => !section.action).map(section => section.id).join(",");
   useEffect(() => {
     const keys = ids.split(",");
     const update = () => {
@@ -25,7 +25,7 @@ export default function DetailSectionNav({ sections }: { sections: DetailSection
   }, [ids]);
 
   return <nav className={`detail-tabs detail-section-nav ${sections.length >= 3 ? "is-tabbed" : "is-anchors"}`} aria-label="Informações do título">
-    {sections.map(({ id, label }) => <a key={id} href={`#detail-${id}`} aria-current={active === id ? "location" : undefined}
+    {sections.map(({ id, label, action }) => action ? <Fragment key={id}>{action}</Fragment> : <a key={id} href={`#detail-${id}`} aria-current={active === id ? "location" : undefined}
       onClick={event => {
         event.preventDefault();
         const section = document.getElementById(`detail-${id}`);

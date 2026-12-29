@@ -1,18 +1,22 @@
 import { defineConfig, loadEnv, type ViteDevServer } from "vite";
 import { createRedeMuvi } from "./server/redemuvi";
+import { createRedeMuviXtreamMiddleware } from "./server/redemuvi-xtream";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { moxPwa } from "./build/pwa";
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode, command }) => {
-  const env = command === "serve" ? loadEnv(mode, process.cwd(), "REDEMUVI_") : {};
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "REDEMUVI_");
   const username = env.REDEMUVI_USERNAME;
   const password = env.REDEMUVI_PASSWORD;
+  const redeMuviXtreamUsername = env.REDEMUVI_XTREAM_USERNAME;
+  const redeMuviXtreamPassword = env.REDEMUVI_XTREAM_PASSWORD;
   return {
     define: {
       "import.meta.env.VITE_REDEMUVI_ACTIVE": JSON.stringify(Boolean(username && password)),
+      "import.meta.env.VITE_REDEMUVI_XTREAM_ACTIVE": JSON.stringify(Boolean(redeMuviXtreamUsername && redeMuviXtreamPassword)),
     },
     server: {
       host: mode === "development" && process.env.VITE_ADDON_LOCAL_TEST === "1" ? "127.0.0.1" : "::",
@@ -44,7 +48,11 @@ export default defineConfig(({ mode, command }) => {
     plugins: [react(), moxPwa(), mode === "development" && componentTagger(), {
       name: "mox-redemuvi-local",
       configureServer(server: ViteDevServer) {
-        server.middlewares.use("/api/redemuvi", createRedeMuvi({ username, password }));
+        server.middlewares.use("/api/redemuvi-catalog", createRedeMuvi({ username, password }));
+        server.middlewares.use("/api/redemuvi", createRedeMuviXtreamMiddleware({
+          username: redeMuviXtreamUsername,
+          password: redeMuviXtreamPassword,
+        }));
       },
     }].filter(Boolean),
     resolve: {

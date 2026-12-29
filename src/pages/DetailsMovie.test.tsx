@@ -24,13 +24,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("offers the platform lookup rather than an active Watch button when no movie source is listed", async () => {
+it("keeps the Assistir action available when no movie source is confirmed", async () => {
   vi.stubGlobal("fetch",vi.fn(async()=>Response.json({languages:[{id:"pt",available:false},{id:"en",available:false}]})));
-  render(<MemoryRouter initialEntries={["/details/movie/1003596"]}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
+  const {container}=render(<MemoryRouter initialEntries={["/details/movie/1003596"]}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
   await screen.findByText("Sem fonte de reprodução confirmada na MOX.");
-  expect(screen.queryByRole("button",{name:"Assistir"})).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button",{name:"Onde assistir"}));
-  expect(screen.getByRole("heading",{name:"Onde assistir"})).toHaveFocus();
+  fireEvent.click(screen.getByRole("button",{name:"Assistir"}));
+  expect(container.querySelector(".mox-player")).toBeInTheDocument();
 });
 
 it("opens the original player before Trailer, retries only RedeMuvi and loads the movie on authorization", async () => {
@@ -38,7 +37,7 @@ it("opens the original player before Trailer, retries only RedeMuvi and loads th
   const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
   vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
-  const movie = "/api/redemuvi/v1/tmdb/movie/1003596";
+  const movie = "/api/redemuvi-catalog/v1/tmdb/movie/1003596";
   const stream = movie + "/stream?language=pt";
   let authorized = false;
   const request = vi.fn(async (path: string, options?: RequestInit) => {
@@ -57,6 +56,7 @@ it("opens the original player before Trailer, retries only RedeMuvi and loads th
   );
   const watch = await screen.findByRole("button", { name: "Assistir" });
   expect(watch.nextElementSibling).toBe(await screen.findByRole("button", { name: "Trailer" }));
+  await waitFor(() => expect(request.mock.calls.some(([path]) => path === movie)).toBe(true));
   expect(request.mock.calls.some(([path]) => path === stream)).toBe(false);
   fireEvent.click(watch);
   expect(container.querySelector(".mox-player")).toBeInTheDocument();

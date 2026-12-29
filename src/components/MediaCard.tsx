@@ -88,7 +88,7 @@ function PosterMediaCard({ item, type, rank, unavailable = false, showSeasons = 
       </div>
     </Link>
     <div className="title-card-actions">
-      <Link to={destination} className="card-watch-link" aria-label={href?.includes("resume=1") ? `Continuar ${title}` : `Ver opções para assistir a ${title}`} title={href?.includes("resume=1") ? "Continuar assistindo" : "Onde assistir"}><Play size={15} fill="currentColor" aria-hidden="true"/></Link>
+      <Link to={destination} className="card-watch-link" aria-label={href?.includes("resume=1") ? `Continuar ${title}` : `Assistir a ${title}`} title={href?.includes("resume=1") ? "Continuar assistindo" : "Assistir"}><Play size={15} fill="currentColor" aria-hidden="true"/></Link>
       <SaveTitleButton item={item} type={type==="movie"?"movie":"tv"} compact/>
     </div>
     <span className="card-focus-title" aria-hidden="true">{title}</span>

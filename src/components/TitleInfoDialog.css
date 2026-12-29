@@ -1,0 +1,33 @@
+.title-info-overlay { position: fixed; inset: 0; z-index: 100; background: rgba(5,4,9,.78); animation: title-info-fade .18s ease-out; }
+.title-info-dialog { position: fixed; z-index: 101; top: 50%; left: 50%; transform: translate(-50%,-50%); width: min(960px,calc(100vw - 48px)); max-height: calc(100vh - 64px); max-height: calc(100dvh - 64px); display: flex; flex-direction: column; color: #f8f6fb; background: #14111b; border: 1px solid #ffffff20; border-radius: 22px; box-shadow: 0 24px 90px #000b; overflow: hidden; animation: title-info-in .22s ease-out; }
+.title-info-heading { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 25px 32px 20px; border-bottom: 1px solid #ffffff14; background: linear-gradient(135deg,#21162e,#14111b 75%); }
+.title-info-kicker { color: #cbb3e4; font-size: 12px; font-weight: 650; }
+.title-info-heading h2 { margin: 5px 0 0; font-size: clamp(23px,3vw,34px); font-weight: 750; line-height: 1.16; overflow-wrap: anywhere; letter-spacing: -.03em; }
+.title-info-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #ffffff25; border-radius: 50%; color: #fff; background: #ffffff08; transition: background .15s; }
+.title-info-close:hover { background: #ffffff20; }
+.title-info-close:focus-visible, html[data-input="remote"] .title-info-close:focus { outline: 2px solid #fff; outline-offset: 3px; }
+.title-info-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 25px 32px 32px; scrollbar-width: thin; scrollbar-color: #61526c transparent; }
+.title-info-dialog .title-info-body > section { background: transparent; border: 0; border-radius: 0; margin: 0; padding: 0 0 25px; }
+.title-info-dialog .title-info-body > section + section { padding-top: 25px; border-top: 1px solid #ffffff15; }
+.title-info-dialog .title-info-body > section:last-child { padding-bottom: 0; }
+.title-info-dialog .detail-panel-heading { margin-bottom: 14px; }
+.title-info-dialog .detail-panel-heading h2,.title-info-synopsis h2 { font-size: clamp(19px,2vw,23px); font-weight: 680; letter-spacing: -.015em; margin: 0 0 12px; }
+.title-info-dialog .detail-panel-heading h2 { margin: 0; }
+.title-info-dialog .title-info-synopsis p { margin: 0; color: #d7cfdf; max-width: 78ch; font-size: 16px; line-height: 1.65; }
+.title-info-dialog .credit-person { flex-basis: clamp(106px,13vw,142px); }
+.title-info-dialog .credit-track { margin: 0 -5px; padding: 5px 5px 12px; }
+.title-info-dialog .row-arrows button { min-height: 40px; min-width: 40px; }
+.title-info-dialog .detail-facts dl { grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); }
+@keyframes title-info-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes title-info-in { from { opacity: 0; transform: translate(-50%,-48%) scale(.985); } to { opacity: 1; transform: translate(-50%,-50%) scale(1); } }
+@media(max-width: 600px) {
+  .title-info-dialog { width: calc(100vw - 20px); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); border-radius: 16px; }
+  .title-info-heading { padding: 18px 18px 15px; }
+  .title-info-body { padding: 18px 18px 24px; }
+  .title-info-dialog .credit-person { flex-basis: 110px; }
+}
+.tv-mode .title-info-dialog { width: min(1120px,88vw); max-height: 85vh; }
+.tv-mode .title-info-heading { padding: 28px 36px 22px; }
+.tv-mode .title-info-close,.tv-mode .title-info-dialog .row-arrows button { min-width: 54px; min-height: 54px; }
+.tv-mode .title-info-dialog .title-info-synopsis p { font-size: 19px; }
+@media(prefers-reduced-motion: reduce) { .title-info-overlay,.title-info-dialog { animation: none; } .title-info-close { transition: none; } }

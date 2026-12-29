@@ -49,6 +49,7 @@ Abra `http://localhost:8081/acervo`. O serviço Python atende apenas em `127.0.0
 | `VITE_CATALOG_API_URL` | API de catálogo do Supabase; há um valor de exemplo em `.env.example`. |
 | `VITE_PLAYBACK_API_URL` | API pública de reprodução, **somente quando validada**. |
 | `VITE_ADDON_LOCAL_TEST=1` | Habilita rotas e proxy locais do addon em desenvolvimento; não habilita o addon no build de produção. |
+| `REDEMUVI_XTREAM_USERNAME` / `REDEMUVI_XTREAM_PASSWORD` | Credenciais Xtream Codes RedeMuvi; configure somente no servidor (Vercel ou `.env` local), nunca em variáveis `VITE_`. |
 
 Variáveis `VITE_` ficam expostas no JavaScript enviado ao navegador. Não coloque nelas cookies, tokens privados ou chaves de serviço. Arquivos `.env*` locais e `.local/` são ignorados pelo Git.
 

@@ -28,6 +28,35 @@ describe("movie language switching",()=>{
   fireEvent.click(screen.getByRole("button",{name:"Faixa de áudio"}));
   expect(screen.getByRole("button",{name:/English.*Indisponível/})).toBeDisabled();
  });
+ it("shows both quality and audio controls for HLS streams with separate quality variants",async()=>{
+  const {container}=render(<IPTVPlayer contentTitle="Filme" source="movie" getStreamUrl={async()=>({
+   url:"https://cdn.example/sd",
+   format:"hls",
+   variants:[
+    {quality:"720p HD",url:"https://cdn.example/sd",format:"hls"},
+    {quality:"540p",url:"https://cdn.example/ld",format:"hls"},
+    {quality:"360p SD",url:"https://cdn.example/fd",format:"hls"},
+   ],
+  })}/>);
+  await waitFor(()=>expect(container.querySelector("video")).not.toBeNull());
+  expect(screen.getByRole("button",{name:"Faixa de áudio"})).toBeInTheDocument();
+  const qualityBtn=await screen.findByRole("button",{name:"Qualidade do vídeo"});
+  fireEvent.click(qualityBtn);
+  expect(screen.getByRole("menuitemradio",{name:/720p HD/})).toHaveAttribute("aria-checked","true");
+  expect(screen.getByRole("menuitemradio",{name:/540p/})).toBeInTheDocument();
+  expect(screen.getByRole("menuitemradio",{name:/360p SD/})).toBeInTheDocument();
+ });
+ it("automatically falls back to the next server when the primary video errors",async()=>{
+  const {container}=render(<IPTVPlayer contentTitle="Série" source="tv" season={1} episode={1} getStreamUrl={async()=>({
+   url:"https://broken.example/video.mp4",
+   format:"mp4",
+   fallbacks:[{url:"https://working.example/video.mp4",format:"mp4",name:"dbonline"}],
+  })}/>);
+  await waitFor(()=>expect(container.querySelector("video")?.getAttribute("src")).toBe("https://broken.example/video.mp4"));
+  fireEvent.error(container.querySelector("video")!);
+  await waitFor(()=>expect(container.querySelector("video")?.getAttribute("src")).toBe("https://working.example/video.mp4"));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+ });
 });
 
 describe("episode playback lifecycle",()=>{

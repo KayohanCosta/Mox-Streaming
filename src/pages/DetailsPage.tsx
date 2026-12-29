@@ -1,3 +1,4 @@
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useTitleSynopsis } from "@/hooks/useTitleSynopsis";
 import { useTitleTrailer } from "@/hooks/useTitleTrailer";
 import WhereToWatch from "@/components/WhereToWatch";
@@ -19,12 +20,12 @@ import ContentRow from "@/components/ContentRow";
 import SiteFooter from "@/components/SiteFooter";
 import Navbar from "@/components/Navbar";
 import { Baby, Star, Clock, Calendar, Play, X, Clapperboard, ArrowDown, ArrowLeft, Loader2, Ticket, Info } from "lucide-react";
-import IPTVPlayer from "@/components/IPTVPlayer";
+import IPTVPlayer, { type ResolvedStream } from "@/components/IPTVPlayer";
 import { saveWatchProgress, getWatchProgress, removeWatchProgress, useWatchProgress } from "@/hooks/useWatchProgress";
 import { CONTENT_UNAVAILABLE_MESSAGE, fetchMovieSources, resolveMovieStream, fetchSeriesSources, resolveEpisodeStream, prepareEpisodeStream, prepareMovieStream, type SeriesSources, type MovieLanguage, type MovieLanguageOption } from "@/lib/redecanais";
 import { isRedeMuviDetailPreview, redeMuviMovieAPI } from "@/lib/redemuvi";
-import TitleCredits from "@/components/TitleCredits";
-import TitleFacts, { titleFacts } from "@/components/TitleFacts";
+import { redeMuviXtreamActive, fetchRedeMuviXtreamMovie, resolveRedeMuviXtreamMovieCandidates, fetchRedeMuviXtreamTvMetadata, resolveRedeMuviXtreamEpisodeCandidates } from "@/lib/redemuvi-xtream";
+import TitleInfoDialog from "@/components/TitleInfoDialog";
 import DetailSectionNav from "@/components/DetailSectionNav";
 import DetailSynopsis from "@/components/DetailSynopsis";
 import { groupWatchProviderSections, recentCinemaRelease } from "@/lib/watch-providers";
@@ -46,22 +47,16 @@ interface PlayerState {
 
 const localAddonTest = import.meta.env.DEV && import.meta.env.VITE_ADDON_LOCAL_TEST === "1";
 
-function isMissingPlaybackSource(error: unknown) {
-  if (!(error instanceof Error)) return false;
-  const code = (error as Error & {code?: string; status?: number}).code;
-  return (error as Error & {status?: number}).status === 404 || Boolean(code && ["tmdb_not_mapped","series_not_found","episodes_not_found","episode_unavailable","language_unavailable","item_not_found","ambiguous_episode","ambiguous_series","series_list_required"].includes(code));
-}
-
 export default function DetailsPage() {
   const { type, id } = useParams<{ type: string; id: string }>();
   const embedPreview = isRedeMuviDetailPreview(type, Number(id));
-  const redeMovie = type === "movie" && Boolean(redeMuviMovieAPI);
+  const useRedeMuviXtream = redeMuviXtreamActive && !embedPreview && !localAddonTest;
+  const redeMovie = type === "movie" && Boolean(redeMuviMovieAPI) && !useRedeMuviXtream && !embedPreview;
   const [localAddonMovie,setLocalAddonMovie] = useState(false);
   const [localAddonTV,setLocalAddonTV] = useState(false);
   const [localProbeResolvedKey,setLocalProbeResolvedKey] = useState<string|null>(null);
   const [seriesLookupResolvedKey,setSeriesLookupResolvedKey] = useState<string|null>(null);
   const [movieLookupResolvedKey,setMovieLookupResolvedKey] = useState<string|null>(null);
-  const [movieLookupFailed,setMovieLookupFailed]=useState(false);
   const [searchParams]=useSearchParams();
   const resumeRequest=useRef("");
   const navigate = useNavigate();
@@ -70,6 +65,11 @@ export default function DetailsPage() {
   const playerOrigin = useRef<HTMLElement | null>(null);
   const enteredTitle = useRef("");
   const [details, setDetails] = useState<MediaDetails | null>(null);
+  const redeMuviXtreamLookup = useMemo(() => details?.id === Number(id) ? {
+    title: getTitle(details),
+    originalTitle: details.original_title || details.original_name,
+    year: getYear(details),
+  } : undefined, [details, id]);
   const {synopsis, loading: synopsisLoading} = useTitleSynopsis(details?.id === Number(id) ? details : null, type === "movie" ? "movie" : "tv");
   useEffect(()=>{if(details?.id===Number(id))setPageMetadata(getTitle(details), `/details/${type}/${id}`, synopsis?.text || details.overview, details.backdrop_path ? backdropUrl(details.backdrop_path, "w780") : undefined);},[details,id,type,synopsis?.text]);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
@@ -130,7 +130,7 @@ export default function DetailsPage() {
 
   useEffect(() => {
     setLocalAddonMovie(false);
-    if (redeMovie || !localAddonTest || type !== "movie" || !id) return;
+    if (embedPreview || redeMovie || !localAddonTest || type !== "movie" || !id) return;
     const controller = new AbortController();
     void fetch(`/addon-local/catalog/movie/${id}`, {signal:controller.signal})
       .then(response=>response.ok?response.json():null)
@@ -140,11 +140,11 @@ export default function DetailsPage() {
         void fetch(`/addon-local/resolve/movie/${id}`, {signal:controller.signal}).catch(()=>{});
       }).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setLocalProbeResolvedKey(`${type}:${id}`);});
     return () => controller.abort();
-  }, [id,type,redeMovie]);
+  }, [id,type,redeMovie,embedPreview]);
 
   useEffect(() => {
     setLocalAddonTV(false);
-    if (!localAddonTest || type !== "tv" || !id || !details || details.id !== Number(id)) return;
+    if (embedPreview || !localAddonTest || type !== "tv" || !id || !details || details.id !== Number(id)) return;
     const controller = new AbortController();
     const params=new URLSearchParams({title:getTitle(details),original_title:details.original_name||"",year:getYear(details)});
     void fetch(`/addon-local/catalog/tv/${id}?${params}`, {signal:controller.signal})
@@ -153,30 +153,48 @@ export default function DetailsPage() {
       .catch(()=>{})
       .finally(()=>{if(!controller.signal.aborted)setLocalProbeResolvedKey(`${type}:${id}`);});
     return () => controller.abort();
-  }, [id,type,details,sourceRetry]);
+  }, [id,type,details,sourceRetry,embedPreview]);
 
   useEffect(() => {
     setAudioOptions(undefined);
     setMovieLookupResolvedKey(null);
-    setMovieLookupFailed(false);
-    if (type !== "movie" || !id || embedPreview) return;
+    if (type !== "movie" || !id || embedPreview || !redeMuviXtreamLookup) return;
     if (localAddonMovie) {
       setAudioOptions([{id:"pt",available:true,label:"Português (Dublado)",version:"dublado",audio_language:"pt"}]);
       setMovieLookupResolvedKey(id);
       return;
     }
     const controller = new AbortController();
+    if (useRedeMuviXtream) {
+      fetchRedeMuviXtreamMovie(Number(id), undefined, controller.signal, redeMuviXtreamLookup)
+        .then((res) => {
+          if (controller.signal.aborted) return;
+          const hasAny = res.streams.length > 0;
+          const langs = new Set(res.streams.map((s) => (s.language || "").toLowerCase()));
+          const hasPt = hasAny && (langs.size === 0 || langs.has("") || [...langs].some((l) => l.startsWith("pt")));
+          const hasEn = hasAny && (langs.size === 0 || langs.has("") || [...langs].some((l) => l.startsWith("en")));
+          setAudioOptions([
+            { id: "pt", available: hasPt || hasAny, label: "Português (Dublado)", version: "dublado", audio_language: "pt" },
+            { id: "en", available: hasEn || hasAny, label: "Original (Legendado)", version: "legendado", audio_language: "en" },
+          ]);
+        })
+        .catch(() => { /* No confirmed source: show the platform lookup instead. */ })
+        .finally(() => { if (!controller.signal.aborted) setMovieLookupResolvedKey(id); });
+      return () => controller.abort();
+    }
     fetchMovieSources(Number(id), controller.signal)
       .then((data) => { if (!controller.signal.aborted) setAudioOptions(data.languages); })
-      .catch((error: unknown) => { if (!controller.signal.aborted && !isMissingPlaybackSource(error)) setMovieLookupFailed(true); })
+      .catch(() => { /* No confirmed source: show the platform lookup instead. */ })
       .finally(() => { if (!controller.signal.aborted) setMovieLookupResolvedKey(id); });
     return () => controller.abort();
-  }, [id, type, localAddonMovie, sourceRetry, embedPreview]);
+  }, [id, type, details, redeMuviXtreamLookup, localAddonMovie, sourceRetry, embedPreview, useRedeMuviXtream]);
 
   useEffect(() => {
     if (!id || !type) return;
     let active=true;setLoading(true);setDetailsError(false);
     setPlayer({ open: false, tab: "iptv-1", source: "iptv-1" });
+    setSelectedSeason(1);
+    setEpisodes([]);
     fetchDetails(Number(id), type as "movie" | "tv")
       .then((data) => {
         if(!active)return;setDetails(data);
@@ -225,12 +243,47 @@ export default function DetailsPage() {
         .finally(()=>{if(!controller.signal.aborted)setSeriesLookupResolvedKey(lookupKey);});
       return ()=>controller.abort();
     }
+    if (useRedeMuviXtream) {
+      fetchRedeMuviXtreamTvMetadata(Number(id), controller.signal, redeMuviXtreamLookup)
+        .then((res) => {
+          if (controller.signal.aborted) return;
+          const mapped: SeriesSources["episodes"] = [];
+          const meta = res.data;
+          if (meta?.seasons && Array.isArray(meta.seasons)) {
+            for (const s of meta.seasons) {
+              const sNum = Number(s.season_number ?? s.season ?? 0);
+              if (!sNum || !Array.isArray(s.episodes)) continue;
+              for (const ep of s.episodes) {
+                const eNum = Number(ep.episode_number ?? ep.episode ?? 0);
+                if (!eNum) continue;
+                const epLang = (ep.lang ?? "").toLowerCase();
+                const langs: MovieLanguage[] = epLang.startsWith("en") ? ["en"] : ["pt"];
+                for (const language of langs) {
+                  mapped.push({ season: sNum, episode: eNum, language, page_url: "" });
+                }
+              }
+            }
+          } else if (meta?.episodes && Array.isArray(meta.episodes)) {
+            for (const ep of meta.episodes) {
+              const sNum = ep.season ?? ep.season_number ?? null;
+              const eNum = Number(ep.episode ?? ep.episode_number ?? 0);
+              if (!eNum) continue;
+              const epLang = (ep.language ?? ep.lang ?? "").toLowerCase();
+              mapped.push({ season: sNum === null ? null : Number(sNum), episode: eNum, language: epLang.startsWith("en") ? "en" : "pt", page_url: "" });
+            }
+          }
+          setSeriesSources({ tmdb_id: Number(id), title: getTitle(details), episodes: mapped, numbering: "season" });
+        })
+        .catch(() => { /* Direct episode resolution still works on click. */ })
+        .finally(() => { if (!controller.signal.aborted) setSeriesLookupResolvedKey(lookupKey); });
+      return () => controller.abort();
+    }
     fetchSeriesSources(Number(id), {title:getTitle(details),original_title:details.original_name,year:getYear(details)}, controller.signal)
       .then(data=>{if (!controller.signal.aborted) setSeriesSources(data);})
-      .catch((error: unknown)=>{ if(!controller.signal.aborted && !isMissingPlaybackSource(error))setSeriesLookupError("Não foi possível consultar as fontes de reprodução."); })
+      .catch(()=>{ /* A lista pode falhar enquanto a resolução direta ainda funciona. */ })
       .finally(()=>{if(!controller.signal.aborted)setSeriesLookupResolvedKey(lookupKey);});
     return ()=>controller.abort();
-  }, [id,type,details,localAddonTV,localProbeResolvedKey,sourceRetry,embedPreview]);
+  }, [id,type,details,redeMuviXtreamLookup,localAddonTV,localProbeResolvedKey,sourceRetry,embedPreview,useRedeMuviXtream]);
   useEffect(() => {
     if (localAddonTest && type === "tv" && localProbeResolvedKey === `${type}:${id}` && !localAddonTV) {
       setPlayer(current => current.open ? {...current, open:false} : current);
@@ -273,12 +326,14 @@ export default function DetailsPage() {
   const episodeHasSource = useCallback((season: number, episode: number) => {
     if (embedPreview) return true;
     if (seriesSources?.tmdb_id !== Number(id)) return false;
+    if (useRedeMuviXtream && seriesSources.episodes.length === 0) return true;
     return sourceIndex.has(`${season}:${episode}`) || sourceIndex.has(`null:${absoluteEpisode(season, episode)}`);
-  }, [embedPreview, seriesSources, id, absoluteEpisode, sourceIndex]);
-  const movieHasSource = embedPreview || (movieLookupResolvedKey === id && !!audioOptions?.some(option => option.available && (option.id === "pt" || option.id === "en")));
-  const canOpenPlayer = type === "movie" ? movieHasSource : embedPreview || (seriesSources?.tmdb_id === Number(id) && seriesSources.episodes.some(source => source.language === "pt" || source.language === "en"));
-  const openPlayer = useCallback((seasonNum?: number, episodeNum?: number, resume = true) => {
-    if (!details || !canOpenPlayer) return;
+  }, [embedPreview, useRedeMuviXtream, seriesSources, id, absoluteEpisode, sourceIndex]);
+  const movieHasSource = embedPreview || (useRedeMuviXtream && movieLookupResolvedKey !== id) || (movieLookupResolvedKey === id && !!audioOptions?.some(option => option.available && (option.id === "pt" || option.id === "en")));
+  const tvPending = useRedeMuviXtream && type === "tv" && seriesLookupResolvedKey !== `${id}:${localAddonTV ? "addon" : "legacy"}`;
+  const canOpenPlayer = type === "movie" ? movieHasSource : embedPreview || tvPending || (seriesSources?.tmdb_id === Number(id) && (useRedeMuviXtream || seriesSources.episodes.some(source => source.language === "pt" || source.language === "en")));
+  const openPlayer = useCallback((seasonNum?: number, episodeNum?: number, resume = true, allowUnlisted = false) => {
+    if (!details || (!canOpenPlayer && !allowUnlisted)) return;
     transitionRef.current+=1;
     setStartedKey("");
     const mediaType=type === "movie" ? "movie" : "tv";
@@ -315,7 +370,19 @@ export default function DetailsPage() {
     return () => document.removeEventListener("keydown", escape);
   }, [player.open, redeMovie, closePlayer, embedPreview]);
   const getPlayerUrl = useCallback(
-    async (_source: string, seasonNum?: number, episodeNum?: number, language: MovieLanguage = "pt", signal?: AbortSignal): Promise<string> => {
+    async (_source: string, seasonNum?: number, episodeNum?: number, language: MovieLanguage = "pt", signal?: AbortSignal): Promise<ResolvedStream> => {
+      if (useRedeMuviXtream) {
+        if (type === "movie") {
+          const candidates = await resolveRedeMuviXtreamMovieCandidates(Number(id), language, signal, redeMuviXtreamLookup);
+          const [primary, ...rest] = candidates;
+          return { url: primary.url, format: primary.format, variants: primary.variants, name: primary.name, fallbacks: rest };
+        }
+        const targetSeason = seasonNum ?? selectedSeason ?? 1;
+        const targetEpisode = episodeNum ?? 1;
+        const candidates = await resolveRedeMuviXtreamEpisodeCandidates(Number(id), targetSeason, targetEpisode, language, signal, redeMuviXtreamLookup);
+        const [primary, ...rest] = candidates;
+        return { url: primary.url, format: primary.format, variants: primary.variants, name: primary.name, fallbacks: rest };
+      }
       if (localAddonMovie) {
         if (language !== "pt") throw new Error("Esta versão de teste está disponível apenas em português.");
         return `/addon-local/stream/movie/${id}`;
@@ -330,16 +397,22 @@ export default function DetailsPage() {
       if (!details || seasonNum === undefined || episodeNum === undefined) throw new Error("Selecione uma temporada e um episódio.");
       return resolveEpisodeStream(Number(id),seasonNum,episodeNum,language,
         {title:getTitle(details),original_title:details.original_name,year:getYear(details)},absoluteEpisode(seasonNum,episodeNum),signal);
-    },[id,type,details,absoluteEpisode,localAddonMovie,localAddonTV,seriesSources]
+    },[id,type,details,absoluteEpisode,localAddonMovie,localAddonTV,seriesSources,useRedeMuviXtream,selectedSeason,redeMuviXtreamLookup]
   );
-  const prepareLanguage=useCallback((language:MovieLanguage,signal?:AbortSignal)=>{
+  const prepareLanguage=useCallback((language:MovieLanguage,signal?:AbortSignal): Promise<ResolvedStream>=>{
+    if(useRedeMuviXtream){
+      if(type==="movie")return resolveRedeMuviXtreamMovieCandidates(Number(id),language,signal,redeMuviXtreamLookup).then(([p,...r])=>({url:p.url,format:p.format,variants:p.variants,name:p.name,fallbacks:r}));
+      const targetSeason = player.seasonNum ?? selectedSeason ?? 1;
+      const targetEpisode = player.episodeNum ?? 1;
+      return resolveRedeMuviXtreamEpisodeCandidates(Number(id),targetSeason,targetEpisode,language,signal,redeMuviXtreamLookup).then(([p,...r])=>({url:p.url,format:p.format,variants:p.variants,name:p.name,fallbacks:r}));
+    }
     if(localAddonMovie)return language==="pt"?Promise.resolve(`/addon-local/stream/movie/${id}`):Promise.reject(new Error("Idioma indisponível."));
     if(localAddonTV)return player.seasonNum&&player.episodeNum&&seriesSources?.episodes.some(item=>item.season===player.seasonNum&&item.episode===player.episodeNum&&item.language===language)?Promise.resolve(`/addon-local/stream/tv/${id}/${player.seasonNum}/${player.episodeNum}`):Promise.reject(new Error("Idioma indisponível."));
     if(localAddonTest&&type==="tv")return Promise.reject(new Error(CONTENT_UNAVAILABLE_MESSAGE));
     if(type==="movie")return prepareMovieStream(Number(id),language,signal);
     if(!details||player.seasonNum===undefined||player.episodeNum===undefined)return Promise.reject(new Error("Selecione um episódio."));
     return prepareEpisodeStream(Number(id),player.seasonNum,player.episodeNum,language,{title:getTitle(details),original_title:details.original_name,year:getYear(details)},absoluteEpisode(player.seasonNum,player.episodeNum),signal);
-  },[id,type,details,player.seasonNum,player.episodeNum,absoluteEpisode,localAddonMovie,localAddonTV,seriesSources]);
+  },[id,type,details,player.seasonNum,player.episodeNum,absoluteEpisode,localAddonMovie,localAddonTV,seriesSources,useRedeMuviXtream,selectedSeason,redeMuviXtreamLookup]);
   const recordProgress = useCallback((position: {currentTime:number;duration:number;language:MovieLanguage;completed:boolean}) => {
     if (!details) return;
     playbackLanguageRef.current=position.language;
@@ -367,6 +440,7 @@ export default function DetailsPage() {
   },[findNextEpisode,player.open,type,embedPreview]);
   const prepareEpisode=useCallback((season:number,episode:number,language:MovieLanguage=playbackLanguageRef.current,force=false)=>{
     if(!details)return Promise.resolve(false);
+    if(useRedeMuviXtream)return Promise.resolve(true);
     if(localAddonTV){
       if(!seriesSources?.episodes.some(item=>item.season===season&&item.episode===episode&&item.language===language))return Promise.resolve(false);
       return fetch(`/addon-local/resolve/tv/${id}/${season}/${episode}`).then(response=>response.ok).catch(()=>false);
@@ -379,9 +453,9 @@ export default function DetailsPage() {
       .then(()=>true).catch(()=>{entry.expires=Date.now()+30_000;return false;});
     if(warmRequests.current.size>=24)warmRequests.current.delete(warmRequests.current.keys().next().value!);
     warmRequests.current.set(key,entry);return entry.promise;
-  },[details,id,absoluteEpisode,localAddonTV,seriesSources]);
+  },[details,id,absoluteEpisode,localAddonTV,seriesSources,useRedeMuviXtream]);
   useEffect(()=>{
-    if(embedPreview||player.open||!details||details.id!==Number(id))return;
+    if(embedPreview||useRedeMuviXtream||player.open||!details||details.id!==Number(id))return;
     if(type==="movie"){
       if(localAddonMovie)return;
       if(!audioOptions?.some(option=>option.id==="pt"&&option.available))return;
@@ -396,7 +470,7 @@ export default function DetailsPage() {
     const available=seriesSources.episodes.filter(e=>(e.season===season&&e.episode===episode)||(e.season===null&&e.episode===absolute));
     const language=previous?.language||(available.some(e=>e.language==="pt")?"pt":"en");
     void prepareEpisode(season,episode,language);
-  },[player.open,details,id,type,audioOptions,seriesSources,selectedSeason,absoluteEpisode,prepareEpisode,localAddonMovie,embedPreview]);
+  },[player.open,details,id,type,audioOptions,seriesSources,selectedSeason,absoluteEpisode,prepareEpisode,localAddonMovie,embedPreview,useRedeMuviXtream]);
   const activeLanguage=savedProgress?.season===player.seasonNum&&savedProgress?.episode===player.episodeNum?savedProgress?.language||player.language||"pt":player.language||"pt";
   const nextNearEnd=!!savedProgress?.duration&&savedProgress.duration-(savedProgress.currentTime||0)<=120;
   useEffect(()=>{
@@ -422,7 +496,10 @@ export default function DetailsPage() {
   const selectEpisode=useCallback((season:number,episode:number)=>{
     setSelectedSeason(season);void loadSeasonIntoList(season);openPlayer(season,episode);
   },[loadSeasonIntoList,openPlayer]);
-  const episodeAudioOptions: MovieLanguageOption[] | undefined = type==="tv"&&seriesSources ? (["pt","en"] as const).map(language=>({
+  const episodeAudioOptions: MovieLanguageOption[] | undefined = useRedeMuviXtream ? [
+    { id: "pt", label: "Português (Dublado)", version: "dublado", audio_language: "pt", available: true },
+    { id: "en", label: "Original (Legendado)", version: "legendado", audio_language: details?.original_language || "en", available: true },
+  ] : type==="tv"&&seriesSources ? (["pt","en"] as const).map(language=>({
     id:language,label:language==="pt"?"Português (Dublado)":"Original (Legendado)",version:language==="pt"?"dublado":"legendado",audio_language:language==="pt"?"pt":details?.original_language || "original",
     available:seriesSources.episodes.some(e=>e.language===language&&((e.season===player.seasonNum&&e.episode===player.episodeNum)||(e.season===null&&e.episode===absoluteEpisode(player.seasonNum||1,player.episodeNum||1))))
   })) : undefined;
@@ -443,36 +520,28 @@ export default function DetailsPage() {
   const year = getYear(details);
   const rating = getRating(details);
   const runtime = details.runtime || (details.episode_run_time?.[0] ?? 0);
-  const directors = (details.credits?.crew ?? []).filter((p) => p.job === "Director");
-  const cast = details.credits?.cast ?? [];
   const tvMode = document.documentElement.classList.contains("tv-mode");
-  const facts = titleFacts(details, displayCertification);
 
   const trailerSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} ${year} trailer oficial dublado legendado português`)}`;
 
   const filteredSeasons = details.seasons?.filter((s) => s.season_number > 0) || [];
-  const sourceCheckReady = redeMovie || ((!localAddonTest || localProbeResolvedKey === `${type}:${id}`)
+  const watchSeason = filteredSeasons.some(s => s.season_number === selectedSeason) ? selectedSeason : (filteredSeasons[0]?.season_number ?? 1);
+  const sourceCheckReady = useRedeMuviXtream || redeMovie || ((!localAddonTest || localProbeResolvedKey === `${type}:${id}`)
     && (!localAddonTV || seriesLookupResolvedKey === `${id}:addon`));
   const addonTVUnavailable = localAddonTest && type === "tv" && localProbeResolvedKey === `${type}:${id}` && !localAddonTV;
-  const availableEpisodes = episodes.filter(episode => episodeHasSource(selectedSeason, episode.episode_number));
-  const resumeAvailable = !embedPreview && savedProgress && !savedProgress.completed && savedProgress.progress < 100 && (type === "movie" ? movieHasSource : episodeHasSource(savedProgress.season || 1, savedProgress.episode || 1));
-  const canWatch = !addonTVUnavailable && (type === "movie" ? movieHasSource : !!resumeAvailable || (!episodeListLoading && availableEpisodes.length > 0));
+  const availableEpisodes = episodes.filter(episode => episodeHasSource(watchSeason, episode.episode_number));
+  const watchEpisode = availableEpisodes[0]?.episode_number ?? episodes[0]?.episode_number ?? 1;
+  const resumeAvailable = !embedPreview && savedProgress && !savedProgress.completed && savedProgress.progress < 100 && (type === "movie" ? movieHasSource : episodeHasSource(savedProgress.season || watchSeason, savedProgress.episode || 1));
+  const canWatch = embedPreview || (!addonTVUnavailable && (type === "movie" ? movieHasSource : !!resumeAvailable || tvPending || (!episodeListLoading && availableEpisodes.length > 0)));
   const sourceChecking = !embedPreview && (type === "movie" ? movieLookupResolvedKey !== id : !addonTVUnavailable && seriesLookupResolvedKey !== `${id}:${localAddonTV ? "addon" : "legacy"}`);
-  const sourceLookupFailed = !sourceChecking && (type === "movie" ? movieLookupFailed : Boolean(seriesLookupError));
-  const retrySources = () => {
-    setLocalProbeResolvedKey(null);
-    setSeriesLookupResolvedKey(null);
-    setMovieLookupResolvedKey(null);
-    setSourceRetry(value => value + 1);
-  };
   const showPlatforms = () => {
     const section=document.getElementById("detail-where-to-watch");
     section?.querySelector<HTMLElement>("h2")?.focus({preventScroll:true});
     section?.scrollIntoView?.({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
   };
-  const startFrom = (origin:HTMLElement, season?:number, episode?:number) => {
+  const startFrom = (origin:HTMLElement, season?:number, episode?:number, allowUnlisted = false) => {
     playerOrigin.current=origin;
-    openPlayer(season,episode);
+    openPlayer(season,episode,true,allowUnlisted);
   };
 
   return (
@@ -508,7 +577,7 @@ export default function DetailsPage() {
               onPrepareLanguage={prepareLanguage}
               certification={certification}
               onClose={closePlayer}
-              onRetry={redeMovie || type === "tv" ? () => setSourceRetry(value => value + 1) : undefined}
+              onRetry={useRedeMuviXtream || redeMovie || type === "tv" ? () => setSourceRetry(value => value + 1) : undefined}
               audioOptions={type === "movie" ? audioOptions : episodeAudioOptions}
               initialTime={player.initialTime}
               initialLanguage={player.language}
@@ -572,10 +641,11 @@ export default function DetailsPage() {
               <p className="detail-synopsis-empty" role="status">{synopsisLoading ? "Buscando sinopse…" : "A sinopse ainda não está disponível na fonte de metadados."}</p>}
 
             <div className="detail-actions">
-              {canWatch ? <button type="button" onClick={event => resumeAvailable ? startFrom(event.currentTarget,savedProgress!.season,savedProgress!.episode) : startFrom(event.currentTarget,type === "movie" ? undefined : selectedSeason,type === "movie" ? undefined : availableEpisodes[0]?.episode_number)} className="detail-action detail-action-primary">
+              {canWatch ? <button type="button" onClick={event => resumeAvailable ? startFrom(event.currentTarget, type === "movie" ? undefined : (savedProgress!.season || watchSeason), type === "movie" ? undefined : (savedProgress!.episode || watchEpisode)) : startFrom(event.currentTarget, type === "movie" ? undefined : watchSeason, type === "movie" ? undefined : watchEpisode)} className="detail-action detail-action-primary">
                 <Play className="w-5 h-5 fill-current" aria-hidden="true" /> {resumeAvailable ? "Continuar Assistindo" : "Assistir"}
-              </button> : sourceChecking ? <button type="button" disabled aria-busy="true" className="detail-action detail-action-primary"><Loader2 size={19} className="animate-spin" aria-hidden="true"/> Consultando fontes</button> : <button type="button" className="detail-action detail-action-primary" onClick={showPlatforms}><ArrowDown size={19} aria-hidden="true" /> Onde assistir</button>}
-              {!canWatch && sourceLookupFailed && <button type="button" className="detail-action" onClick={retrySources}>Tentar novamente</button>}
+              </button> : <button type="button" className="detail-action detail-action-primary" onClick={event => startFrom(event.currentTarget, type === "movie" ? undefined : watchSeason, type === "movie" ? undefined : watchEpisode, true)}>
+                <Play className="w-5 h-5 fill-current" aria-hidden="true" /> Assistir
+              </button>}
               {/* The trailer remains actionable even when there is no verified video. */}
               {trailerStatus === "missing" ? <a className="detail-action" href={trailerSearchUrl} target="_blank" rel="noopener noreferrer" title="Buscar trailer oficial em português no YouTube"><Clapperboard size={19} aria-hidden="true" /> Trailer</a> : <button
                 onClick={() => { if (trailerKey) setShowTrailer(true); else { setTrailerNotice(true); if (trailerStatus === "error") retryTrailer(); } }}
@@ -589,47 +659,17 @@ export default function DetailsPage() {
               <SaveTitleButton item={details} type={type==="movie"?"movie":"tv"}/>
               {!canWatch && <p className="detail-source-note" role="status">{sourceChecking ? "Consultando fontes de reprodução." : "Sem fonte de reprodução confirmada na MOX."}</p>}
               {trailerNotice && !trailerKey && trailerStatus !== "missing" && <p id="trailer-availability" className="trailer-availability" role="status">{trailerStatus === "loading" ? "Buscando trailer…" : <>Não foi possível carregar o trailer. <a href={trailerSearchUrl} target="_blank" rel="noopener noreferrer">Buscar no YouTube</a></>}</p>}
-              {/* Dropdown premium dos três pontinhos */}
-              {(() => {
-                const progress = savedProgress;
-                if (progress) {
-                  return (
-                    <div className="relative">
-                      <button
-                        className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-[#28283a] transition-colors border border-[#28283a] shadow-md"
-                        onClick={() => {
-                          const menu = document.getElementById('options-menu-premium');
-                          if (menu) menu.classList.toggle('hidden');
-                        }}
-                        aria-label="Mais opções"
-                        type="button"
-                        style={{ marginLeft: 8 }}
-                      >
-                        <svg width="22" height="22" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="4" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="10" cy="16" r="1.5"/></svg>
-                      </button>
-                      <div id="options-menu-premium" className="hidden absolute right-0 mt-2 w-48 bg-[#181824] border border-[#28283a] rounded-xl shadow-2xl z-[9999] py-2 space-y-1 animate-fade-in" style={{ minWidth: 180 }}>
-                        <button
-                          onClick={() => {
-                            removeWatchProgress(details.id,type==="movie"?"movie":"tv");
-                          }}
-                          className="w-full text-left px-5 py-3 text-base text-white hover:bg-[#28283a] rounded-lg transition-colors font-medium"
-                        >
-                          Reiniciar
-                        </button>
-                        <button
-                          onClick={() => {
-                            removeWatchProgress(details.id,type==="movie"?"movie":"tv");
-                          }}
-                          className="w-full text-left px-5 py-3 text-base text-red-500 hover:bg-red-900/30 rounded-lg transition-colors font-medium"
-                        >
-                          Remover dos Assistidos
-                        </button>
-                      </div>
-                    </div>
-                  );
-                }
-                return null;
-              })()}
+              {savedProgress && <DropdownMenu.Root modal={false}>
+                <DropdownMenu.Trigger className="detail-options-trigger flex items-center justify-center w-10 h-10 rounded-full hover:bg-[#28283a] transition-colors border border-[#28283a] shadow-md" aria-label="Mais op&#231;&#245;es" style={{ marginLeft: 8 }}>
+                  <svg width="22" height="22" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="10" cy="16" r="1.5"/></svg>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal>
+                  <DropdownMenu.Content className="detail-options-menu" data-detail-options-dropdown align="end" sideOffset={8} collisionPadding={12}>
+                    <DropdownMenu.Item onSelect={() => removeWatchProgress(details.id,type==="movie"?"movie":"tv")}>Reiniciar</DropdownMenu.Item>
+                    <DropdownMenu.Item className="detail-options-destructive" onSelect={() => removeWatchProgress(details.id,type==="movie"?"movie":"tv")}>Remover dos Assistidos</DropdownMenu.Item>
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>}
             </div>
           </div>
         </div>
@@ -643,8 +683,7 @@ export default function DetailsPage() {
       <DetailSectionNav key={`${type}-${id}`} sections={[
           ...(type === "tv" && filteredSeasons.length ? [{id:"episodes", label:"Episódios"}] : []),
           {id:"where-to-watch", label:"Onde assistir"},
-          ...(cast.length || directors.length ? [{id:"credits", label:"Elenco e equipe"}] : []),
-          {id:"facts", label:"Detalhes"},
+          {id:"facts", label:"Detalhes", action:<TitleInfoDialog details={details} certification={displayCertification} synopsis={synopsis} />},
           ...(similarLoading || similarError || similar.some(item => item.poster_path) ? [{id:"similar", label:"Relacionados"}] : []),
         ]} />
 
@@ -666,8 +705,6 @@ export default function DetailsPage() {
 
         <section id="detail-about" className="detail-information" aria-label="Sobre o título">
           <WhereToWatch key={`${type}-${details.id}`} details={details} inCinema={inCinema} />
-          <TitleCredits key={`${type}-${details.id}`} directors={directors} cast={cast} />
-          <TitleFacts facts={facts} />
         </section>
 
         {(similarLoading || similarError || similar.some(item => item.poster_path)) && (

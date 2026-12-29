@@ -74,17 +74,18 @@ it('opens Continue Watching directly at the saved episode and second',async()=>{
  await waitFor(()=>expect(container.querySelector('video')?.getAttribute('src')).toBe('/s1e2.mp4'));
  const video=container.querySelector('video')!;Object.defineProperty(video,'duration',{value:1000,configurable:true});fireEvent.loadedMetadata(video);expect(video.currentTime).toBe(321);
 });
-it('does not offer playback without a confirmed source and links to the platforms section',async()=>{
+it('opens the player from the Assistir button even without a confirmed source',async()=>{
  const api=await import('@/lib/redecanais');
  vi.mocked(api.fetchSeriesSources).mockRejectedValueOnce(new Error('Catalog unavailable'));
- render(<MemoryRouter initialEntries={['/details/tv/84958']}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
+ const {container}=render(<MemoryRouter initialEntries={['/details/tv/84958']}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
  await screen.findByText('Sem fonte de reprodução confirmada na MOX.');
- expect(screen.queryByRole('button',{name:'Assistir'})).not.toBeInTheDocument();
+ const watch=screen.getByRole('button',{name:'Assistir'});
  expect(screen.getByRole('button',{name:'Episódio 1: Episódio 1'})).toHaveAttribute('aria-disabled','true');
  expect(screen.queryByText('Indisponível')).not.toBeInTheDocument();
- fireEvent.click(screen.getAllByRole('button',{name:'Onde assistir'})[0]);
- expect(screen.getByRole('heading',{name:'Onde assistir'})).toHaveFocus();
- expect(api.resolveEpisodeStream).not.toHaveBeenCalled();
+ fireEvent.click(watch);
+ expect(container.querySelector('.mox-player')).toBeInTheDocument();
+ await waitFor(()=>expect(container.querySelector('video')?.getAttribute('src')).toBe('/s1e1.mp4'));
+ expect(api.resolveEpisodeStream).toHaveBeenCalled();
 });
 it('opens a verified episode with Enter and restores focus when playback is closed',async()=>{
  const {container}=render(<MemoryRouter initialEntries={['/details/tv/84958']}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
@@ -116,4 +117,19 @@ it('opens the original series player when its actual source listing confirms pla
   await waitFor(()=>expect(container.querySelector('video')?.getAttribute('src')).toBe('/s1e1.mp4'));
   expect(screen.getByRole('button',{name:'Voltar'})).toBeInTheDocument();
  } finally {vi.mocked(useTitleAvailability).mockReturnValue("available");}
+});
+
+it("opens the progress actions outside the hero so the menu is not clipped",async()=>{
+ localStorage.setItem('watch_progress',JSON.stringify([{id:84958,type:'tv',title:'Loki',poster_path:null,season:1,episode:2,currentTime:321,progress:32,language:'pt',updatedAt:Date.now()}]));
+ const {container}=render(<MemoryRouter initialEntries={['/details/tv/84958']}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
+ const trigger=await screen.findByRole('button',{name:/Mais op/});
+ trigger.focus();
+ fireEvent.keyDown(trigger,{key:'Enter'});
+ const menu=await screen.findByRole('menu');
+ expect(container.querySelector('.premium-detail-hero')).not.toContainElement(menu);
+ expect(screen.getByRole('menuitem',{name:'Reiniciar'})).toBeInTheDocument();
+ expect(screen.getByRole('menuitem',{name:'Remover dos Assistidos'})).toBeInTheDocument();
+ fireEvent.keyDown(menu,{key:'Escape'});
+ await waitFor(()=>expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+ await waitFor(()=>expect(trigger).toHaveFocus());
 });

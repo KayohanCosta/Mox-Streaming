@@ -36,7 +36,7 @@ export function revealRemoteControl(element: HTMLElement) {
   html.style.scrollBehavior = "auto";
   try { element.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" }); } catch { element.scrollIntoView?.(false); }
   // Fixed navigation is already in the visible area.
-  if (element.closest(".mox-navbar,.nav-drawer,.tv-keyboard-dialog,.catalog-filter-dialog,.season-picker-dropdown")) { html.style.scrollBehavior = old; return; }
+  if (element.closest(".mox-navbar,.nav-drawer,.tv-keyboard-dialog,.catalog-filter-dialog,.season-picker-dropdown,.title-info-dialog")) { html.style.scrollBehavior = old; return; }
   const header = document.querySelector<HTMLElement>(".mox-navbar");
   const safe = document.documentElement.classList.contains("tv-mode") ? Math.round(window.innerHeight * .035) : 12;
   const top = (header?.getBoundingClientRect().bottom || 0) + safe;

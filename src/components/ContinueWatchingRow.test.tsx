@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ContinueWatchingRow, { timeLeft } from './ContinueWatchingRow';
 import type { WatchProgressItem } from '@/hooks/useWatchProgress';
 
 const removeWatchProgress = vi.fn();
+vi.mock('@/lib/tmdb', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/tmdb')>()), fetchTitleLogo: () => Promise.resolve('https://image.tmdb.org/t/p/w300/logo.png') }));
 vi.mock('@/hooks/useWatchProgress', async importOriginal => ({ ...(await importOriginal<typeof import('@/hooks/useWatchProgress')>()), removeWatchProgress: (...a: unknown[]) => removeWatchProgress(...a) }));
 beforeEach(() => { localStorage.clear(); removeWatchProgress.mockReset(); });
 afterEach(cleanup);
@@ -29,3 +30,9 @@ it('hides finished titles, renders nothing when empty and removes an entry', () 
 });
 
 it('formats the time left', () => { expect(timeLeft(30)).toBe('1 min'); expect(timeLeft(2700)).toBe('45 min'); expect(timeLeft(5400)).toBe('1 h 30 min'); });
+
+it('puts the title logo on the thumbnail when TMDB has one', async () => {
+  const { container } = render(<MemoryRouter><ContinueWatchingRow items={[item({})]} /></MemoryRouter>);
+  await waitFor(() => expect(container.querySelector('img.cw-logo')).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w300/logo.png'));
+  expect(container.querySelector('.cw-title')).toBeNull();
+});

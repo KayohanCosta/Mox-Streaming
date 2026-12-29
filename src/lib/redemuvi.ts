@@ -1,10 +1,10 @@
 import type { MediaItem } from "./tmdb";
 
 // In the local app, a missing RedeMuvi login must never switch a movie to a different provider.
-export const redeMuviMovieAPI = import.meta.env.DEV ? "/api/redemuvi" : "";
+export const redeMuviMovieAPI = import.meta.env.DEV ? "/api/redemuvi-catalog" : "";
 
 export const redeMuviAPI = import.meta.env.DEV && import.meta.env.VITE_REDEMUVI_ACTIVE &&
-  import.meta.env.VITE_ADDON_LOCAL_TEST !== "1" ? "/api/redemuvi" : "";
+  import.meta.env.VITE_ADDON_LOCAL_TEST !== "1" ? "/api/redemuvi-catalog" : "";
 
 export async function resolveRedeMuviMovie(id: number, language: "pt" | "en", signal?: AbortSignal) {
   const path = `${redeMuviMovieAPI}/v1/tmdb/movie/${id}/stream?language=${language}`;
@@ -34,6 +34,10 @@ export function isLocalOrigin(host: string) {
 
 // The two IDs are the movie and series examples published in the official embed docs.
 export function isRedeMuviDetailPreview(type: string | undefined, id: number) {
+  // Temporary opt-in: the external player replaces MOX playback without removing it.
+  if (import.meta.env.VITE_REDEMUVI_EMBED_MODE === "true") {
+    return (type === "movie" || type === "tv") && Number.isSafeInteger(id) && id > 0;
+  }
   const enabled = import.meta.env.DEV || import.meta.env.VITE_REDEMUVI_DETAIL_PREVIEW === "true";
   return enabled && !redeMuviAPI && import.meta.env.VITE_ADDON_LOCAL_TEST !== "1" &&
     ((type === "movie" && id === 19995) || (type === "tv" && id === 25));
