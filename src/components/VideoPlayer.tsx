@@ -7,6 +7,9 @@ import type Hls from "hls.js";
 import type { MovieLanguage, MovieLanguageOption } from "@/lib/player-types";
 import { SubtitlePanel, usePlayerSubtitles } from "@/components/PlayerSubtitles";
 import AdBreak from "@/components/AdBreak";
+import EpisodeDrawer from "@/components/EpisodeDrawer";
+import { posterUrl } from "@/lib/tmdb";
+import type { NextEpisode } from "@/hooks/useEpisodeGuide";
 import { AD_MID_ROLL_SECONDS, AD_MIN_REMAINING_SECONDS, adsEnabled, pickAds, type AdBreakKind, type AdCreative } from "@/lib/ads";
 import {
   Loader2,
@@ -23,6 +26,8 @@ import {
   Languages,
   Settings2,
   ArrowLeft,
+  SkipForward,
+  ListVideo,
 } from "lucide-react";
 
 function levelLabel(l: { width: number; height: number }) {
@@ -37,6 +42,9 @@ function audioTrackLabel(t: { name?: string; lang?: string; id: number }) {
   if (/^dubbing$/i.test(label)) label = "Dublagem";
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
+
+/** Nos segundos finais, o player oferece o próximo episódio. */
+const NEXT_EPISODE_SECONDS = 15;
 
 type StreamFormat = "hls" | "mp4";
 export interface StreamVariant {
@@ -89,6 +97,9 @@ interface PlayerOptions {
   onProgress?: (progress: { currentTime: number; duration: number; language: MovieLanguage; completed: boolean }) => void;
   onEnded?: () => void | Promise<void>;
   onPlaybackStarted?:()=>void;
+  episodeGuide?: Omit<React.ComponentProps<typeof EpisodeDrawer>, "onClose">;
+  nextEpisode?: NextEpisode;
+  onNextEpisode?: () => void;
   playbackKey?: string;
 }
 
@@ -120,6 +131,9 @@ export default function VideoPlayer({
   onProgress,
   onEnded,
   onPlaybackStarted,
+  episodeGuide,
+  nextEpisode,
+  onNextEpisode,
   playbackKey: providedKey,
 }: VideoPlayerProps) {
   const playbackKey=providedKey || `${source}:${season || 0}:${episode || 0}`;
@@ -186,8 +200,12 @@ export default function VideoPlayer({
   const volumeRef = useRef(volume);
   const mutedRef = useRef(isMuted);
   const resumeTimeRef = useRef(initialTime);
-  const callbacksRef = useRef({onProgress,onEnded,language,onPlaybackStarted});
-  callbacksRef.current = {onProgress,onEnded,language,onPlaybackStarted};
+  const [showEpisodes, setShowEpisodes] = useState(false);
+  const [creditsKey, setCreditsKey] = useState("");
+  const watchingCredits = creditsKey === playbackKey;
+  const finish = nextEpisode && onNextEpisode && !watchingCredits ? onNextEpisode : onEnded;
+  const callbacksRef = useRef({onProgress,onEnded:finish,language,onPlaybackStarted});
+  callbacksRef.current = {onProgress,onEnded:finish,language,onPlaybackStarted};
   const requestedKeyRef=useRef(playbackKey);
   requestedKeyRef.current=playbackKey;
   const lastKeyRef=useRef(playbackKey);
@@ -851,6 +869,10 @@ export default function VideoPlayer({
   const certLabel = (certification || "L").toUpperCase().replace(/^0$/, "L");
   const certName = certLabel === "L" ? "Livre" : /^\d+$/.test(certLabel) ? `${certLabel} anos` : certLabel;
 
+  const remaining = duration - currentTime;
+  const offerNext = !!nextEpisode && !!onNextEpisode && !watchingCredits && !showEpisodes && !adBreak && !error && !loading && playbackStarted && duration > NEXT_EPISODE_SECONDS * 2 && remaining > 0 && remaining <= NEXT_EPISODE_SECONDS;
+  const closeEpisodes = () => { setShowEpisodes(false); handleActivity(); };
+
   const progressPercent = duration ? (currentTime / duration) * 100 : 0;
   const bufferedPercent = duration?Math.min(100,(currentTime+bufferedSeconds)/duration*100):0;
 
@@ -1121,6 +1143,27 @@ export default function VideoPlayer({
               <div className="flex items-center gap-3 min-w-[140px] justify-end relative">
                 {!liveMode && !youtubeId && (
                   <>
+                {/* Episódios */}
+                {nextEpisode && onNextEpisode && (
+                  <div className="player-next">
+                    <button onClick={(e) => { e.stopPropagation(); onNextEpisode(); }}
+                      className="text-white/70 hover:text-white transition-all duration-200 p-1.5 rounded-md hover:bg-white/[0.08]"
+                      aria-label="Próximo episódio">
+                      <SkipForward className="w-5 h-5" />
+                    </button>
+                    <div className="player-next-preview" aria-hidden="true">
+                      {nextEpisode.still && <img src={posterUrl(nextEpisode.still, "w300")} alt="" loading="lazy" />}
+                      <span><small>Próximo episódio</small><strong>T{nextEpisode.season} E{nextEpisode.episode} · {nextEpisode.name}</strong></span>
+                    </div>
+                  </div>
+                )}
+                {episodeGuide && (
+                  <button onClick={(e) => { e.stopPropagation(); setShowEpisodes(true); setShowAudioMenu(false); setShowSubMenu(false); setShowQualityMenu(false); setShowSpeedMenu(false); }}
+                    className="text-white/70 hover:text-white transition-all duration-200 p-1.5 rounded-md hover:bg-white/[0.08]"
+                    aria-label="Episódios" aria-haspopup="dialog">
+                    <ListVideo className="w-5 h-5" />
+                  </button>
+                )}
                 {/* Velocidade */}
                 {!liveMode && !youtubeId && (
                 <div className="relative">
@@ -1145,8 +1188,7 @@ export default function VideoPlayer({
                 </div>
                 )}
 
-                {/* Qualidade (sempre visível em HLS ou quando há múltiplas qualidades/variantes) */}
-                {(preferFullHD || streamFormat === "hls" || hlsLevels.length > 1 || qualityVariants.length > 1 || (streamUrl ? /\.m3u8(?:$|[?#])/i.test(streamUrl) : false)) && (
+                {/* Qualidade: sempre visível; mostra só as opções que o vídeo realmente tem. */}
                 <div className="relative">
                   <button
                     onClick={(e) => { e.stopPropagation(); setShowQualityMenu((v) => !v); setShowAudioMenu(false); setShowSubMenu(false); handleActivity(); }}
@@ -1200,17 +1242,15 @@ export default function VideoPlayer({
                       }) : (
                         <button role="menuitemradio" aria-checked={true} onClick={() => setShowQualityMenu(false)}
                           className="flex w-full items-center justify-between gap-4 text-left px-4 py-2 text-sm text-purple-400 font-semibold hover:bg-white/[0.08] transition-colors">
-                          <span>✓ Automática{hlsLevels[0] ? ` · ${levelLabel(hlsLevels[0])}` : ""}</span>
-                          <span className="text-[11px] font-normal uppercase text-white/40">{streamFormat || "Vídeo"}</span>
+                          <span>✓ {videoHeight ? `${videoHeight}p` : "Automática"}</span>
+                          <span className="text-[11px] font-normal text-white/40">Única disponível</span>
                         </button>
                       )}
                     </div>
                   )}
                 </div>
-                )}
 
                 {/* Audio Track */}
-                {(languageOptions.length > 0 || hlsAudio.length > 1) && (
                 <div className="relative">
                   <button
                     onClick={(e) => {
@@ -1255,10 +1295,16 @@ export default function VideoPlayer({
                           {switchingLanguage===option.id?<Loader2 className="inline mr-2 h-3 w-3 animate-spin"/>:language === option.id ? "✓ " : ""}{option.label}{!option.available ? " · Indisponível" : ""}
                         </button>
                       ))}
+                      {!languageOptions.length && hlsAudio.length < 2 && (
+                        <button role="menuitemradio" aria-checked={true} onClick={() => setShowAudioMenu(false)}
+                          className="flex w-full items-center justify-between gap-4 text-left px-4 py-2 text-sm text-purple-400 font-semibold hover:bg-white/[0.08] transition-colors">
+                          <span>✓ Original</span>
+                          <span className="text-[11px] font-normal text-white/40">Única disponível</span>
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
-                )}
 
                 {/* Subtitles */}
                 <div className="relative">
@@ -1303,6 +1349,22 @@ export default function VideoPlayer({
             </div>
           </div>
         </div>
+      )}
+      {offerNext && nextEpisode && (
+        <section className="player-up-next" aria-label="Próximo episódio">
+          <p>Próximo episódio em {Math.max(1, Math.ceil(remaining / rate))} s</p>
+          <strong>T{nextEpisode.season} E{nextEpisode.episode} · {nextEpisode.name}</strong>
+          <div>
+            <button type="button" className="is-primary" onClick={onNextEpisode}><Play size={16} fill="currentColor" aria-hidden="true" /> Assistir agora</button>
+            <button type="button" onClick={() => setCreditsKey(playbackKey)}>Ver créditos</button>
+          </div>
+        </section>
+      )}
+      {showEpisodes && episodeGuide && (
+        <>
+          <div className="absolute inset-0 z-40 bg-black/50" onClick={closeEpisodes} />
+          <EpisodeDrawer {...episodeGuide} onClose={closeEpisodes} onSelect={(s, e) => { closeEpisodes(); if (s !== season || e !== episode) episodeGuide.onSelect?.(s, e); }} />
+        </>
       )}
       {adBreak&&<AdBreak key={adBreak.kind+adBreak.ads.map(a=>a.id).join()} kind={adBreak.kind} ads={adBreak.ads} title={contentTitle} onDone={finishAdBreak}/>}
       {autoplayBlocked&&!loading&&!error&&<button type="button" onClick={()=>{if(videoRef.current)requestMediaPlay(videoRef.current);}} className="absolute inset-0 z-30 flex items-center justify-center gap-3 bg-black/40 text-white"><Play className="h-8 w-8"/>Toque para continuar</button>}

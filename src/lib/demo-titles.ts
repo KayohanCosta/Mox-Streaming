@@ -17,3 +17,7 @@ export function playbackDemo(id: number, imdbId?: string | null, kids = false): 
   const options = kids ? DEMO_TITLES.filter(title => title.rating === 'L') : DEMO_TITLES;
   return options.find(title => title.imdbId === imdbId) ?? options[id % options.length];
 }
+
+/** Endereço de um episódio: a série dá o contexto e os dois curtas se alternam como vídeo. */
+export const demoEpisodePath = (seriesId: number, season: number, episode: number, kids = false) =>
+  `/demo/${playbackDemo(seriesId + episode - 1, null, kids).id}?serie=${seriesId}&t=${season}&e=${episode}`;

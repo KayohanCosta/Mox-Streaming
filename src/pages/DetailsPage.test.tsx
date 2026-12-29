@@ -26,6 +26,7 @@ it('lists episodes, offers Assistir and keeps official platforms in the details 
  render(<MemoryRouter initialEntries={['/details/tv/84958']}><Routes><Route path="/details/:type/:id" element={<DetailsPage/>}/></Routes></MemoryRouter>);
  expect(await screen.findByRole('article',{name:'Episódio 2: Episódio 2'})).toBeInTheDocument();
  expect(screen.getByRole('link',{name:'Assistir'})).toHaveClass('detail-action-primary');
+ expect(screen.getByRole('link',{name:'Assistir'}).getAttribute('href')).toMatch(/^\/demo\/[a-z0-9-]+\?serie=84958&t=1&e=1$/);
  fireEvent.click(screen.getByRole('button',{name:'Detalhes'}));
  expect(await screen.findByRole('heading',{name:'Onde assistir'})).toBeInTheDocument();
 });

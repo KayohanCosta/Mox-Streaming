@@ -10,7 +10,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Link,useParams,useNavigate,useNavigationType } from "react-router-dom";
 import { isKidsProfile } from "@/lib/profiles";
 import { KIDS_GENRES, fetchDetails, fetchSeasonEpisodes, fetchSimilar, fetchCertification, MediaDetails, MediaItem, Episode, getTitle, getYear, getRating, backdropUrl, posterUrl, tmdbSrcSet } from "@/lib/tmdb";
-import { playbackDemo } from "@/lib/demo-titles";
+import { demoEpisodePath, playbackDemo } from "@/lib/demo-titles";
 import { releasedEpisodes } from "@/lib/episode-list";
 import TrailerDialog from "@/components/TrailerDialog";
 import PageSkeleton from "@/components/PageSkeleton";
@@ -142,6 +142,7 @@ export default function DetailsPage() {
 
   const filteredSeasons = details.seasons?.filter((s) => s.season_number > 0) || [];
   const demo = playbackDemo(details.id, details.external_ids?.imdb_id || details.imdb_id, isKidsProfile());
+  const watchPath = type === "tv" && filteredSeasons.length ? demoEpisodePath(details.id, selectedSeason, episodes[0]?.episode_number ?? 1, isKidsProfile()) : `/demo/${demo.id}`;
   return (
     <div className="title-detail-page min-h-screen bg-background text-foreground overflow-x-hidden">
       <div className="fixed top-0 left-0 right-0 z-50">
@@ -191,7 +192,7 @@ export default function DetailsPage() {
               <p className="detail-synopsis-empty" role="status">{synopsisLoading ? "Buscando sinopse…" : "A sinopse ainda não está disponível na fonte de metadados."}</p>}
 
             <div className="detail-actions">
-              <Link to={`/demo/${demo.id}`} className="detail-action detail-action-primary">
+              <Link to={watchPath} className="detail-action detail-action-primary">
                 <Play className="w-5 h-5 fill-current" aria-hidden="true" /> Assistir
               </Link>
               {trailerStatus === "missing" ? <a className="detail-action" href={trailerSearchUrl} target="_blank" rel="noopener noreferrer" title="Buscar trailer oficial em português no YouTube"><Clapperboard size={19} aria-hidden="true" /> Trailer</a> : <button

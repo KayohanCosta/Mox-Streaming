@@ -7,7 +7,7 @@
 - Páginas de catálogo para sete plataformas de streaming, com destaque, filtros e rankings.
 - Contas, perfis com PIN, perfil infantil e sincronização com o Supabase.
 - Assinaturas com InfinitePay e reprodução protegida com limite de telas.
-- Player próprio com HLS, qualidade, áudio, velocidade e retomada.
+- Player próprio com HLS, qualidade, áudio, velocidade, próximo episódio, lista de episódios e retomada.
 - Navegação por controle remoto, PWA instalável e página offline.
 - Integração contínua com lint, tipos, testes e build.
 - Documentação de arquitetura, guia do Supabase e licença MIT.

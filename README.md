@@ -16,7 +16,7 @@ React · TypeScript · Vite · Tailwind CSS · TanStack Query · HLS.js · Supab
 - **Temporadas e episódios:** só aparecem episódios já lançados, pela data de Brasília.
 - **Contas e perfis:** cadastro, recuperação de senha, até cinco perfis, PIN e perfil infantil com catálogo restrito.
 - **Sincronização:** perfis, lista e histórico ficam no navegador e são sincronizados com o Supabase.
-- **Player próprio:** HLS e MP4, qualidade, áudio, velocidade, tela cheia, atalhos e retomada de onde parou.
+- **Player próprio:** HLS e MP4, qualidade, áudio, velocidade, próximo episódio, lista de episódios por temporada, atalhos e retomada de onde parou.
 - **Assinaturas:** três planos, checkout da InfinitePay e limite de telas por plano.
 - **Smart TV e PWA:** navegação por controle remoto, foco visível, instalação e página offline.
 
