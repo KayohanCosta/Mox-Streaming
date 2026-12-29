@@ -1,0 +1,138 @@
+/* Stable, responsive hero dimensions; the current slide never determines layout height. */
+html .premium-home .cinema-hero:not(.hero-empty) {
+  --hero-accent: #bc8af5;
+  --hero-accent-end: #f0ddff;
+  --hero-track: #ffffff38;
+  height: clamp(490px, 40vw, 700px);
+  min-height: 0;
+  max-height: none;
+  box-sizing: border-box;
+}
+html .premium-home .cinema-hero:not(.hero-empty):not(.hero-skeleton) {
+  padding: clamp(24px, 3vw, 58px) clamp(28px, 4vw, 76px) clamp(76px, 7vw, 106px);
+  justify-content: center;
+}
+html .premium-home .cinema-hero .hero-visual .hero-backdrop {
+  object-fit: cover;
+  object-position: right center;
+}
+html .premium-home .cinema-hero .hero-copy h1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+html .premium-home .hero-long-title .hero-copy h1 {
+  font-size: clamp(34px, 3.6vw, 56px);
+  max-width: 15em;
+}
+html .premium-home .cinema-hero .hero-metadata { margin: 15px 0 12px; gap: 14px; }
+html .premium-home .cinema-hero .hero-actions { margin-top: 20px; }
+html .premium-home .cinema-hero .hero-actions .action-primary { gap: 12px; padding: 12px 22px; }
+html .premium-home .cinema-hero .hero-pagination { gap: 10px; padding: 4px; }
+html .premium-home .cinema-hero .hero-dots button::before { display: none; }
+.hero-dot-track {
+  position: relative;
+  display: block;
+  width: calc(100% - 6px);
+  height: 4px;
+  border-radius: 999px;
+  background: var(--hero-track);
+  overflow: hidden;
+}
+.hero-dots button[aria-current] .hero-dot-track { background: color-mix(in srgb, var(--hero-accent) 40%, transparent); }
+.hero-dot-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--hero-accent), var(--hero-accent-end));
+  transform-origin: left;
+  animation: moxHeroCountdown 9s linear both;
+  border-radius: inherit;
+}
+.hero-paused .hero-dot-fill { animation-play-state: paused; }
+@keyframes moxHeroCountdown { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-dot-fill { animation: none; transform: none; }
+}
+
+/* Harry Potter: antique gold, warm shadows and classic serif typography. */
+html .premium-home .cinema-hero.hero-harry-potter {
+  --hero-accent: #cba566;
+  --hero-accent-end: #f9e7b4;
+  --hero-track: #e4c78e38;
+  background: #100c09;
+  border-color: #b8914d55;
+}
+html .premium-home .hero-harry-potter .hero-copy h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: -.04em;
+  color: #f6dfad;
+  text-shadow: 0 2px 20px #000b;
+}
+html .premium-home .hero-harry-potter .hero-eyebrow,
+html .premium-home .hero-harry-potter .hero-score { color: #e7c98e; }
+html .premium-home .hero-harry-potter .brand-spark { background: #e7c98e; box-shadow: 0 0 10px #e6b65b66; }
+html .premium-home .hero-harry-potter .hero-visual .hero-scrim {
+  background: linear-gradient(90deg,#100c09 0%,#100c09f5 13%,#100c09de 29%,#100c09a3 43%,#100c0915 71%,transparent 90%),
+    linear-gradient(0deg,#100c09 0%,#100c0999 15%,transparent 48%);
+}
+html .premium-home .hero-harry-potter .hero-actions .action-primary {
+  background: linear-gradient(115deg,#f7e4b5,#c99c52) !important;
+  color: #211608 !important;
+  border: 1px solid #f8ddb6;
+  box-shadow: 0 3px 16px #b78a4e35;
+}
+html .premium-home .hero-harry-potter .hero-actions .action-primary:hover {
+  background: linear-gradient(115deg,#fff2d5,#e0bb77) !important;
+  box-shadow: 0 4px 20px #d2a35a55;
+}
+html .premium-home .hero-harry-potter .hero-pagination {
+  background: linear-gradient(115deg,#211b13ed,#100d0bef);
+  border-color: #d3ab6959;
+  color: #f7e5bd;
+}
+html .premium-home .hero-harry-potter .hero-count small { color: #d9c399; }
+html .premium-home .hero-harry-potter .hero-pagination > button { color: #f7e5bd; }
+html .premium-home .hero-harry-potter .hero-pagination > button:is(:hover,:focus-visible) { background: #ecd3a0; color: #211608; }
+html .premium-home .hero-harry-potter :is(.action-primary,.hero-pagination button):focus-visible { outline-color: #f8ddb6 !important; }
+
+@media (max-width: 1000px) {
+  html .premium-home .cinema-hero:not(.hero-empty) { height: calc(56.25vw + 340px); }
+  html .premium-home .cinema-hero:not(.hero-empty):not(.hero-skeleton) { padding: 0 0 18px; justify-content: flex-start; }
+  html .premium-home .cinema-hero .hero-visual { flex: none; }
+  html .premium-home .cinema-hero .hero-visual .hero-backdrop { object-position: center; }
+  html .premium-home .cinema-hero .hero-copy { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+  html .premium-home .cinema-hero .hero-copy h1 { font-size: clamp(32px, 4.4vw, 46px); }
+  html .premium-home .hero-long-title .hero-copy h1 { font-size: clamp(28px, 3.9vw, 40px); }
+  html .premium-home .cinema-hero .hero-bottom { flex: none; padding: 12px 10px 0; }
+  html .premium-home .hero-harry-potter .hero-visual .hero-scrim { background: linear-gradient(0deg,#100c09 0%,#100c0955 23%,transparent 45%); }
+}
+@media (max-width: 767px) {
+  html .premium-home .cinema-hero:not(.hero-empty) { height: calc(56.25vw + 314px); }
+  html .premium-home .cinema-hero .hero-copy h1 { font-size: clamp(28px, 5.6vw, 42px); }
+  html .premium-home .hero-long-title .hero-copy h1 { font-size: clamp(27px, 4.6vw, 35px); }
+  html .premium-home .hero-copy > p { -webkit-line-clamp: 2; }
+  html .premium-home .cinema-hero .hero-metadata { margin: 11px 0 10px; }
+  html .premium-home .cinema-hero .hero-actions { margin-top: 14px; }
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-dot-track { width: 16px; }
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-dots button[aria-current] .hero-dot-track { width: 28px; }
+}
+@media (max-width: 1000px) and (orientation: landscape) and (max-height: 540px) {
+  html:not(.tv-mode) .premium-home .cinema-hero:not(.hero-empty) { height: clamp(340px, 44vw, 430px); }
+  html:not(.tv-mode) .premium-home .cinema-hero:not(.hero-empty):not(.hero-skeleton) { padding: 14px 14px 18px; grid-template-rows: minmax(0,1fr) auto; }
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-visual { height: 100%; aspect-ratio: auto; min-height: 0; }
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-copy { padding: 6px 4px; margin: 0; }
+  html:not(.tv-mode) .premium-home .cinema-hero .hero-bottom { padding: 4px 0 0; }
+}
+
+/* More compact drawer, retaining the current translucent, icon-free navigation. */
+html .nav-drawer-layer .nav-drawer-links { gap: 0; padding-block: 8px 22px; scroll-padding-block: 10px; }
+html .nav-drawer-layer .nav-drawer-link { min-height: 44px; padding-block: 5px; border-radius: 8px; }
+html .nav-drawer-layer .nav-drawer-genre { min-height: 44px; }
+html .nav-drawer-layer .nav-drawer-group-title { margin-top: 10px; margin-bottom: 4px; padding-top: 10px; border-top-color: #ffffff1d; color: #b7afbf; letter-spacing: .03em; }
+html .nav-drawer-layer .nav-drawer-header { padding-bottom: 8px; }
+html .nav-drawer-layer .nav-drawer-platform .nav-platform-logo { height: 22px; max-width: 138px; }
+html.tv-mode .nav-drawer-layer .nav-drawer-link { min-height: 50px; padding-block: 6px; }
+html.tv-mode .nav-drawer-layer .nav-drawer-genre { min-height: 48px; }
+html.tv-mode .nav-drawer-layer .nav-drawer-platform .nav-platform-logo { height: 26px; }

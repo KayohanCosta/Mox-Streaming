@@ -43,3 +43,29 @@ it("renders only the active logo, advances at 9s, and never falls back to cover 
   expect(fetchTitleLogo).toHaveBeenCalledWith(items[2]);
   expect(logos()).toHaveLength(0);
 });
+
+it("themes only Harry Potter and resumes the countdown from the paused time", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const items = ["Harry Potter", "As Novas Desventuras de Cliff Booth"].map((title, index) => ({
+    id: index + 1, title, media_type: "movie", poster_path: "/cover", backdrop_path: "/art",
+    vote_average: 8, overview: "", popularity: 0,
+  }));
+  const { container } = render(<MemoryRouter><HeroBanner items={items} /></MemoryRouter>);
+  const hero = container.querySelector(".cinema-hero")!;
+  expect(hero).toHaveClass("hero-harry-potter");
+  expect(hero.querySelectorAll(".hero-dot-fill")).toHaveLength(1);
+  act(() => { vi.advanceTimersByTime(3000); });
+  fireEvent.mouseEnter(hero);
+  expect(hero).toHaveClass("hero-paused");
+  act(() => { vi.advanceTimersByTime(10000); });
+  expect(hero).toHaveClass("hero-harry-potter");
+  fireEvent.mouseLeave(hero);
+  act(() => { vi.advanceTimersByTime(5999); });
+  expect(hero).toHaveClass("hero-harry-potter");
+  act(() => { vi.advanceTimersByTime(1); });
+  expect(hero).not.toHaveClass("hero-harry-potter");
+  expect(hero).toHaveClass("hero-long-title");
+  expect(hero.querySelector("h1")).toHaveTextContent(items[1].title);
+  expect(hero.querySelectorAll(".hero-dot-fill")).toHaveLength(1);
+});

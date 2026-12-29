@@ -1,13 +1,16 @@
 import { useTitleSynopsis } from "@/hooks/useTitleSynopsis";
 import { SkeletonBlock, SkeletonCopy } from "./CatalogSkeleton";
 import CatalogImage from "./CatalogImage";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { MediaItem, fetchTitleLogo, getTitle, getRating, getYear, backdropUrl, tmdbSrcSet } from "@/lib/tmdb";
 
 const slideKey = (item: MediaItem) => `${item.media_type || (item.release_date ? "movie" : "tv")}-${item.id}`;
 const twoDigits = (n: number) => String(n).padStart(2, "0");
+const SLIDE_DURATION = 9000;
+const isHarryPotter = (item: MediaItem) => [item.title, item.name, item.original_title, item.original_name]
+  .some(title => /^harry potter$/i.test(title?.trim() || ""));
 
 function ActiveLogo({ item }: { item: MediaItem }) {
   const [src, setSrc] = useState<string | null>(null);
@@ -46,18 +49,26 @@ export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; i
   const slides = useMemo(() => items.slice(0, 5), [items]);
   const active = current % (slides.length || 1);
   const activeItem = slides[active];
+  const activeKey = activeItem ? slideKey(activeItem) : "";
+  const clock = useRef({ key: "", remaining: SLIDE_DURATION });
   const { synopsis } = useTitleSynopsis(activeItem, activeItem?.media_type === "movie" || activeItem?.release_date ? "movie" : "tv");
   useEffect(() => {
-    if (paused || slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setTimeout(() => setCurrent(n => (n + 1) % slides.length), 9000);
-    return () => clearTimeout(timer);
-  }, [paused, slides.length, active]);
+    if (clock.current.key !== activeKey) clock.current = { key: activeKey, remaining: SLIDE_DURATION };
+    if (isLoading || paused || slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const started = Date.now();
+    const state = clock.current;
+    const timer = setTimeout(() => setCurrent(n => (n + 1) % slides.length), state.remaining);
+    return () => {
+      clearTimeout(timer);
+      state.remaining = Math.max(0, state.remaining - (Date.now() - started));
+    };
+  }, [paused, slides.length, activeKey, isLoading]);
   if (isLoading) return <section className="cinema-hero hero-skeleton" aria-label="Carregando destaques" aria-busy="true"><SkeletonBlock className="hero-skeleton-art" /><SkeletonCopy className="hero-skeleton-copy" /><span className="sr-only" role="status">Carregando destaques</span></section>;
   if(!slides.length)return <section className="cinema-hero hero-empty"><span className="eyebrow">SEU UNIVERSO DE HISTÓRIAS</span><h1>Encontre sua próxima história.</h1><p>Explore o catálogo e escolha seu próximo play.</p><Link to="/category/movies" className="action-primary">Explorar filmes <ArrowUpRight size={17}/></Link></section>;
   const item = slides[active];
   const type = item.media_type === "movie" || item.release_date ? "movie" : "tv";
   const href = `/details/${type}/${item.id}`;
-  return <section className="cinema-hero" aria-label="Destaques" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}>
+  return <section className={`cinema-hero${isHarryPotter(item) ? " hero-harry-potter" : ""}${getTitle(item).length >= 32 ? " hero-long-title" : ""}${paused ? " hero-paused" : ""}`} aria-label="Destaques" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}>
     <div className="hero-visual" aria-hidden="true">
       {item.backdrop_path && <CatalogImage key={slideKey(item)} className="hero-backdrop" src={backdropUrl(item.backdrop_path, "w1280")} srcSet={tmdbSrcSet(backdropUrl(item.backdrop_path, "w1280"), [780,1280])} sizes="(max-width: 700px) 100vw, 94vw" alt="" priority loading="eager" width={1280} height={720} onLoad={() => setReadyBackdrop(slideKey(item))} />}
       <div className="hero-scrim" />
@@ -85,7 +96,7 @@ export default function HeroBanner({ items, isLoading }: { items: MediaItem[]; i
               <button key={slideKey(slide)} type="button"
                 aria-label={`Destaque ${index + 1} de ${slides.length}: ${getTitle(slide)}`}
                 aria-current={index === active ? "true" : undefined}
-                onClick={() => setCurrent(index)} />
+                onClick={() => setCurrent(index)}><span className="hero-dot-track" aria-hidden="true">{index === active && <span key={activeKey} className="hero-dot-fill" />}</span></button>
             ))}
           </div>
           <button type="button" aria-label="Próximo destaque"
