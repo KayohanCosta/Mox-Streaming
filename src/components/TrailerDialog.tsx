@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
-import IPTVPlayer from "./IPTVPlayer";
+import VideoPlayer from "./VideoPlayer";
 
 type TrailerProps = {
   title: string;
@@ -49,7 +49,7 @@ export default function TrailerDialog({ title, videoKey, year, backdrop, onClose
           }
         }}>
         {videoKey ? (
-          <IPTVPlayer key={videoKey} source="trailer" youtubeId={videoKey}
+          <VideoPlayer key={videoKey} source="trailer" youtubeId={videoKey}
             contentTitle={title} year={year} coverUrl={backdrop} onClose={onClose} />
         ) : (
           <div className="trailer-status">

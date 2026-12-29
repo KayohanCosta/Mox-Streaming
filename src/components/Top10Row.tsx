@@ -1,17 +1,12 @@
 import { SkeletonBlock } from "./CatalogSkeleton";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { pageHomeShelf, revealHomeShelfCard } from "@/lib/home-shelf";
-import { ChevronLeft, ChevronRight, Play } from "lucide-react";
-import { getTitle, type MediaItem } from "@/lib/tmdb";
-import { isLocalOrigin, redeMuviAPI, redeMuviUrl } from "@/lib/redemuvi";
-import RedeMuviDialog from "./RedeMuviDialog";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { MediaItem } from "@/lib/tmdb";
 import MediaCard from "./MediaCard";
 
 export default function Top10Row({ items, isLoading }: { items: MediaItem[]; isLoading?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [selected, setSelected] = useState<MediaItem | null>(null);
-  const testing = import.meta.env.VITE_REDEMUVI_PREVIEW === "true" &&
-    !redeMuviAPI && !isLocalOrigin(window.location.hostname);
   useEffect(() => {
     const track = ref.current;
     if (!track || isLoading) return;
@@ -43,19 +38,8 @@ export default function Top10Row({ items, isLoading }: { items: MediaItem[]; isL
         : items.filter(item => item.media_type !== "person").slice(0, 10).map((item, index) => {
           const type = item.media_type || (item.release_date ? "movie" : "tv");
           const key = `${type}-${item.id}`;
-          const card = <MediaCard key={key} item={item} type={type} rank={index + 1} />;
-          if (!testing || !redeMuviUrl(item)) return card;
-          return (
-            <div className={`rede-entry ${index === 9 ? "ranked-entry-double" : ""}`} key={key}>
-              {card}
-              <button type="button" aria-label={`Testar RedeMuvi · ${getTitle(item)}`}
-                aria-haspopup="dialog" onClick={() => setSelected(item)}>
-                <Play size={13} fill="currentColor" aria-hidden="true" /> Testar RedeMuvi
-              </button>
-            </div>
-          );
+          return <MediaCard key={key} item={item} type={type} rank={index + 1} />;
         })}
     </div>
-    {testing && selected && <RedeMuviDialog item={selected} onClose={() => setSelected(null)} />}
   </section>;
 }

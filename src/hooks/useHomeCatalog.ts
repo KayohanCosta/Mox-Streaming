@@ -32,7 +32,7 @@ export function useHomeCatalog() {
     // The hero and first shelf get the first network slots. A bounded delay
     // lets the remainder continue even if a priority endpoint is slow.
     let secondaryStarted=false, collectionsStarted=false;
-    let secondaryTimer: ReturnType<typeof setTimeout>, collectionsTimer: ReturnType<typeof setTimeout>;
+    let collectionsTimer: ReturnType<typeof setTimeout> | undefined;
     const collections=()=>{
       if(!active||collectionsStarted)return;
       collectionsStarted=true;
@@ -52,7 +52,7 @@ export function useHomeCatalog() {
         run('series',()=>fetchCategory(CATEGORIES.series),data=>setSeries(data.results)),
       ]).then(collections);
     };
-    secondaryTimer=setTimeout(secondary,700);
+    const secondaryTimer=setTimeout(secondary,700);
     void Promise.all([
       run('nowPlaying',fetchNowPlayingBrazil,setNowPlaying),
       run('trending',fetchTrending,setTrending),

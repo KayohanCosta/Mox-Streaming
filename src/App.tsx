@@ -8,8 +8,6 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import ProfileGate from "./components/ProfileGate";
 import DeviceNavigation from "./components/DeviceNavigation";
 import ViewportMotion from "./components/ViewportMotion";
-const SourceCatalogPage=lazy(()=>import("./pages/SourceCatalogPage"));
-const SourceDetailsPage=lazy(()=>import("./pages/SourceDetailsPage"));
 const MyListPage=lazy(()=>import("./pages/MyListPage"));
 const Index=lazy(()=>import("./pages/Index"));
 const SearchPage=lazy(()=>import("./pages/SearchPage"));
@@ -33,8 +31,6 @@ const App = () => (
         <ViewportMotion />
         <ProfileGate><Suspense fallback={<PageSkeleton/>}><Routes>
           <Route path="/" element={<Index />} />
-          <Route path="/catalog" element={<SourceCatalogPage/>}/>
-          <Route path="/source/:id" element={<SourceDetailsPage/>}/>
           <Route path="/my-list" element={<MyListPage/>}/>
           <Route path="/search" element={<SearchPage />} />
           <Route path="/details/:type/:id" element={<DetailsPage />} />

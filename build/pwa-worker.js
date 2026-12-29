@@ -6,7 +6,7 @@ const hostname = new URL(self.location.origin).hostname;
 // Generated Vercel deployment URLs can be protected by SSO. Never put their
 // authenticated responses in an offline cache that survives logout.
 const protectedDeployment = hostname.endsWith('.vercel.app') && hostname !== 'mox-streaming.vercel.app';
-const isPage = path => /^(?:\/|\/my-list\/?|\/search\/?|\/profiles\/?|\/tv\/?|\/acervo\/?|\/catalog\/?|\/category\/[a-z]+\/?|\/details\/(?:movie|tv)\/\d+\/?|\/source\/[^/]+\/?)$/.test(path);
+const isPage = path => /^(?:\/|\/my-list\/?|\/search\/?|\/profiles\/?|\/tv\/?|\/acervo\/?|\/category\/[a-z]+\/?|\/details\/(?:movie|tv)\/\d+\/?)$/.test(path);
 
 self.addEventListener('install', event => {
   if (protectedDeployment) {

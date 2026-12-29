@@ -27,7 +27,7 @@ function worker(origin = 'https://mox.test') {
 
 it('never handles API, stream, HLS, authentication, range, or third-party requests', () => {
   const w = worker();
-  for (const path of ['/api/catalog', '/api/auth', '/stream/movie/278', '/redecanais/video.m3u8', '/iptv/stream.ts', '/addon-local/catalog', '/auth/callback', '/assets/index-hash.js?token=abc']) expect(w.dispatch(w.request(path))).not.toHaveBeenCalled();
+  for (const path of ['/api/catalog', '/api/auth', '/stream/movie/278', '/media/video.m3u8', '/live/stream.ts', '/auth/callback', '/assets/index-hash.js?token=abc']) expect(w.dispatch(w.request(path))).not.toHaveBeenCalled();
   expect(w.dispatch(w.request('/assets/index-hash.js', { headers: { has: (name: string) => name === 'range' } }))).not.toHaveBeenCalled();
   expect(w.dispatch(w.request('/assets/index-hash.js', { destination: 'video' }))).not.toHaveBeenCalled();
   expect(w.dispatch(w.request('/assets/index-hash.js', { url: 'https://external.test/assets/index-hash.js' }))).not.toHaveBeenCalled();

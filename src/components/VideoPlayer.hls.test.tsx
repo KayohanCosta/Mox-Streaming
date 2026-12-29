@@ -1,6 +1,6 @@
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import IPTVPlayer from "./IPTVPlayer";
+import VideoPlayer from "./VideoPlayer";
 
 const mocks = vi.hoisted(() => ({ loadSource: vi.fn(), attachMedia: vi.fn() }));
 vi.mock("hls.js", () => {
@@ -30,7 +30,7 @@ describe("HLS playback", () => {
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
     vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
     const url = "/test/master.m3u8";
-    const { container } = render(<IPTVPlayer contentTitle="Teste HLS" source="test" preferFullHD getStreamUrl={async () => ({url, format: "hls"})}/>);
+    const { container } = render(<VideoPlayer contentTitle="Teste HLS" source="test" preferFullHD getStreamUrl={async () => ({url, format: "hls"})}/>);
     await waitFor(() => expect(mocks.loadSource).toHaveBeenCalledWith(url));
     const video = container.querySelector("video");
     expect(mocks.attachMedia).toHaveBeenCalledWith(video);

@@ -3,9 +3,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import MediaCard from './MediaCard';
 
-vi.mock('@/lib/titleAvailability', () => ({ useTitleAvailability: () => 'upcoming' }));
-vi.mock('@/lib/redecanais', () => ({ prepareMovieStream: vi.fn() }));
-vi.mock('@/lib/redemuvi', () => ({ redeMuviMovieAPI: false }));
 vi.mock('./SaveTitleButton', () => ({ default: () => null }));
 
 it('keeps synopsis out of the preview and opens details on a single click', () => {

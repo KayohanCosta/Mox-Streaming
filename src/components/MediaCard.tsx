@@ -1,8 +1,5 @@
 import CatalogImage from "./CatalogImage";
 import { useEffect, useRef, useState } from "react";
-import { prepareMovieStream } from "@/lib/redecanais";
-import { redeMuviMovieAPI } from "@/lib/redemuvi";
-import { useTitleAvailability } from "@/lib/titleAvailability";
 import SaveTitleButton from "./SaveTitleButton";
 import { Link } from "react-router-dom";
 import { Film, Play, Star } from "lucide-react";
@@ -10,9 +7,7 @@ import { MediaItem, getTitle, getYear, getRating, posterUrl, backdropUrl, tmdbSr
 import { genresFor } from '@/lib/catalog-browser';
 import useNearViewport from '@/hooks/useNearViewport';
 
-let intentPreparation:Promise<unknown>|undefined;
-let lastIntent=0;
-type CardProps = { item: MediaItem; type: string; rank?: number; unavailable?: boolean; showSeasons?: boolean; href?: string; label?: string; posterSrc?: string; progress?: number; variant?: 'poster' | 'horizontal' };
+type CardProps = { item: MediaItem; type: string; rank?: number; showSeasons?: boolean; href?: string; label?: string; posterSrc?: string; progress?: number; variant?: 'poster' | 'horizontal' };
 
 export default function MediaCard(props: CardProps) {
   return props.variant === 'horizontal' ? <HorizontalMediaCard {...props} /> : <PosterMediaCard {...props} />;
@@ -49,10 +44,8 @@ function HorizontalMediaCard({ item, type, href, label }: CardProps) {
   </Link>;
 }
 
-function PosterMediaCard({ item, type, rank, unavailable = false, showSeasons = false, href, label, posterSrc, progress }: CardProps) {
+function PosterMediaCard({ item, type, rank, showSeasons = false, href, label, posterSrc, progress }: CardProps) {
   const [failedPoster,setFailedPoster]=useState<string|null>(null);
-  const timer=useRef<ReturnType<typeof setTimeout>>();
-  const canPrepare = type === "movie" && !unavailable && !redeMuviMovieAPI;
   const title = getTitle(item);
   const destination = href || `/details/${type}/${item.id}`;
   const source = posterSrc || (item.poster_path ? (/^https?:\/\//i.test(item.poster_path) ? item.poster_path : posterUrl(item.poster_path)) : "");
@@ -61,20 +54,7 @@ function PosterMediaCard({ item, type, rank, unavailable = false, showSeasons = 
   const score = Number.isFinite(item.vote_average) && item.vote_average > 0 ? getRating(item) : null;
   const seasons = showSeasons && item.number_of_seasons ? `, ${item.number_of_seasons} ${item.number_of_seasons === 1 ? "temporada" : "temporadas"}` : "";
   const accessibleName = label || (rank ? `${rank}º lugar: ${title}${score !== null ? `, avaliação ${score}%` : ""}` : title + seasons);
-  // Availability is only needed for speculative playback preparation, so
-  // do not compete with poster downloads for every visible movie.
-  const [intent,setIntent]=useState(false);
-  const status=useTitleAvailability(type,item.id,canPrepare && intent);
-  const cancel=()=>{clearTimeout(timer.current);setIntent(false);};
-  useEffect(()=>()=>clearTimeout(timer.current),[]);
-  const prepare=()=>{clearTimeout(timer.current);if(canPrepare)timer.current=setTimeout(()=>setIntent(true),650);};
-  useEffect(()=>{
-    if(!canPrepare||!intent||status!=="available"||intentPreparation||Date.now()-lastIntent<15_000)return;
-    lastIntent=Date.now();
-    intentPreparation=prepareMovieStream(item.id,"pt").catch(()=>{}).finally(()=>{intentPreparation=undefined;});
-  },[canPrepare,intent,status,item.id]);
-  return <article onMouseEnter={prepare} onMouseLeave={cancel} onFocus={prepare} onBlur={cancel}
-    className={`media-card group unified-card${rank ? ` ranked-card${rank === 10 ? " ranked-card-double" : ""}` : ""}`}>
+  return <article className={`media-card group unified-card${rank ? ` ranked-card${rank === 10 ? " ranked-card-double" : ""}` : ""}`}>
     <Link to={destination} className="media-card-link" aria-label={accessibleName}>
       {rank && <span className="rank-badge" aria-hidden="true">{String(rank)}</span>}
       <div className="media-card-art">

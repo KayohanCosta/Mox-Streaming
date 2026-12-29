@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import IPTVPlayer from "./IPTVPlayer";
+import VideoPlayer from "./VideoPlayer";
 
 vi.mock("@/lib/ads", async importOriginal => {
   const real = await importOriginal<typeof import("@/lib/ads")>();
@@ -18,7 +18,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 async function mount() {
-  const view = render(<IPTVPlayer contentTitle="Filme" source="movie" getStreamUrl={async () => "/movie.mp4"} />);
+  const view = render(<VideoPlayer contentTitle="Filme" source="movie" getStreamUrl={async () => "/movie.mp4"} />);
   await waitFor(() => expect(view.container.querySelector("video")?.getAttribute("src")).toBe("/movie.mp4"));
   const video = view.container.querySelector("video")!;
   Object.defineProperty(video, "duration", { value: 3600, configurable: true });
@@ -59,7 +59,7 @@ describe("player ad breaks", () => {
 
   it("never interrupts the trailer or live TV", async () => {
     localStorage.setItem("mox.plan.v1", "essencial");
-    render(<IPTVPlayer contentTitle="Canal" source="live" liveMode getStreamUrl={async () => "/live.mp4"} />);
+    render(<VideoPlayer contentTitle="Canal" source="live" liveMode getStreamUrl={async () => "/live.mp4"} />);
     await waitFor(() => expect(document.querySelector("video")?.getAttribute("src")).toBe("/live.mp4"));
     fireEvent.loadedMetadata(document.querySelector("video")!);
     expect(screen.queryByRole("group", { name: /Anúncio/ })).not.toBeInTheDocument();

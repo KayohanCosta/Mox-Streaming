@@ -1,7 +1,7 @@
 import { queueCloud } from "@/lib/account-storage";
 import { profileStorageKey, activeProfileId, PROFILE_EVENT } from "@/lib/profiles";
 import { useState, useCallback, useEffect } from "react";
-import type { MovieLanguage } from "@/lib/redecanais";
+import type { MovieLanguage } from "@/lib/player-types";
 
 export interface WatchProgressItem {
   id: number;

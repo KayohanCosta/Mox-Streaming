@@ -7,7 +7,7 @@ import useCardReturnFocus from "@/hooks/useCardReturnFocus";
 
 const controls = 'a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[role="button"][tabindex="0"],[role="link"][tabindex="0"],.credit-person[tabindex="0"]';
 const arrows = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
-const isPlayer = () => !!document.querySelector('.mox-player,.trailer-dialog,.rede-dialog');
+const isPlayer = () => !!document.querySelector('.mox-player,.trailer-dialog');
 const modal = () => {
   const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]');
   return dialogs[dialogs.length - 1] || null;

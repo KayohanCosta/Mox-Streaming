@@ -1,6 +1,7 @@
 import { recentCinemaRelease } from "./watch-providers";
 import { isKidsProfile } from "./profiles";
-const TMDB_API_KEY = "5768cb6af3cda69c23d9b4075c0aac34";
+// A chave v3 do TMDB é enviada pelo navegador, portanto é pública por natureza.
+const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY || "5768cb6af3cda69c23d9b4075c0aac34";
 const BASE_URL = "https://api.themoviedb.org/3/";
 const IMG_BASE = "https://image.tmdb.org/t/p/";
 

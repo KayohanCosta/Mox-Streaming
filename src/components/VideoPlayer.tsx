@@ -1,11 +1,10 @@
 import { chooseHlsEngine, tryMediaPlay } from "@/lib/player-engine";
 import { qualityEntries, preferredLevel } from "@/lib/player-quality";
-import { CONTENT_UNAVAILABLE_MESSAGE } from "@/lib/redecanais";
+import { CONTENT_UNAVAILABLE_MESSAGE } from "@/lib/player-types";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { connectYouTube, type TrailerPlayer } from "@/lib/youtube";
 import type Hls from "hls.js";
-import type { MovieLanguage, MovieLanguageOption } from "@/lib/redecanais";
-import type { AddonBlockedSource } from "@/lib/diretoflix";
+import type { MovieLanguage, MovieLanguageOption } from "@/lib/player-types";
 import { SubtitlePanel, usePlayerSubtitles } from "@/components/PlayerSubtitles";
 import AdBreak from "@/components/AdBreak";
 import { AD_MID_ROLL_SECONDS, AD_MIN_REMAINING_SECONDS, adsEnabled, pickAds, type AdBreakKind, type AdCreative } from "@/lib/ads";
@@ -91,13 +90,12 @@ interface PlayerOptions {
   onEnded?: () => void | Promise<void>;
   onPlaybackStarted?:()=>void;
   playbackKey?: string;
-  unavailableSources?: AddonBlockedSource[];
 }
 
-type IPTVPlayerProps = (PlayerOptions & { youtubeId?: never }) |
+type VideoPlayerProps = (PlayerOptions & { youtubeId?: never }) |
   (Omit<PlayerOptions, "getStreamUrl"> & { youtubeId: string; getStreamUrl?: never });
 
-export default function IPTVPlayer({
+export default function VideoPlayer({
   youtubeId,
   coverUrl,
   contentTitle,
@@ -123,8 +121,7 @@ export default function IPTVPlayer({
   onEnded,
   onPlaybackStarted,
   playbackKey: providedKey,
-  unavailableSources = [],
-}: IPTVPlayerProps) {
+}: VideoPlayerProps) {
   const playbackKey=providedKey || `${source}:${season || 0}:${episode || 0}`;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -518,7 +515,7 @@ export default function IPTVPlayer({
             if(preferFullHD)setPlaybackDiagnostic("HLS: "+String(data.details||data.type)+(data.response?.code ? " · HTTP "+data.response.code : " · sem resposta HTTP acessível"));
             setIsBuffering(false);
             if (data.type === HlsPlayer.ErrorTypes.NETWORK_ERROR) {
-              setError(liveMode ? "Falha ao receber o sinal IPTV. Verifique sua conexão ou tente outro canal." : preferFullHD ? "O servidor de vídeo não respondeu ao navegador. O acesso pode estar bloqueado por CORS ou a URL pode ter expirado. Tente outra fonte, se disponível." : "Não foi possível carregar este vídeo. Tente novamente.");
+              setError(liveMode ? "Falha ao receber o sinal. Verifique sua conexão ou tente outro canal." : preferFullHD ? "O servidor de vídeo não respondeu ao navegador. O acesso pode estar bloqueado por CORS ou a URL pode ter expirado. Tente outra fonte, se disponível." : "Não foi possível carregar este vídeo. Tente novamente.");
             } else {
               setError(liveMode ? "Este canal não pôde ser reproduzido neste navegador." : "Este vídeo não pôde ser reproduzido neste navegador.");
               hls?.destroy();
@@ -1161,7 +1158,7 @@ export default function IPTVPlayer({
                   {showQualityMenu && (
                     <div className="player-settings-panel mox-quality-panel absolute bottom-full right-0 mb-2 min-w-[190px] bg-black/95 backdrop-blur-xl border border-white/10 rounded-lg py-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]" onClick={(e) => e.stopPropagation()} role="menu" aria-label="Qualidade">
                       <p className="text-[10px] text-white/40 uppercase tracking-wider mb-1 px-4">Qualidade</p>
-                      {preferFullHD && (sourceChoices.length>0||unavailableSources.length>0) && <div className="max-h-52 overflow-y-auto mb-2 border-b border-white/10 pb-2"><p className="px-4 py-2 text-xs text-white/60">Fontes de reprodução</p>{sourceChoices.map((candidate,index)=><button key={candidate.url} type="button" role="menuitemradio" aria-checked={streamUrl===candidate.url} onClick={()=>{if(candidate.url!==streamUrl){resumeTimeRef.current=videoRef.current?.currentTime||currentTime;fallbacksRef.current=sourceChoices.filter(c=>c.url!==candidate.url);setError(null);setIsBuffering(true);setStreamUrl(candidate.url);setStreamFormat(candidate.format);setQualityVariants(candidate.variants??[]);setStreamRevision(v=>v+1);}setShowQualityMenu(false);}} className="block w-full text-left px-4 py-2 text-sm rounded-lg hover:bg-white/10" title={candidate.name}><span className={streamUrl===candidate.url?"text-purple-300 font-semibold":"text-white/80"}>{candidate.name||`Fonte ${index+1}`}</span><small className="block text-white/50">{candidate.quality?`${candidate.quality}p`:streamUrl===candidate.url&&videoHeight?`${videoHeight}p`:"Qualidade a verificar"}</small></button>)}{unavailableSources.map((candidate,index)=><div key={candidate.name+"-"+index} className="px-4 py-2 text-sm text-white/65" aria-disabled="true"><span>{candidate.name}</span><small className="block text-white/45">{candidate.reason==="headers_required"?"Exige suporte a cabeçalhos do fornecedor":candidate.reason==="not_web_ready"?"Não compatível com navegador":candidate.reason==="external_only"?"Requer aplicativo externo":candidate.reason==="format_or_language"?"Formato ou idioma não confirmado":"Fonte inválida"}</small></div>)}</div>}
+                      {preferFullHD && sourceChoices.length>0 && <div className="max-h-52 overflow-y-auto mb-2 border-b border-white/10 pb-2"><p className="px-4 py-2 text-xs text-white/60">Fontes de reprodução</p>{sourceChoices.map((candidate,index)=><button key={candidate.url} type="button" role="menuitemradio" aria-checked={streamUrl===candidate.url} onClick={()=>{if(candidate.url!==streamUrl){resumeTimeRef.current=videoRef.current?.currentTime||currentTime;fallbacksRef.current=sourceChoices.filter(c=>c.url!==candidate.url);setError(null);setIsBuffering(true);setStreamUrl(candidate.url);setStreamFormat(candidate.format);setQualityVariants(candidate.variants??[]);setStreamRevision(v=>v+1);}setShowQualityMenu(false);}} className="block w-full text-left px-4 py-2 text-sm rounded-lg hover:bg-white/10" title={candidate.name}><span className={streamUrl===candidate.url?"text-purple-300 font-semibold":"text-white/80"}>{candidate.name||`Fonte ${index+1}`}</span><small className="block text-white/50">{candidate.quality?`${candidate.quality}p`:streamUrl===candidate.url&&videoHeight?`${videoHeight}p`:"Qualidade a verificar"}</small></button>)}</div>}
                       {preferFullHD ? <>
                         <button type="button" role="menuitemradio" aria-checked={chosenLevel===-1} onClick={()=>{const hls=hlsRef.current;if(hls){hls.currentLevel=-1;const preferred=preferredLevel(hlsLevels);hls.autoLevelCapping=preferred?.index??-1;}setChosenLevel(-1);setShowQualityMenu(false);}} className="flex w-full items-center justify-between gap-3 text-left px-4 py-2 text-sm rounded-lg hover:bg-white/10"><span className={chosenLevel===-1?"text-purple-300 font-semibold":""}>{chosenLevel===-1?"✓ ":""}Automática {videoHeight>0?`· ${videoHeight}p`:""}</span></button>
                         {playbackEngine==="native" && streamFormat==="hls" && <p className="px-4 py-2 text-xs text-white/60">Reprodução nativa: o navegador escolhe a qualidade das faixas HLS.</p>}
