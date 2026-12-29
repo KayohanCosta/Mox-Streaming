@@ -2,6 +2,13 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { expect, it, vi } from 'vitest';
 
+it('requests the PWA manifest with same-origin credentials for protected deployments', () => {
+  const html = readFileSync('index.html', 'utf8');
+  const link = html.match(/<link\b[^>]*\brel="manifest"[^>]*>/i)?.[0];
+  expect(link).toContain('href="/manifest.webmanifest"');
+  expect(link).toContain('crossorigin="use-credentials"');
+});
+
 function worker() {
   const handlers = new Map<string, (event: unknown) => void>();
   const offline = { offline: true };
