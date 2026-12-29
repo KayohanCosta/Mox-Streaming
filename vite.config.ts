@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv, type ViteDevServer } from "vite";
+import { createDiretoflixMiddleware } from "./server/diretoflix";
 import { createRedeMuvi } from "./server/redemuvi";
 import { createRedeMuviXtreamMiddleware } from "./server/redemuvi-xtream";
 import react from "@vitejs/plugin-react-swc";
@@ -9,6 +10,7 @@ import { moxPwa } from "./build/pwa";
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "REDEMUVI_");
+  const addonEnv = loadEnv(mode, process.cwd(), "VITE_DIRETOFLIX_");
   const username = env.REDEMUVI_USERNAME;
   const password = env.REDEMUVI_PASSWORD;
   const redeMuviXtreamUsername = env.REDEMUVI_XTREAM_USERNAME;
@@ -48,6 +50,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), moxPwa(), mode === "development" && componentTagger(), {
       name: "mox-redemuvi-local",
       configureServer(server: ViteDevServer) {
+        server.middlewares.use("/api/diretoflix", createDiretoflixMiddleware(addonEnv.VITE_DIRETOFLIX_MANIFEST_URL));
         server.middlewares.use("/api/redemuvi-catalog", createRedeMuvi({ username, password }));
         server.middlewares.use("/api/redemuvi", createRedeMuviXtreamMiddleware({
           username: redeMuviXtreamUsername,

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { CATALOG_TTL, createStremioAdapter, getPlatformList, resolveCatalogItem, type CatalogAdapter } from './index';
+import { CATALOG_TTL, createStremioAdapter, createTopStreamingAdapter, getPlatformList, resolveCatalogItem, type CatalogAdapter } from './index';
 
 const response = (data: unknown) => ({ ok: true, json: async () => data });
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
@@ -61,4 +61,14 @@ it('alternates movie and series ranks on Home, keeps the category type and resol
   expect(url.pathname).toBe('/3/find/tt1234521');
   expect(url.searchParams.get('external_source')).toBe('imdb_id');
   expect(url.searchParams.get('language')).toBe('pt-BR');
+});
+
+it("maps a configured Brazilian TOP Streaming manifest to the platform ranking", async () => {
+ const request=vi.fn().mockResolvedValue(response({metas:[{id:"tt1234589",type:"series"}]}));
+ vi.stubGlobal("fetch",request);
+ const root="https://top-streaming.stream/00000000-0000-0000-0000-000000000001/";
+ const adapter=createTopStreamingAdapter(root+"manifest.json");
+ expect(adapter.platforms?.length).toBe(8);
+ expect(await adapter.list("series","hbm")).toEqual([{imdb_id:"tt1234589",type:"series"}]);
+ expect(request).toHaveBeenCalledWith(root+"catalog/series/hbo-max-series-brazil.json",expect.objectContaining({credentials:"omit"}));
 });

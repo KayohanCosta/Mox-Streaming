@@ -91,13 +91,13 @@ describe("startup and end detection",()=>{
   fireEvent.loadedMetadata(video);video.currentTime=99.95;fireEvent.timeUpdate(video);fireEvent.ended(video);
   expect(ended).toHaveBeenCalledTimes(1);
  });
- it("keeps the next-episode action hidden until the final thirty seconds",async()=>{
-  const {container}=render(<IPTVPlayer contentTitle="Série" source="series" getStreamUrl={async()=>"/episode.mp4"} nextEpisode={{season:1,episode:2,name:"Seguinte"}} onSelectEpisode={()=>{}}/>);
+ it("keeps the episode navigation out of the player, even near the end",async()=>{
+  const {container}=render(<IPTVPlayer contentTitle="Serie" source="series" season={1} episode={1} getStreamUrl={async()=>"/episode.mp4"}/>);
   await waitFor(()=>expect(container.querySelector("video")?.getAttribute("src")).toBe("/episode.mp4"));
   const video=container.querySelector("video")!;Object.defineProperty(video,"duration",{value:100,configurable:true});fireEvent.loadedMetadata(video);
-  expect(screen.queryByRole("button",{name:"Próximo episódio T1 Ep.2"})).not.toBeInTheDocument();
-  video.currentTime=75;fireEvent.timeUpdate(video);expect(screen.getByRole("button",{name:"Próximo episódio T1 Ep.2"})).toBeInTheDocument();
-  video.currentTime=10;fireEvent.timeUpdate(video);expect(screen.queryByRole("button",{name:"Próximo episódio T1 Ep.2"})).not.toBeInTheDocument();
+  video.currentTime=75;fireEvent.timeUpdate(video);
+  expect(screen.queryByRole("button",{name:/epis[oó]dios/i})).not.toBeInTheDocument();
+  expect(screen.queryByText(/A seguir/i)).not.toBeInTheDocument();
  });
 });
 it('keeps the current movie running while another language resolves and resumes at commit time',async()=>{
@@ -118,4 +118,14 @@ it('does not stop the current movie if alternative language preparation fails',a
  const pause=vi.mocked(HTMLMediaElement.prototype.pause);pause.mockClear();
  fireEvent.click(screen.getByRole('button',{name:'Faixa de áudio'}));fireEvent.click(screen.getByRole('button',{name:'English (Legendado)'}));
  expect(await screen.findByText('Origem indisponível')).toBeInTheDocument();expect(container.querySelector('video')?.getAttribute('src')).toBe('/current.mp4');expect(pause).not.toHaveBeenCalled();
+});
+
+it("shows only actual quality and describes restricted addon sources without actionable URLs",async()=>{
+ const {container}=render(<IPTVPlayer contentTitle="Filme" source="movie" preferFullHD getStreamUrl={async()=>"/clip.mp4"} unavailableSources={[{name:"WatchPlay",reason:"headers_required"},{name:"MegaEmbed",reason:"headers_required"}]}/>);
+ await waitFor(()=>expect(container.querySelector("video")?.getAttribute("src")).toBe("/clip.mp4"));
+ const video=container.querySelector("video")!;Object.defineProperty(video,"videoHeight",{value:720,configurable:true});Object.defineProperty(video,"duration",{value:100,configurable:true});fireEvent.loadedMetadata(video);
+ fireEvent.click(screen.getByRole("button",{name:/Qualidade do v[ií]deo/i}));
+ expect(screen.getByText("WatchPlay")).toBeInTheDocument();expect(screen.getByText("MegaEmbed")).toBeInTheDocument();
+ expect(screen.getByText("720p · qualidade atual")).toBeInTheDocument();
+ expect(screen.queryByText("1444p")).not.toBeInTheDocument();expect(screen.queryByText("1080p")).not.toBeInTheDocument();expect(screen.queryByText("460p")).not.toBeInTheDocument();
 });

@@ -85,13 +85,14 @@ function PlatformRow({ adapter, scope, platform, title, uniqueItems, onResolved 
 /** Optional shelves live alongside the existing TMDB catalog and never replace it. */
 export default function PlatformCatalogRows({ scope, excludeKeys, afterRows }: { scope: CatalogScope; excludeKeys?: ReadonlySet<string>; afterRows?: (seen: ReadonlySet<string>) => ReactNode }) {
   const [adapter] = useState(configuredCatalogAdapter);
+  const platforms=adapter?.platforms || PLATFORM_CATALOGS;
   const [resolved, setResolved] = useState<Partial<Record<PlatformId, MediaItem[]>>>(() => Object.fromEntries(
-    PLATFORM_CATALOGS.map(platform => [platform.id, resume(`${scope}:${platform.id}`)?.items ?? []])
+    platforms.map(platform => [platform.id, resume(`${scope}:${platform.id}`)?.items ?? []])
   ));
   const report = useCallback((platform: PlatformId, items: MediaItem[]) => {
     setResolved(old => old[platform] === items ? old : { ...old, [platform]: items });
   }, []);
   const seen = new Set(excludeKeys);
-  const selected = PLATFORM_CATALOGS.map(platform => adapter && excludeKeys ? claimHomeTitles(resolved[platform.id] ?? [], seen) : undefined);
-  return <>{adapter && PLATFORM_CATALOGS.map((platform,index) => <PlatformRow key={`${scope}:${platform.id}`} adapter={adapter} scope={scope} platform={platform.id} title={platform.title} uniqueItems={selected[index]} onResolved={excludeKeys ? report : undefined} />)}{afterRows?.(seen)}</>;
+  const selected = platforms.map(platform => adapter && excludeKeys ? claimHomeTitles(resolved[platform.id] ?? [], seen) : undefined);
+  return <>{adapter && platforms.map((platform,index) => <PlatformRow key={`${scope}:${platform.id}`} adapter={adapter} scope={scope} platform={platform.id} title={platform.title} uniqueItems={selected[index]} onResolved={excludeKeys ? report : undefined} />)}{afterRows?.(seen)}</>;
 }

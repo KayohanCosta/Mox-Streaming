@@ -175,7 +175,6 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
       <button type="button" className="profile-modal-close" aria-label="Fechar" onClick={() => setEditing(null)}><X size={26}/></button>
       <h2 id="profile-modal-title">{profiles.some(p => p.id === editing.id) ? 'Editar perfil' : 'Adicionar um perfil'}</h2>
       <p className="profile-modal-sub">{profiles.some(p => p.id === editing.id) ? 'Atualize o nome, a cor e a proteção deste perfil.' : 'Crie um perfil no MOX para outra pessoa.'}</p>
-      <p className="profile-section-label">Identidade</p>
       <div className="profile-modal-identity">
         <button type="button" className="profile-avatar-edit" aria-expanded={avatarOpen} aria-controls="profile-avatar-picker" aria-label="Escolher avatar" onClick={() => setAvatarOpen(!avatarOpen)}><ProfileAvatar profile={editing}/><span className="profile-avatar-edit-badge" aria-hidden="true"><Pencil size={12}/></span></button>
         <div className="profile-modal-fields">
@@ -184,7 +183,7 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
         </div>
       </div>
       {avatarOpen && <AvatarGallery profile={editing} onChange={avatar => setEditing({ ...editing, avatar })}/>}
-      <p className="profile-section-label profile-section-label-divided">Preferências</p>
+      <hr className="profile-modal-rule"/>
         <div className="profile-options-card">
           <button type="button" role="switch" aria-checked={!!editing.kids} className={`profile-option-row profile-kids-switch${editing.kids ? ' is-on' : ''}`} onClick={() => setEditing({ ...editing, kids: !editing.kids })}>
             <Baby size={20} aria-hidden="true"/><span><strong>Perfil Kids</strong><small>Só filmes, séries e animes infantis (livre ou 10 anos). Sem novelas, TV ao vivo e acervo.</small></span><i aria-hidden="true"/>

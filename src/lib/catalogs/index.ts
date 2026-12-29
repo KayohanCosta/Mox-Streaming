@@ -10,8 +10,13 @@ export const PLATFORM_CATALOGS = [
   { id: 'atp', title: 'Em alta no Apple TV+' },
   { id: 'hbm', title: 'Em alta na HBO Max' },
 ] as const;
-export type PlatformId = typeof PLATFORM_CATALOGS[number]['id'];
+const TOP_PLATFORMS = [...PLATFORM_CATALOGS,
+  {id:'paramount',title:'Em alta no Paramount+'}, {id:'claro',title:'Em alta no Claro Video'}, {id:'globo',title:'Em alta no Globoplay'},
+] as const;
+export type PlatformId = typeof TOP_PLATFORMS[number]['id'];
+export type PlatformCatalog = {id:PlatformId;title:string};
 export interface CatalogAdapter {
+  platforms?: readonly PlatformCatalog[];
   list(type: CatalogMediaType, platform: PlatformId): Promise<ImdbCatalogItem[]>;
 }
 
@@ -56,13 +61,13 @@ const cachedList = createCache<ImdbCatalogItem[]>('lists', 30);
 const cachedMedia = createCache<MediaItem | null>('tmdb', 350);
 
 /** The manifest advertises no skip extra; the catalog returns its full ranked list. */
-export function createStremioAdapter(baseUrl: string, timeoutMs = 5500): CatalogAdapter {
+export function createStremioAdapter(baseUrl: string, timeoutMs = 5500, catalogId: (type:CatalogMediaType,platform:PlatformId)=>string = (_type,platform)=>platform): CatalogAdapter {
   const base = new URL(baseUrl.trim());
   if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash) throw new Error('Invalid catalog URL');
   const root = base.href.replace(/\/+$/, '');
   return {
     list(type, platform) {
-      const url = `${root}/catalog/${type}/${platform}.json`;
+      const url = `${root}/catalog/${type}/${catalogId(type,platform)}.json`;
       return cachedList(url, async () => {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -84,7 +89,15 @@ export function createStremioAdapter(baseUrl: string, timeoutMs = 5500): Catalog
   };
 }
 
+const topSlugs:Record<PlatformId,string>={nfx:"netflix",dnp:"disney",amp:"amazon-prime",atp:"apple-tv",hbm:"hbo-max",paramount:"paramount-plus",claro:"claro-video",globo:"globoplay"};
+export function createTopStreamingAdapter(manifestUrl:string): CatalogAdapter {
+  const root=new URL(manifestUrl);if(root.protocol!=="https:"||root.hostname!=="top-streaming.stream"||root.username||root.password||!/^\/[a-f0-9-]{36}\/manifest\.json$/i.test(root.pathname))throw Error("Use o manifest personalizado do TOP Streaming");
+  const adapter=createStremioAdapter(new URL(".",root).href,7500,(type,platform)=>topSlugs[platform]+"-"+(type==="movie"?"movies":"series")+"-brazil");
+  return {...adapter,platforms:TOP_PLATFORMS};
+}
 export function configuredCatalogAdapter(): CatalogAdapter | null {
+  const top=import.meta.env.VITE_TOP_STREAMING_MANIFEST_URL;
+  if(top){try{return createTopStreamingAdapter(top);}catch{/* Existing TMDB shelves remain available. */}}
   const url = import.meta.env.VITE_STREMIO_CATALOG_BASE_URL;
   if (!url) return null;
   try { return createStremioAdapter(url); } catch { return null; }

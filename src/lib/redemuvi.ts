@@ -34,6 +34,7 @@ export function isLocalOrigin(host: string) {
 
 // The two IDs are the movie and series examples published in the official embed docs.
 export function isRedeMuviDetailPreview(type: string | undefined, id: number) {
+  if (import.meta.env.VITE_DIRETOFLIX_MANIFEST_URL) return false;
   // Temporary opt-in: the external player replaces MOX playback without removing it.
   if (import.meta.env.VITE_REDEMUVI_EMBED_MODE === "true") {
     return (type === "movie" || type === "tv") && Number.isSafeInteger(id) && id > 0;

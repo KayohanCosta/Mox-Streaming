@@ -7,14 +7,15 @@ interface Props {
   season: number;
   playable: boolean;
   progress?: number;
+  checkingOnPlay?: boolean;
   onPlay: (season: number, episode: number, origin: HTMLElement) => void;
 }
 
-export default function AvailableEpisodeCard({ episode, season, playable, progress, onPlay }: Props) {
+export default function AvailableEpisodeCard({ episode, season, playable, progress, checkingOnPlay, onPlay }: Props) {
   const play = (origin: HTMLElement) => { if (playable) onPlay(season, episode.episode_number, origin); };
   return (
     <div onClick={event => play(event.currentTarget)} role="button" tabIndex={playable ? 0 : -1}
-      aria-label={`${playable ? "Assistir episódio" : "Episódio"} ${episode.episode_number}: ${episode.name}`}
+      aria-label={`${playable ? checkingOnPlay ? "Verificar fonte do episódio" : "Assistir episódio" : "Episódio"} ${episode.episode_number}: ${episode.name}`}
       aria-disabled={!playable} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); play(event.currentTarget); } }}
       className="detail-episode-card group">
       <span className="episode-number" aria-hidden="true">{String(episode.episode_number).padStart(2, "0")}</span>

@@ -1,10 +1,12 @@
+import { chooseHlsEngine, tryMediaPlay } from "@/lib/player-engine";
+import { qualityEntries, preferredLevel } from "@/lib/player-quality";
 import { CONTENT_UNAVAILABLE_MESSAGE } from "@/lib/redecanais";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { connectYouTube, type TrailerPlayer } from "@/lib/youtube";
 import type Hls from "hls.js";
 import type { MovieLanguage, MovieLanguageOption } from "@/lib/redecanais";
-import type { Episode, Season } from "@/lib/tmdb";
-import EpisodeDrawer from "@/components/EpisodeDrawer";
+import type { AddonBlockedSource } from "@/lib/diretoflix";
+import { SubtitlePanel, usePlayerSubtitles } from "@/components/PlayerSubtitles";
 import AdBreak from "@/components/AdBreak";
 import { AD_MID_ROLL_SECONDS, AD_MIN_REMAINING_SECONDS, adsEnabled, pickAds, type AdBreakKind, type AdCreative } from "@/lib/ads";
 import {
@@ -22,8 +24,6 @@ import {
   Languages,
   Settings2,
   ArrowLeft,
-  ListVideo,
-  SkipForward,
 } from "lucide-react";
 
 function levelLabel(l: { width: number; height: number }) {
@@ -50,13 +50,14 @@ export interface StreamCandidate {
   format?: StreamFormat;
   variants?: StreamVariant[];
   name?: string;
+  quality?: number | null;
 }
 export type ResolvedStream = string | (StreamCandidate & { fallbacks?: StreamCandidate[] });
 
 function unpackStream(resolved: ResolvedStream | null | undefined): (StreamCandidate & { fallbacks?: StreamCandidate[] }) | null {
   if (!resolved) return null;
   if (typeof resolved === "string") return resolved ? { url: resolved } : null;
-  return resolved.url ? { url: resolved.url, format: resolved.format, variants: resolved.variants, name: resolved.name, fallbacks: resolved.fallbacks } : null;
+  return resolved.url ? { url: resolved.url, format: resolved.format, variants: resolved.variants, name: resolved.name, quality: resolved.quality, fallbacks: resolved.fallbacks } : null;
 }
 
 interface PlayerOptions {
@@ -81,21 +82,16 @@ interface PlayerOptions {
   liveMode?: boolean;
   channelNumber?: number;
   audioOptions?: MovieLanguageOption[];
+  preferFullHD?: boolean;
+  subtitleId?: string;
+  subtitleType?: "movie"|"series";
   initialTime?: number;
   initialLanguage?: MovieLanguage;
   onProgress?: (progress: { currentTime: number; duration: number; language: MovieLanguage; completed: boolean }) => void;
   onEnded?: () => void | Promise<void>;
   onPlaybackStarted?:()=>void;
   playbackKey?: string;
-  episodes?: Episode[];
-  seasons?: Season[];
-  episodeListSeason?: number;
-  episodeListLoading?: boolean;
-  onSelectSeason?: (season:number)=>void;
-  onSelectEpisode?: (season:number,episode:number)=>void;
-  onPrepareEpisode?: (season:number,episode:number)=>void;
-  nextEpisode?: {season:number;episode:number;name:string};
-  nextPreparing?: boolean;
+  unavailableSources?: AddonBlockedSource[];
 }
 
 type IPTVPlayerProps = (PlayerOptions & { youtubeId?: never }) |
@@ -118,21 +114,16 @@ export default function IPTVPlayer({
   liveMode = false,
   channelNumber,
   audioOptions,
+  preferFullHD = false,
+  subtitleId,
+  subtitleType = "movie",
   initialTime = 0,
   initialLanguage = "pt",
   onProgress,
   onEnded,
   onPlaybackStarted,
   playbackKey: providedKey,
-  episodes,
-  seasons,
-  episodeListSeason,
-  episodeListLoading,
-  onSelectSeason,
-  onSelectEpisode,
-  onPrepareEpisode,
-  nextEpisode,
-  nextPreparing,
+  unavailableSources = [],
 }: IPTVPlayerProps) {
   const playbackKey=providedKey || `${source}:${season || 0}:${episode || 0}`;
   const [loading, setLoading] = useState(true);
@@ -142,6 +133,10 @@ export default function IPTVPlayer({
   const [streamFormat, setStreamFormat] = useState<StreamFormat | undefined>(undefined);
   const [qualityVariants, setQualityVariants] = useState<StreamVariant[]>([]);
   const fallbacksRef = useRef<StreamCandidate[]>([]);
+  const [sourceChoices,setSourceChoices]=useState<StreamCandidate[]>([]);
+  const [videoHeight,setVideoHeight]=useState(0);
+  const [playbackEngine,setPlaybackEngine]=useState<"native"|"hls.js"|null>(null);
+  const [playbackDiagnostic,setPlaybackDiagnostic]=useState("");
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -159,12 +154,13 @@ export default function IPTVPlayer({
   const [switchingLanguage,setSwitchingLanguage]=useState<MovieLanguage|null>(null);
   const [languageError,setLanguageError]=useState<string|null>(null);
   const switchController=useRef<AbortController|null>(null);
-  const languageURLs=useRef(new Map<string,{url:string;format?:StreamFormat;variants?:StreamVariant[];expires:number}>());
-  const languageWarm=useRef(new Map<string,Promise<{url:string;format?:StreamFormat;variants?:StreamVariant[]}>>());
+  const languageURLs=useRef(new Map<string,StreamCandidate & {fallbacks?:StreamCandidate[];expires:number}>());
+  const languageWarm=useRef(new Map<string,Promise<StreamCandidate & {fallbacks?:StreamCandidate[]}>>());
   const languagePreparationControllers=useRef(new Set<AbortController>());
   const [playbackStarted,setPlaybackStarted]=useState(false);
   const [showAudioMenu, setShowAudioMenu] = useState(false);
   const [showSubMenu, setShowSubMenu] = useState(false);
+  const captions = usePlayerSubtitles(subtitleType, subtitleId, showSubMenu, currentTime);
   // Vídeos em HLS: qualidades e faixas de áudio vêm do próprio vídeo (hls.js).
   const hlsRef = useRef<Hls | null>(null);
   const [showQualityMenu, setShowQualityMenu] = useState(false);
@@ -178,7 +174,6 @@ export default function IPTVPlayer({
   const [audioSelection,setAudioSelection]=useState({key:playbackKey,value:initialLanguage});
   const language=audioSelection.key===playbackKey?audioSelection.value:initialLanguage;
   const setLanguage=(value:MovieLanguage)=>setAudioSelection({key:playbackKey,value});
-  const [showEpisodes,setShowEpisodes]=useState(false);
   const [autoplayBlocked,setAutoplayBlocked]=useState(false);
   const [coverDismissed,setCoverDismissed]=useState(false);
   useEffect(()=>{if(isPlaying)setCoverDismissed(true);},[isPlaying]);
@@ -201,6 +196,19 @@ export default function IPTVPlayer({
   const lastKeyRef=useRef(playbackKey);
   const selectionRef=useRef({key:playbackKey,language,onProgress});
   const transitioningRef=useRef(false);
+  const playAttemptRef = useRef(0);
+  const requestMediaPlay = useCallback((video: HTMLVideoElement) => {
+    const attempt = ++playAttemptRef.current;
+    void tryMediaPlay(video).then(result => {
+      if (attempt !== playAttemptRef.current || videoRef.current !== video || transitioningRef.current) return;
+      if (result === "playing") { setAutoplayBlocked(false); return; }
+      if (result === "interrupted") return;
+      setIsBuffering(false);
+      setAutoplayBlocked(result === "blocked");
+      // Media/HLS error handlers own source fallback and detailed diagnostics.
+      if (result !== "blocked" && !video.error) setError(previous => previous ?? "Não foi possível iniciar a reprodução. Tente novamente.");
+    });
+  }, []);
 
   useEffect(() => {
     volumeRef.current = volume;
@@ -226,6 +234,7 @@ export default function IPTVPlayer({
     clearHideTimeout();
     if (isPlayingRef.current) {
       timeoutRef.current = setTimeout(() => {
+        if (containerRef.current?.querySelector(".mox-subtitles-panel")) return;
         if (document.documentElement.dataset.input === "remote" && containerRef.current?.contains(document.activeElement) && document.activeElement?.tagName === "BUTTON") return;
         setShowOverlay(false);
         setShowAudioMenu(false);
@@ -286,7 +295,7 @@ export default function IPTVPlayer({
     transitioningRef.current=true;
     if(lastKeyRef.current!==playbackKey){
       lastKeyRef.current=playbackKey;resumeTimeRef.current=initialTime;setPlaybackStarted(false);
-      setCurrentTime(initialTime);setDuration(0);setShowEpisodes(false);
+      setCurrentTime(initialTime);setDuration(0);
       adRef.current.active=false;setAdBreak(null);
     }
 
@@ -294,6 +303,7 @@ export default function IPTVPlayer({
       setLoading(true);
       setError(null);
       setAutoplayBlocked(false);
+      playAttemptRef.current++;
       videoRef.current?.pause();
       setIsPlaying(false);
       setIsBuffering(true);
@@ -303,9 +313,9 @@ export default function IPTVPlayer({
       try {
         const key=`${playbackKey}:${language}`,cached=languageURLs.current.get(key);
         const resolved = cached && cached.expires > Date.now()
-          ? { url: cached.url, format: cached.format, variants: cached.variants }
+          ? { url: cached.url, format: cached.format, variants: cached.variants, name: cached.name, quality: cached.quality, fallbacks: cached.fallbacks }
           : unpackStream(await getStreamUrl(source, season, episode, language, controller.signal));
-        if(resolved?.url){if(languageURLs.current.size>8)languageURLs.current.clear();languageURLs.current.set(key,{url:resolved.url,format:resolved.format,variants:resolved.variants,expires:Date.now()+240_000});}
+        if(resolved?.url){if(languageURLs.current.size>8)languageURLs.current.clear();languageURLs.current.set(key,{url:resolved.url,format:resolved.format,variants:resolved.variants,name:resolved.name,quality:resolved.quality,fallbacks:resolved.fallbacks,expires:Date.now()+240_000});}
         if (!active) return;
 
         if (!resolved?.url) {
@@ -316,6 +326,7 @@ export default function IPTVPlayer({
           setStreamUrl(resolved.url);
           setStreamFormat(resolved.format);
           setQualityVariants(resolved.variants ?? []);
+          setSourceChoices([resolved,...(resolved.fallbacks??[])]);
           fallbacksRef.current = resolved.fallbacks ? [...resolved.fallbacks] : [];
           setStreamRevision((value) => value + 1);
         }
@@ -340,6 +351,13 @@ export default function IPTVPlayer({
     if (!video || !streamUrl) return;
     const selection=selectionRef.current;
     let metadataLoaded = false;
+    let switchingSource=false;
+    let recoveryAttempts=0;
+    let startupTimer: ReturnType<typeof setTimeout> | undefined;
+    const clearStartup=()=>{if(startupTimer)clearTimeout(startupTimer);};
+    setVideoHeight(0);
+    setPlaybackEngine(null);
+    setPlaybackDiagnostic("");
     let lastSaved = 0;
     let endedHandled = false;
     const checkpoint = (completed = false) => {
@@ -350,12 +368,15 @@ export default function IPTVPlayer({
 
     const onLoaded = () => {
       if(transitioningRef.current||selection.key!==requestedKeyRef.current)return;
+      clearStartup();
+      setVideoHeight(video.videoHeight);
       metadataLoaded = true;
       setDuration(video.duration || 0);
       video.volume = volumeRef.current;
       video.muted = mutedRef.current;
       if (!liveMode) {
-        video.currentTime = Math.min(resumeTimeRef.current, Math.max(0, video.duration - 0.25));
+        const target=Number.isFinite(resumeTimeRef.current)?Math.max(0,resumeTimeRef.current):0;
+        if(Number.isFinite(video.duration)&&video.duration>0) video.currentTime = Math.min(target, Math.max(0, video.duration - 0.25));
         resumeTimeRef.current = 0;
       }
       const ad = adRef.current;
@@ -366,10 +387,7 @@ export default function IPTVPlayer({
         ad.begin("pre");
         return;
       }
-      video.play().catch(() => {
-        setIsBuffering(false);
-        setAutoplayBlocked(true);
-      });
+      requestMediaPlay(video);
     };
 
     const updateBuffer = () => {
@@ -414,8 +432,12 @@ export default function IPTVPlayer({
 
     };
     const tryNextFallback = () => {
+      if(switchingSource)return true;
       const next = fallbacksRef.current.shift();
       if (!next?.url) return false;
+      switchingSource=true;
+      playAttemptRef.current++;
+      clearStartup();
       resumeTimeRef.current = video.currentTime || resumeTimeRef.current;
       setIsBuffering(true);
       setError(null);
@@ -426,9 +448,11 @@ export default function IPTVPlayer({
       return true;
     };
     const onError = () => {
+      clearStartup();
       if (tryNextFallback()) return;
+      if(preferFullHD)setPlaybackDiagnostic(video.error ? "Erro de mídia "+video.error.code : "Tempo limite de carregamento; nenhum metadado recebido.");
       setIsBuffering(false);
-      setError(liveMode ? "Não foi possível reproduzir este canal. Verifique se o sinal está ativo e se o formato é compatível." : "Não foi possível reproduzir esta versão do vídeo. Tente novamente ou selecione outro idioma.");
+      setError(liveMode ? "Não foi possível reproduzir este canal. Verifique se o sinal está ativo e se o formato é compatível." : preferFullHD ? "A fonte não pôde iniciar neste navegador. Pode haver bloqueio de acesso (CORS), link expirado ou formato incompatível. Tente outra fonte, se disponível." : "Não foi possível reproduzir esta versão do vídeo. Tente novamente ou selecione outro idioma.");
     };
     const onSeeked = () => checkpoint();
     const onPageHide = () => checkpoint();
@@ -442,6 +466,8 @@ export default function IPTVPlayer({
       });
     };
 
+    const onResize=()=>setVideoHeight(video.videoHeight);
+    video.addEventListener("resize",onResize);
     video.addEventListener("loadedmetadata", onLoaded);
     video.addEventListener("timeupdate", onTime);
     video.addEventListener("progress", updateBuffer);
@@ -459,14 +485,16 @@ export default function IPTVPlayer({
 
     let hls: Hls | null = null;
     let disposed = false;
+    if(preferFullHD)startupTimer=setTimeout(()=>{if(!disposed&&!metadataLoaded)onError();},20000);
     // Prefer declared format ("hls" | "mp4") when provided; never guess by URL extension when format is known.
     const isHlsStream = streamFormat ? streamFormat === "hls" : /\.m3u8(?:$|[?#])/i.test(streamUrl);
     const attachStream = async () => {
-      // hls.js sempre que o navegador suportar (dá controle de qualidade e áudio); o nativo fica de reserva (ex.: iPhone).
       if (isHlsStream) {
         const { default: HlsPlayer } = await import("hls.js");
         if (disposed) return;
-        if (HlsPlayer.isSupported()) {
+        const engine = chooseHlsEngine(HlsPlayer.isSupported(), video);
+        if (engine === "hls.js") {
+          setPlaybackEngine("hls.js");
           hls = new HlsPlayer({
             maxBufferLength: liveMode ? 20 : 30,
             maxMaxBufferLength: liveMode ? 45 : 60,
@@ -478,7 +506,7 @@ export default function IPTVPlayer({
           hls.on(HlsPlayer.Events.MEDIA_ATTACHED, () => hls?.loadSource(streamUrl));
           hls.on(HlsPlayer.Events.ERROR, (_event, data) => {
             if (!data.fatal) return;
-            if (data.type === HlsPlayer.ErrorTypes.MEDIA_ERROR) {
+            if (data.type === HlsPlayer.ErrorTypes.MEDIA_ERROR && (!preferFullHD || recoveryAttempts++<1)) {
               hls?.recoverMediaError();
               return;
             }
@@ -486,9 +514,11 @@ export default function IPTVPlayer({
               hls?.destroy();
               return;
             }
+            clearStartup();
+            if(preferFullHD)setPlaybackDiagnostic("HLS: "+String(data.details||data.type)+(data.response?.code ? " · HTTP "+data.response.code : " · sem resposta HTTP acessível"));
             setIsBuffering(false);
             if (data.type === HlsPlayer.ErrorTypes.NETWORK_ERROR) {
-              setError(liveMode ? "Falha ao receber o sinal IPTV. Verifique sua conexão ou tente outro canal." : "Não foi possível carregar este vídeo. Tente novamente.");
+              setError(liveMode ? "Falha ao receber o sinal IPTV. Verifique sua conexão ou tente outro canal." : preferFullHD ? "O servidor de vídeo não respondeu ao navegador. O acesso pode estar bloqueado por CORS ou a URL pode ter expirado. Tente outra fonte, se disponível." : "Não foi possível carregar este vídeo. Tente novamente.");
             } else {
               setError(liveMode ? "Este canal não pôde ser reproduzido neste navegador." : "Este vídeo não pôde ser reproduzido neste navegador.");
               hls?.destroy();
@@ -497,6 +527,7 @@ export default function IPTVPlayer({
           hlsRef.current = hls;
           hls.on(HlsPlayer.Events.MANIFEST_PARSED, (_e, data) => {
             const levels = data.levels.map((l, index) => ({ index, width: l.width, height: l.height, bitrate: l.bitrate }));
+            if(preferFullHD && hls){const preferred=preferredLevel(levels);if(preferred){hls.startLevel=preferred.index;hls.autoLevelCapping=preferred.index;}setHlsLevels(levels);setChosenLevel(-1);return;}
             setHlsLevels(levels.length > 1 ? levels : []);
             let saved = -1;
             try { const h = Number(localStorage.getItem("mox.player.quality")); if (h) saved = levels.find(l => l.height === h)?.index ?? -1; } catch { /* storage blocked */ }
@@ -506,7 +537,12 @@ export default function IPTVPlayer({
           hls.on(HlsPlayer.Events.LEVEL_SWITCHED, (_e, data) => setActiveLevel(data.level));
           const readAudio = () => {
             const tracks = hls?.audioTracks ?? [];
-            setHlsAudio(tracks.length > 1 ? tracks.map(t => ({ id: t.id, label: audioTrackLabel(t) })) : []);
+            if(preferFullHD && hls){
+              const requested=selection.language==="pt"?/^(?:pt[-_]br|pob)$/i:/^(?:en(?:[-_][a-z]{2})?|eng)$/i;
+              const match=tracks.find(t=>requested.test(t.lang||""));
+              if(match && hls.audioTrack!==match.id)hls.audioTrack=match.id;
+              setHlsAudio([]);
+            } else setHlsAudio(tracks.length > 1 ? tracks.map(t => ({ id: t.id, label: audioTrackLabel(t) })) : []);
             setHlsAudioId(hls?.audioTrack ?? 0);
           };
           hls.on(HlsPlayer.Events.AUDIO_TRACKS_UPDATED, readAudio);
@@ -514,13 +550,23 @@ export default function IPTVPlayer({
           hls.attachMedia(video);
           return;
         }
+        if (engine === "unsupported") {
+          clearStartup();
+          if (tryNextFallback()) return;
+          setIsBuffering(false);
+          setPlaybackDiagnostic("HLS indisponível: sem suporte a MSE/codec ou HLS nativo.");
+          setError("Este navegador não oferece suporte à reprodução HLS.");
+          return;
+        }
       }
 
+      setPlaybackEngine("native");
       video.src = streamUrl;
       video.load();
     };
     void attachStream().catch(() => {
       if (!disposed) {
+        if(preferFullHD){onError();return;}
         setIsBuffering(false);
         setError("Não foi possível iniciar a reprodução deste canal.");
       }
@@ -528,13 +574,10 @@ export default function IPTVPlayer({
 
     return () => {
       disposed = true;
+      playAttemptRef.current++;
+      clearStartup();
+      video.removeEventListener("resize",onResize);
       checkpoint(video.ended);
-      hls?.destroy();
-      hlsRef.current = null;
-      setHlsLevels([]); setHlsAudio([]); setActiveLevel(-1); setChosenLevel(-1); setShowQualityMenu(false);
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
       video.removeEventListener("loadedmetadata", onLoaded);
       video.removeEventListener("timeupdate", onTime);
       video.removeEventListener("progress", updateBuffer);
@@ -549,8 +592,14 @@ export default function IPTVPlayer({
       video.removeEventListener("ended", onFinished);
       window.removeEventListener("pagehide", onPageHide);
       document.removeEventListener("visibilitychange", onVisibility);
+      hls?.destroy();
+      hlsRef.current = null;
+      setHlsLevels([]); setHlsAudio([]); setActiveLevel(-1); setChosenLevel(-1); setShowQualityMenu(false);
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
     };
-  }, [streamUrl, streamFormat, streamRevision, liveMode, scheduleHide, clearHideTimeout]);
+  }, [streamUrl, streamFormat, streamRevision, liveMode, preferFullHD, scheduleHide, clearHideTimeout, requestMediaPlay]);
 
   useEffect(()=>{
     if(error||(!loading&&!isBuffering)){setShowSpinner(false);return;}
@@ -641,6 +690,7 @@ export default function IPTVPlayer({
   /* ================= CONTROLS ================= */
 
   const beginAdBreak = (kind: AdBreakKind) => {
+    playAttemptRef.current++;
     videoRef.current?.pause();
     adRef.current.active = true;
     setShowOverlay(false);
@@ -653,8 +703,8 @@ export default function IPTVPlayer({
     const video = videoRef.current;
     if (!video) return;
     adRef.current.nextMid = video.currentTime + AD_MID_ROLL_SECONDS;
-    video.play().catch(() => { setIsBuffering(false); setAutoplayBlocked(true); });
-  }, []);
+    requestMediaPlay(video);
+  }, [requestMediaPlay]);
 
   const togglePlay = () => {
     if (adRef.current.active) return;
@@ -667,8 +717,9 @@ export default function IPTVPlayer({
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
-      video.play();
+      requestMediaPlay(video);
     } else {
+      playAttemptRef.current++;
       video.pause();
     }
   };
@@ -692,13 +743,13 @@ export default function IPTVPlayer({
 
   const warmLanguage=useCallback((next:MovieLanguage)=>{
     const key=`${playbackKey}:${next}`,cached=languageURLs.current.get(key);
-    if(cached&&cached.expires>Date.now())return Promise.resolve({url:cached.url,format:cached.format,variants:cached.variants});
+    if(cached&&cached.expires>Date.now())return Promise.resolve({url:cached.url,format:cached.format,variants:cached.variants,name:cached.name,quality:cached.quality,fallbacks:cached.fallbacks});
     const existing=languageWarm.current.get(key);if(existing)return existing;
     const controller=new AbortController();languagePreparationControllers.current.add(controller);
     const promise=(onPrepareLanguage?onPrepareLanguage(next,controller.signal):getStreamUrl(source,season,episode,next,controller.signal)).then(raw=>{
       const unpacked=unpackStream(raw);
       if(!unpacked)throw new Error(CONTENT_UNAVAILABLE_MESSAGE);
-      if(!controller.signal.aborted)languageURLs.current.set(key,{url:unpacked.url,format:unpacked.format,variants:unpacked.variants,expires:Date.now()+240_000});
+      if(!controller.signal.aborted)languageURLs.current.set(key,{url:unpacked.url,format:unpacked.format,variants:unpacked.variants,name:unpacked.name,quality:unpacked.quality,fallbacks:unpacked.fallbacks,expires:Date.now()+240_000});
       return unpacked;
     }).finally(()=>{languageWarm.current.delete(key);languagePreparationControllers.current.delete(controller);});
     languageWarm.current.set(key,promise);return promise;
@@ -721,7 +772,7 @@ export default function IPTVPlayer({
     try{
       const resolved=await warmLanguage(next);
       if(controller.signal.aborted||requestedKeyRef.current!==key)return;
-      languageURLs.current.set(`${key}:${next}`,{url:resolved.url,format:resolved.format,variants:resolved.variants,expires:Date.now()+240_000});
+      languageURLs.current.set(`${key}:${next}`,{url:resolved.url,format:resolved.format,variants:resolved.variants,name:resolved.name,quality:resolved.quality,fallbacks:resolved.fallbacks,expires:Date.now()+240_000});
       // Read the position at commit, not when the user requested a slow source.
       resumeTimeRef.current=videoRef.current?.currentTime||currentTime;
       setLanguage(next);setShowAudioMenu(false);
@@ -805,7 +856,6 @@ export default function IPTVPlayer({
 
   const progressPercent = duration ? (currentTime / duration) * 100 : 0;
   const bufferedPercent = duration?Math.min(100,(currentTime+bufferedSeconds)/duration*100):0;
-  const nearEnd=duration>0&&duration-currentTime<=30&&duration-currentTime>=0;
 
   /* ================= RENDER ================= */
 
@@ -840,6 +890,7 @@ export default function IPTVPlayer({
             playsInline
           />
         )}
+        {!youtubeId && !loading && !error && !adBreak && captions.text && <div className="mox-caption-overlay" aria-hidden="true" style={{bottom: `calc(${captions.position}% + ${showOverlay ? 76 : 0}px)`,fontSize:`clamp(14px, ${2.3*captions.size/100}vw, ${42*captions.size/100}px)`}}><span>{captions.text}</span></div>}
         {!isPlaying && !loading && !error && !isBuffering && !autoplayBlocked && (!!streamUrl || !!youtubeId) && (
           <div className="mox-center-play" aria-hidden="true" onClick={(e) => { e.stopPropagation(); togglePlay(); }}>
             <svg className="mox-center-play-ring mox-ring-cw" viewBox="0 0 140 140" focusable="false"><circle cx="70" cy="70" r="56" /></svg>
@@ -850,7 +901,8 @@ export default function IPTVPlayer({
         {visibleError && <div role="alert" className="relative z-30 flex flex-col items-center gap-4">
           <AlertTriangle className="h-9 w-9 text-purple-300" aria-hidden="true" />
           <p className="max-w-md px-5 text-center text-base leading-relaxed text-white">{visibleError}</p>
-          {onRetry && <button type="button" onClick={onRetry} className="action-primary">Tentar novamente</button>}
+          {preferFullHD && <p className="max-w-md px-5 text-center text-xs text-white/65">{playbackEngine==="native"?"Motor nativo do navegador":playbackEngine==="hls.js"?"Motor HLS.js":"Motor não iniciado"}{playbackDiagnostic?" · "+playbackDiagnostic:""}</p>}
+          {onRetry && <button type="button" onClick={onRetry} className="action-primary">{preferFullHD?"Consultar nova fonte":"Tentar novamente"}</button>}
         </div>}
       </div>
       {!youtubeId && ((showSpinner&&!error)||(!!error&&!visibleError))&&<div role="status" aria-label="Carregando vídeo" className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary"/><span className="sr-only">Carregando vídeo</span></div>}
@@ -982,11 +1034,6 @@ export default function IPTVPlayer({
             )}
 
             {/* CONTROL BUTTONS */}
-            {!liveMode&&onSelectEpisode&&<div className="mb-4 flex items-center justify-between gap-4 text-sm">
-              <button type="button" aria-label="Abrir episódios" onClick={event=>{event.stopPropagation();onSelectSeason?.(season||episodeListSeason||1);setShowEpisodes(true);clearHideTimeout();}} className="flex items-center gap-2 rounded px-2 py-2 font-semibold text-white/80 hover:bg-white/10 hover:text-white"><ListVideo className="h-5 w-5"/>Episódios</button>
-              {nextEpisode&&nearEnd&&<button type="button" aria-label={`Pr\u00f3ximo epis\u00f3dio T${nextEpisode.season} Ep.${nextEpisode.episode}`} onClick={event=>{event.stopPropagation();onSelectEpisode(nextEpisode.season,nextEpisode.episode);}} className="flex items-center gap-2 rounded-lg border border-purple-500/50 bg-purple-500/15 px-3 py-2 text-white hover:bg-purple-500/30"><SkipForward className="h-4 w-4"/><span>Pr&#243;ximo epis&#243;dio <span className="text-white/65">T{nextEpisode.season} Ep.{nextEpisode.episode}</span></span>{nextPreparing&&<Loader2 className="h-3 w-3 animate-spin"/>}</button>}
-
-            </div>}
             <div className="player-button-row premium-transport flex items-center justify-between">
               {/* CENTER: Playback */}
               <div className="flex items-center gap-5">
@@ -1102,7 +1149,7 @@ export default function IPTVPlayer({
                 )}
 
                 {/* Qualidade (sempre visível em HLS ou quando há múltiplas qualidades/variantes) */}
-                {(streamFormat === "hls" || hlsLevels.length > 1 || qualityVariants.length > 1 || (streamUrl ? /\.m3u8(?:$|[?#])/i.test(streamUrl) : false)) && (
+                {(preferFullHD || streamFormat === "hls" || hlsLevels.length > 1 || qualityVariants.length > 1 || (streamUrl ? /\.m3u8(?:$|[?#])/i.test(streamUrl) : false)) && (
                 <div className="relative">
                   <button
                     onClick={(e) => { e.stopPropagation(); setShowQualityMenu((v) => !v); setShowAudioMenu(false); setShowSubMenu(false); handleActivity(); }}
@@ -1112,9 +1159,14 @@ export default function IPTVPlayer({
                     <Settings2 className="w-5 h-5" />
                   </button>
                   {showQualityMenu && (
-                    <div className="player-settings-panel absolute bottom-full right-0 mb-2 min-w-[190px] bg-black/95 backdrop-blur-xl border border-white/10 rounded-lg py-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]" onClick={(e) => e.stopPropagation()} role="menu" aria-label="Qualidade">
+                    <div className="player-settings-panel mox-quality-panel absolute bottom-full right-0 mb-2 min-w-[190px] bg-black/95 backdrop-blur-xl border border-white/10 rounded-lg py-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]" onClick={(e) => e.stopPropagation()} role="menu" aria-label="Qualidade">
                       <p className="text-[10px] text-white/40 uppercase tracking-wider mb-1 px-4">Qualidade</p>
-                      {hlsLevels.length > 1 ? [{ index: -1, label: chosenLevel === -1 && activeLevel >= 0 && hlsLevels[activeLevel] ? `Automática · ${levelLabel(hlsLevels[activeLevel])}` : "Automática", hint: "" },
+                      {preferFullHD && (sourceChoices.length>0||unavailableSources.length>0) && <div className="max-h-52 overflow-y-auto mb-2 border-b border-white/10 pb-2"><p className="px-4 py-2 text-xs text-white/60">Fontes de reprodução</p>{sourceChoices.map((candidate,index)=><button key={candidate.url} type="button" role="menuitemradio" aria-checked={streamUrl===candidate.url} onClick={()=>{if(candidate.url!==streamUrl){resumeTimeRef.current=videoRef.current?.currentTime||currentTime;fallbacksRef.current=sourceChoices.filter(c=>c.url!==candidate.url);setError(null);setIsBuffering(true);setStreamUrl(candidate.url);setStreamFormat(candidate.format);setQualityVariants(candidate.variants??[]);setStreamRevision(v=>v+1);}setShowQualityMenu(false);}} className="block w-full text-left px-4 py-2 text-sm rounded-lg hover:bg-white/10" title={candidate.name}><span className={streamUrl===candidate.url?"text-purple-300 font-semibold":"text-white/80"}>{candidate.name||`Fonte ${index+1}`}</span><small className="block text-white/50">{candidate.quality?`${candidate.quality}p`:streamUrl===candidate.url&&videoHeight?`${videoHeight}p`:"Qualidade a verificar"}</small></button>)}{unavailableSources.map((candidate,index)=><div key={candidate.name+"-"+index} className="px-4 py-2 text-sm text-white/65" aria-disabled="true"><span>{candidate.name}</span><small className="block text-white/45">{candidate.reason==="headers_required"?"Exige suporte a cabeçalhos do fornecedor":candidate.reason==="not_web_ready"?"Não compatível com navegador":candidate.reason==="external_only"?"Requer aplicativo externo":candidate.reason==="format_or_language"?"Formato ou idioma não confirmado":"Fonte inválida"}</small></div>)}</div>}
+                      {preferFullHD ? <>
+                        <button type="button" role="menuitemradio" aria-checked={chosenLevel===-1} onClick={()=>{const hls=hlsRef.current;if(hls){hls.currentLevel=-1;const preferred=preferredLevel(hlsLevels);hls.autoLevelCapping=preferred?.index??-1;}setChosenLevel(-1);setShowQualityMenu(false);}} className="flex w-full items-center justify-between gap-3 text-left px-4 py-2 text-sm rounded-lg hover:bg-white/10"><span className={chosenLevel===-1?"text-purple-300 font-semibold":""}>{chosenLevel===-1?"✓ ":""}Automática {videoHeight>0?`· ${videoHeight}p`:""}</span></button>
+                        {playbackEngine==="native" && streamFormat==="hls" && <p className="px-4 py-2 text-xs text-white/60">Reprodução nativa: o navegador escolhe a qualidade das faixas HLS.</p>}
+                        {qualityEntries(hlsLevels,videoHeight).map(entry=>entry.level?<button type="button" key={entry.height} role="menuitemradio" aria-checked={chosenLevel===entry.level.index} onClick={()=>{const hls=hlsRef.current;if(hls&&entry.level){hls.autoLevelCapping=-1;hls.currentLevel=entry.level.index;setChosenLevel(entry.level.index);}setShowQualityMenu(false);}} className="flex w-full items-center justify-between gap-3 text-left px-4 py-2 text-sm rounded-lg hover:bg-white/10"><span className={chosenLevel===entry.level.index?"text-purple-300 font-semibold":""}>{chosenLevel===entry.level.index?"✓ ":""}{entry.height}p</span><small className="text-white/55">{(entry.level.bitrate/1e6).toFixed(1)} Mbps</small></button>:<p key={entry.height} className="px-4 py-2 text-xs text-white/60">{entry.height}p · qualidade atual</p>)}
+                      </> : hlsLevels.length > 1 ? [{ index: -1, label: chosenLevel === -1 && activeLevel >= 0 && hlsLevels[activeLevel] ? `Automática · ${levelLabel(hlsLevels[activeLevel])}` : "Automática", hint: "" },
                         ...[...hlsLevels].sort((a, b) => b.height - a.height).map(l => ({ index: l.index, label: levelLabel(l), hint: `${(l.bitrate / 1_000_000).toFixed(1)} Mbps` }))].map(option => (
                         <button key={option.index} role="menuitemradio" aria-checked={chosenLevel === option.index}
                           onClick={() => {
@@ -1152,7 +1204,7 @@ export default function IPTVPlayer({
                         <button role="menuitemradio" aria-checked={true} onClick={() => setShowQualityMenu(false)}
                           className="flex w-full items-center justify-between gap-4 text-left px-4 py-2 text-sm text-purple-400 font-semibold hover:bg-white/[0.08] transition-colors">
                           <span>✓ Automática{hlsLevels[0] ? ` · ${levelLabel(hlsLevels[0])}` : ""}</span>
-                          <span className="text-[11px] font-normal uppercase text-white/40">HLS</span>
+                          <span className="text-[11px] font-normal uppercase text-white/40">{streamFormat || "Vídeo"}</span>
                         </button>
                       )}
                     </div>
@@ -1222,20 +1274,12 @@ export default function IPTVPlayer({
                       handleActivity();
                     }}
                     className="text-white/70 hover:text-white transition-all duration-200 p-1.5 rounded-md hover:bg-white/[0.08]"
-                    aria-label="Legendas"
+                    aria-label="Legendas" aria-expanded={showSubMenu}
                   >
                     <Subtitles className="w-5 h-5" />
                   </button>
                   {showSubMenu && (
-                    <div
-                      className="player-settings-panel absolute bottom-full right-0 mb-2 min-w-[160px] bg-black/95 backdrop-blur-xl border border-white/10 rounded-lg py-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <p className="text-[10px] text-white/40 uppercase tracking-wider mb-1 px-4">
-                        Legendas
-                      </p>
-                      <p className="px-4 py-2 text-xs leading-relaxed text-white/65 max-w-[230px]">As legendas, quando disponíveis, vêm incorporadas à versão legendada.</p><button onClick={()=>{setShowSubMenu(false);setShowAudioMenu(true);}} className="px-4 py-2 text-sm text-purple-300">Escolher versão do vídeo</button>
-                    </div>
+                    <SubtitlePanel controls={captions} available={!!subtitleId}/>
                   )}
                 </div>
                   </>
@@ -1263,13 +1307,8 @@ export default function IPTVPlayer({
           </div>
         </div>
       )}
-      {!liveMode&&nextEpisode&&nearEnd&&duration-currentTime>0&&!showEpisodes&&!error&&<div className="premium-up-next absolute right-5 bottom-48 z-30 rounded-xl border border-purple-500/30 bg-black/85 p-4 text-white shadow-xl backdrop-blur-md">
-        <p className="text-xs text-white/60">A seguir · em {Math.ceil(duration-currentTime)}s</p>
-        <button type="button" onClick={()=>onSelectEpisode?.(nextEpisode.season,nextEpisode.episode)} className="mt-2 flex items-center gap-2 font-semibold"><Play className="h-4 w-4 fill-current"/>T{nextEpisode.season} Ep.{nextEpisode.episode}: {nextEpisode.name}</button>
-      </div>}
       {adBreak&&<AdBreak key={adBreak.kind+adBreak.ads.map(a=>a.id).join()} kind={adBreak.kind} ads={adBreak.ads} title={contentTitle} onDone={finishAdBreak}/>}
-      {autoplayBlocked&&!loading&&!error&&<button type="button" onClick={()=>{void videoRef.current?.play().then(()=>setAutoplayBlocked(false)).catch(()=>{});}} className="absolute inset-0 z-30 flex items-center justify-center gap-3 bg-black/40 text-white"><Play className="h-8 w-8"/>Toque para continuar</button>}
-      {showEpisodes&&episodes&&<EpisodeDrawer episodes={episodes} seasons={seasons||[]} selectedSeason={episodeListSeason||season||1} activeSeason={season} activeEpisode={episode} loading={episodeListLoading} onClose={()=>{setShowEpisodes(false);handleActivity();}} onSeasonChange={onSelectSeason} onPrepare={onPrepareEpisode} onSelect={(s,e)=>{setShowEpisodes(false);onSelectEpisode?.(s,e);}}/>}
+      {autoplayBlocked&&!loading&&!error&&<button type="button" onClick={()=>{if(videoRef.current)requestMediaPlay(videoRef.current);}} className="absolute inset-0 z-30 flex items-center justify-center gap-3 bg-black/40 text-white"><Play className="h-8 w-8"/>Toque para continuar</button>}
     </div>
   );
 }

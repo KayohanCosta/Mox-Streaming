@@ -2347,3 +2347,24 @@ html .detail-options-menu [role="menuitem"]:is(:focus,:focus-visible,[data-highl
 .rede-progress-form [role="alert"] {color:#ffb3bf;}
 .rede-footer-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
 @media(max-width:600px){.rede-dialog footer{flex-wrap:wrap;}.rede-footer-actions{justify-content:flex-start;}.rede-progress-form{padding:8px 10px;gap:8px;}.rede-progress-form input{width:110px;}}
+
+.mox-subtitles-panel{position:absolute;bottom:calc(100% + 14px);right:0;width:min(720px,calc(100vw - 32px));padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.3fr);gap:18px;background:#16121f;border:1px solid #ffffff24;border-radius:16px;box-shadow:0 16px 50px #000a;text-align:left;color:#fff;}
+.mox-subtitles-panel h3{font-size:14px;font-weight:700;margin-bottom:12px;}
+.mox-subtitles-list{display:grid;align-content:start;gap:5px;max-height:240px;overflow:auto;scrollbar-width:thin;}
+.mox-subtitles-list button{display:grid;gap:3px;text-align:left;padding:10px 12px;border-radius:8px;min-height:44px;color:#dad5e4;font-size:14px;}
+.mox-subtitles-list button[aria-pressed=true]{background:#5c397b;color:white;box-shadow:inset 3px 0 #b784fa;}
+.mox-subtitles-panel button:focus-visible{outline:2px solid white;outline-offset:-2px;}
+.mox-subtitles-list small,.mox-subtitles-list p,.mox-subtitles-status{font-size:12px;color:#c0b7cf;}
+.mox-subtitles-status{grid-column:1/-1;min-height:0;margin:0;}
+.mox-subtitle-setting{margin-bottom:12px;font-size:13px;color:#d9d2e5;}
+.mox-subtitle-setting>div{display:flex;justify-content:space-between;align-items:center;border-radius:12px;background:#ffffff0e;margin-top:5px;}
+.mox-subtitle-setting button{width:44px;height:44px;font-size:21px;border-radius:10px;}
+.mox-subtitle-setting button:hover{background:#ffffff1a}.mox-subtitle-setting button:disabled{opacity:.4;}
+.mox-caption-overlay{position:absolute;z-index:15;left:6%;right:6%;text-align:center;color:#fff;pointer-events:none;line-height:1.35;font-weight:600;white-space:pre-line;text-shadow:0 2px 4px #000,0 0 4px #000;}
+.mox-caption-overlay span{background:#000b;border-radius:3px;padding:.1em .4em;box-decoration-break:clone;-webkit-box-decoration-break:clone;}
+@media(max-width:600px){.mox-subtitles-panel{position:fixed;right:8px;left:8px;bottom:80px;width:auto;max-height:65vh;overflow:auto;grid-template-columns:1fr 1fr;gap:12px;padding:12px}.mox-subtitles-panel section:last-of-type{grid-column:1/-1}.mox-subtitles-list{max-height:125px}.mox-subtitle-setting{display:inline-block;width:32%;margin-right:1%;}.mox-subtitle-setting button{width:34px}.mox-subtitles-panel h3{margin-bottom:5px}}
+
+.mox-player .player-settings-panel.mox-subtitles-panel{width:min(720px,calc(100vw - 180px));padding:20px;background:#16121f;}
+@media(max-width:760px){.mox-player .player-settings-panel.mox-subtitles-panel{position:fixed;right:8px;left:8px;bottom:80px;width:auto;max-height:65vh;overflow:auto;padding:12px;}}
+
+.mox-player .mox-quality-panel{max-height:min(65vh,480px);overflow-y:auto;overscroll-behavior:contain;}

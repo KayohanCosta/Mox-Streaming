@@ -1316,19 +1316,58 @@ html.tv-mode .profile-avatar-gallery-categories button:focus {
 .cw-logo{position:absolute;left:14px;bottom:12px;width:auto;height:auto;max-width:58%;max-height:34%;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 2px 10px #000c);pointer-events:none}
 .cw-art.has-logo>.cw-shade{background:linear-gradient(0deg,#000000e6 0%,#00000066 42%,transparent 72%)}
 
-/* 51. Modal "Editar perfil": hierarquia mais clara entre identidade, aparência e preferências */
-.profile-section-label{
-  margin:22px 0 10px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8d81a0;
+/* 51. Modal "Editar perfil": contraste real contra o fundo, sem decoração solta */
+.profile-modal-backdrop{backdrop-filter:blur(8px) saturate(130%);background:#000000cc}
+.profile-modal{
+  width:min(100%,560px);
+  padding:36px 34px 28px;
+  border-radius:16px;
+  border:1px solid #ffffff22;
+  background:#100d16;
+  box-shadow:0 24px 60px -16px #000000d8;
 }
-.profile-modal-identity+.profile-section-label,
-.profile-section-label:first-of-type{margin-top:4px}
-.profile-section-label-divided{
-  padding-top:18px;border-top:1px solid #b9a6e01a;
-}
-/* Cancelar fica discreto (texto), Salvar continua sendo a ação principal, bem destacada */
-.profile-modal-cancel-ghost{
-  background:none!important;color:#b3a9c4;min-height:42px!important;font-weight:600!important;
-}
+.profile-modal h2{font-size:clamp(24px,5vw,30px)}
+.profile-modal-sub{font-size:14.5px}
+.profile-modal-rule{margin:26px 0;border-top-color:#ffffff14}
+.profile-modal-cancel-ghost{background:none!important;color:#a79cba;min-height:42px!important;font-weight:600!important}
 .profile-modal-cancel-ghost:is(:hover):not(:disabled){filter:none!important;color:#fff}
 .profile-modal-actions{gap:6px!important}
-.profile-modal-save{box-shadow:0 10px 26px #ffffff1f}
+
+/* Avatar: destaque único por escala e nitidez, sem glow */
+.profile-modal-identity{gap:18px;align-items:center}
+.profile-modal-identity .profile-avatar{width:84px;height:84px;box-shadow:0 0 0 3px #100d16,0 0 0 4px #ffffff26}
+.profile-modal-identity .profile-initial{font-size:31px}
+.profile-avatar-edit-badge{width:26px;height:26px;box-shadow:0 0 0 3px #100d16}
+
+.profile-name-field label{display:block;font-size:12.5px;color:#9a8fae;margin-bottom:6px}
+.profile-name-field input{
+  width:100%;padding:12px 15px;border-radius:10px;
+  border:1px solid #ffffff26;background:#0a0810;color:#fff;font-size:16px;font-weight:600;
+}
+.profile-name-field input:is(:focus,:focus-visible){border-color:#c9a6ff;box-shadow:0 0 0 3px #8b5cf640;outline:none!important}
+
+.profile-modal .profile-colors{gap:12px;margin-top:14px!important}
+.profile-modal .profile-colors button{width:30px;height:30px;min-width:30px;min-height:30px}
+.profile-modal .profile-colors button[aria-pressed=true]{outline:2px solid #fff;outline-offset:3px}
+
+/* Abas de pacote de avatar: pilula com estado ativo claro */
+.profile-avatar-gallery-groups{gap:4px;padding:4px;background:#0a0810;border-radius:999px;display:inline-flex}
+.profile-avatar-gallery-groups button{border-radius:999px!important;border:0!important;padding:8px 16px!important;font-weight:600;color:#a89cbd}
+.profile-avatar-gallery-groups button[aria-pressed=true]{background:#fff!important;color:#141019!important}
+
+/* Galeria: avatares soltos, sem cartão por trás */
+.profile-avatar-picker{gap:14px}
+html .profile-avatar-gallery .profile-avatar-choice{background:none;border-radius:50%;padding:0}
+html .profile-avatar-gallery .profile-avatar-choice .profile-avatar-small{border-radius:50%}
+html .profile-avatar-gallery .profile-avatar-choice[aria-checked=true]{box-shadow:0 0 0 2px #100d16,0 0 0 4px #fff}
+
+/* Lista de opções: uma linha por item, ícone simples sem crachá */
+.profile-options-card{border-color:#ffffff1f;background:#17141d}
+.profile-options-card .profile-option-row{padding:14px 16px}
+.profile-options-card .profile-option-row>svg:first-child{width:20px;height:20px;color:#c9b8ee}
+.profile-options-card .profile-option-row small{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.profile-kids-switch.is-on i{background:#9d7be0}
+
+.profile-modal-save{box-shadow:0 8px 20px -8px #00000080}
+.profile-modal-save:hover:not(:disabled){filter:brightness(.96)}
+@media(prefers-reduced-motion:reduce){html .profile-avatar-gallery .profile-avatar-choice,.profile-modal .profile-colors button{transition:none}}
