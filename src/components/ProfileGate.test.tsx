@@ -4,7 +4,7 @@ import {MemoryRouter} from 'react-router-dom';
 import ProfileGate from './ProfileGate';
 import {activeProfileId,getProfiles} from '@/lib/profiles';
 function mount(){return render(<MemoryRouter><ProfileGate><h1>Catálogo MOX</h1></ProfileGate></MemoryRouter>);}
-beforeEach(()=>{localStorage.clear();sessionStorage.clear();sessionStorage.setItem('mox.welcome-seen','1');});afterEach(cleanup);
+beforeEach(()=>{localStorage.clear();sessionStorage.clear();sessionStorage.setItem('mox.welcome-seen','1');});afterEach(()=>{document.querySelector<HTMLButtonElement>('.mox-opening')?.click();cleanup();document.getElementById('root')?.remove();});
 it('requires a profile selection before mounting the catalog',()=>{
  mount();expect(screen.queryByText('Catálogo MOX')).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Assistir como Você'}));expect(screen.getByText('Catálogo MOX')).toBeInTheDocument();expect(activeProfileId()).toBe('default');
 });
@@ -34,4 +34,34 @@ it('creates a Kids profile and shows its badge',async()=>{
  fireEvent.click(screen.getByRole('button',{name:'Salvar'}));
  await vi.waitFor(()=>expect(getProfiles()[1]?.kids).toBe(true));
  expect(screen.getByText('Kids')).toBeInTheDocument();
+});
+
+it('plays the opening only on profile selection, and lets the viewer skip before using the catalog',()=>{
+ const root=document.createElement('div');root.id='root';document.body.appendChild(root);
+ render(<MemoryRouter><ProfileGate><h1>Catalog</h1></ProfileGate></MemoryRouter>,{container:root});
+ expect(document.querySelector('.mox-opening')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Editar perfis'}));
+ expect(document.querySelector('.mox-opening')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:/Concluir/}));
+ fireEvent.click(screen.getByRole('button',{name:/Assistir como/}));
+ const opening=screen.getByRole('button',{name:'Pular abertura da MOX'});
+ expect(root).toHaveAttribute('inert');
+ expect(activeProfileId()).toBe('default');
+ fireEvent.click(opening);
+ expect(root).not.toHaveAttribute('inert');
+ expect(screen.queryByRole('button',{name:'Pular abertura da MOX'})).not.toBeInTheDocument();
+ expect(screen.getByText('Catalog')).toBeInTheDocument();
+});
+
+it('returns to the catalog automatically when the opening cannot load',()=>{
+ vi.useFakeTimers();
+ try {
+  const root=document.createElement('div');root.id='root';document.body.appendChild(root);
+  render(<MemoryRouter><ProfileGate><h1>Catalog</h1></ProfileGate></MemoryRouter>,{container:root});
+  fireEvent.click(screen.getByRole('button',{name:/Assistir como/}));
+  expect(root).toHaveAttribute('inert');
+  vi.advanceTimersByTime(1400);
+  expect(root).not.toHaveAttribute('inert');
+  expect(screen.getByText('Catalog')).toBeInTheDocument();
+ } finally {vi.useRealTimers();}
 });

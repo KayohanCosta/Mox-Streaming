@@ -11,6 +11,7 @@ import { accountsEnabled, getRecovery, useAccount } from '@/lib/account';
 import AccountFlow from './AccountFlow';
 import { useProfileCloud } from '@/lib/profile-cloud';
 import ProfileVideoBackground from './ProfileVideoBackground';
+import { startIntro } from '@/lib/start-intro';
 import { activeProfileId, clearPinFailures, createPin, getProfiles, isValidPin, kidsPathAllowed, pinLockSeconds, PROFILE_COLORS, PROFILE_EVENT, registerPinFailure, removeProfile, selectProfile, updateProfiles, verifyPin, type Profile } from '@/lib/profiles';
 
 export function ProfileAvatar({ profile, small = false }: { profile: Profile; small?: boolean }) {
@@ -157,8 +158,10 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   };
   const open = (profile: Profile) => {
     if (managing) { setEditing({ ...profile }); setDeleting(false); return; }
-    try { selectProfile(profile.id); if (location.pathname === '/profiles') navigate('/', { replace: true }); }
-    catch { toast.error('Permita o armazenamento do navegador para selecionar um perfil.'); }
+    try { selectProfile(profile.id); }
+    catch { toast.error('Permita o armazenamento do navegador para selecionar um perfil.'); return; }
+    startIntro();
+    if (location.pathname === '/profiles') navigate('/', { replace: true });
   };
   const save = async (event: React.FormEvent) => {
     event.preventDefault(); if (!editing) return;
@@ -205,7 +208,7 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
     <ProfileVideoBackground />
     <header className="profile-header"><span className="brand-wordmark"><BrandLogo /></span>{active && <button className="profile-back" onClick={() => navigate('/')}><ChevronLeft size={18}/>Voltar ao início</button>}</header>
     <section ref={stageRef} className={`profile-stage${unlocking ? "" : " profile-picker-stage"}`} aria-labelledby={unlocking ? undefined : "profiles-title"}>
-      {unlocking ? <PinPrompt profile={unlocking.profile} onCancel={() => setUnlocking(null)} onUnlock={() => { const { profile, mode } = unlocking; setUnlocking(null); if (mode === 'edit') { setEditing({ ...profile }); setDeleting(false); } else { try { selectProfile(profile.id); if (location.pathname === '/profiles') navigate('/', { replace: true }); } catch { toast.error('Permita o armazenamento do navegador para selecionar um perfil.'); } } }}/> : <>
+      {unlocking ? <PinPrompt profile={unlocking.profile} onCancel={() => setUnlocking(null)} onUnlock={() => { const { profile, mode } = unlocking; setUnlocking(null); if (mode === 'edit') { setEditing({ ...profile }); setDeleting(false); } else { open(profile); } }}/> : <>
         <h1 id="profiles-title">{managing ? 'Gerencie seus perfis' : 'Quem está assistindo?'}</h1>
         <div className="profile-options">{profiles.map(profile => <button key={profile.id} className="profile-option" onClick={() => choose(profile)} aria-label={`${managing ? 'Editar' : 'Assistir como'} ${profile.name}`}>
           <span className="profile-avatar-wrap"><ProfileAvatar profile={profile}/>{managing && <span className="profile-pencil" aria-hidden="true"><Pencil size={20}/></span>}</span><span className="profile-name">{profile.pin && <Lock size={13} className="profile-lock" aria-label="Protegido por PIN"/>}{profile.name}{profile.kids && <em className="profile-kids-pill">Kids</em>}</span>

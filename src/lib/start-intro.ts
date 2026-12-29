@@ -1,17 +1,16 @@
 import logoUrl from '../assets/mox.webp';
 import { createIntroScene, INTRO_DURATION } from './intro-scene';
 import { isTVMode, remoteKey } from './tv-navigation';
+import '../opening.css';
 
-const seenKey = 'mox.opening.seen';
 const fadeDuration = 540;
 
-/** Runs alongside React startup, never on an internal route change or deep link. */
-export function startIntro(root: HTMLElement) {
-  if (!['/', '/profiles'].includes(location.pathname) || location.hash) return;
-  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (motion.matches || document.hidden || isTVMode()) return;
-  const replay = new URLSearchParams(location.search).get('intro') === '1';
-  try { if (!replay && sessionStorage.getItem(seenKey)) return; } catch { /* Storage is optional. */ }
+/** Shows the existing MOX opening on an explicit, successful profile selection. */
+export function startIntro(root = document.getElementById('root')) {
+  if (!root || document.querySelector('.mox-opening')) return;
+  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  if (motion?.matches || document.hidden) return;
+  const tv = isTVMode();
 
   const overlay = document.createElement('button');
   overlay.type = 'button';
@@ -44,7 +43,7 @@ export function startIntro(root: HTMLElement) {
     window.removeEventListener('resize', resize);
     window.removeEventListener('pagehide', finish);
     document.removeEventListener('visibilitychange', finish);
-    motion.removeEventListener?.('change', finish);
+    motion?.removeEventListener?.('change', finish);
     document.documentElement.classList.remove('mox-opening-active');
     root.removeAttribute('inert');
     overlay.remove();
@@ -54,28 +53,30 @@ export function startIntro(root: HTMLElement) {
   document.documentElement.classList.add('mox-opening-active');
   root.setAttribute('inert', '');
   document.body.appendChild(overlay);
+  try { overlay.focus({ preventScroll: true }); } catch { overlay.focus(); }
   overlay.onclick = finish;
   overlay.addEventListener('wheel', finish, { passive: true });
   window.addEventListener('keydown', skip, true);
   window.addEventListener('resize', resize);
   window.addEventListener('pagehide', finish);
   document.addEventListener('visibilitychange', finish);
-  motion.addEventListener?.('change', finish);
+  motion?.addEventListener?.('change', finish);
   // A stalled download or unsupported canvas must never hold up the app.
   deadline = window.setTimeout(finish, 1400);
   image.onerror = finish;
   image.onload = () => {
-    scene = createIntroScene(canvas, image);
+    try { scene = createIntroScene(canvas, image, tv); } catch { return finish(); }
     if (!scene) return finish();
     clearTimeout(deadline);
     deadline = window.setTimeout(finish, INTRO_DURATION + 300);
-    try { sessionStorage.setItem(seenKey, '1'); } catch { /* Continue without persistence. */ }
     const start = performance.now();
+    let lastDraw = -Infinity;
     const tick = (time: number) => {
       if (!scene) return;
       const elapsed = Math.max(0, time - start);
       if (elapsed >= INTRO_DURATION) return finish();
-      scene.draw(elapsed);
+      // Cap rendering work on television browsers while preserving the same duration.
+      if (!tv || time - lastDraw >= 31) { try { scene.draw(elapsed); } catch { return finish(); } lastDraw = time; }
       const remaining = (INTRO_DURATION - elapsed) / fadeDuration;
       if (remaining < 1) overlay.style.opacity = String(remaining ** 2 * (3 - 2 * remaining));
       frame = requestAnimationFrame(tick);

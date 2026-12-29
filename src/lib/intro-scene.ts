@@ -10,7 +10,7 @@ const smooth = (a: number, b: number, t: number) => {
 
 export const INTRO_DURATION = 3650;
 
-export function createIntroScene(canvas: HTMLCanvasElement, image: HTMLImageElement) {
+export function createIntroScene(canvas: HTMLCanvasElement, image: HTMLImageElement, tv = false) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const letters = document.createElement('canvas');
   letters.width = 664;
@@ -48,7 +48,7 @@ export function createIntroScene(canvas: HTMLCanvasElement, image: HTMLImageElem
 
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2, 1920 / (w || 1), 1440 / (h || 1));
+    const ratio = Math.min(window.devicePixelRatio || 1, 2, (tv ? 1280 : 1920) / (w || 1), (tv ? 720 : 1440) / (h || 1));
     canvas.width = Math.max(1, Math.round(w * ratio));
     canvas.height = Math.max(1, Math.round(h * ratio));
   }
