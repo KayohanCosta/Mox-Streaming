@@ -12,7 +12,7 @@
 - Troca de destaque por gesto e indicador de posição nos carrosséis do celular.
 - Navegação por controle remoto, PWA instalável e página offline.
 - Integração contínua com lint, tipos, testes e build.
-- Documentação de arquitetura, guia do Supabase e licença MIT.
+- Documentação no padrão MOX, com galeria, arquitetura, política de segurança e licença MIT.
 
 ### Alterado
 

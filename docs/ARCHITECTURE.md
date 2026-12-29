@@ -1,4 +1,23 @@
-# Arquitetura
+# Arquitetura técnica — MOX. Streaming
+
+## Contexto
+
+O site é uma aplicação React servida pela Vercel. Metadados vêm do TMDB direto para o navegador; contas, assinaturas e vídeo passam pelo Supabase.
+
+## Responsabilidades
+
+| Módulo | Responsabilidade |
+| --- | --- |
+| `src/pages` | Rotas e composição das telas |
+| `src/components` | Interface, player, painel de episódios e foco para TV |
+| `src/hooks` | Catálogo, episódios, progresso, lista e trailer |
+| `src/lib` | Regras de negócio, TMDB, contas, perfis e sincronização |
+| `supabase/functions/mox-play` | Autorização e entrega do vídeo |
+| `supabase/functions/mox-payments` | Pedidos, checkout e confirmação de pagamento |
+| `supabase/schemas` | Tabelas, políticas de acesso e gatilhos |
+| `build` | Service worker com a lista de arquivos do build |
+
+## Visão geral
 
 ```mermaid
 flowchart LR
