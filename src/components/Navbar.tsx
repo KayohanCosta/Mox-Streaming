@@ -7,6 +7,8 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Search, Menu, Bookmark } from "lucide-react";
 import { useKidsCollections } from "@/hooks/useKidsCollections";
 import { genresFor } from "@/lib/catalog-browser";
+import { STREAMING_PLATFORMS, platformPath, platformLogo } from "@/lib/streaming-platforms";
+import './StreamingPlatformNav.css';
 
 const allNavItems: NavigationItem[] = [
   { label: "Início", path: "/" },
@@ -45,7 +47,10 @@ export default function Navbar() {
     const item = genres.find(g => g.key === key);
     return item ? [{label:item.label,path:"/search?genre="+item.key}] : [];
   });
-  const currentSection = navItems.find(item => item.path === activePath)?.label;
+  const platformItems: NavigationItem[] = kids ? [] : STREAMING_PLATFORMS.map(platform => ({
+    label: platform.label, path: platformPath(platform), logo: platformLogo(platform),
+  }));
+  const currentSection = [...navItems, ...platformItems].find(item => item.path === activePath)?.label;
   return <>
     <header className="mox-navbar mox-compact-navbar fixed top-0 left-0 right-0 z-50 is-solid">
       <div className="nav-inner mox-header-inner">
@@ -63,7 +68,7 @@ export default function Navbar() {
         </nav>
       </div>
     </header>
-    <NavigationDrawer open={drawerOpen} onClose={closeDrawer} items={navItems} genreItems={genreItems}
+    <NavigationDrawer open={drawerOpen} onClose={closeDrawer} items={navItems} platformItems={platformItems} genreItems={genreItems}
       pathname={currentUrl} activePath={activePath} trigger={menuButton}/>
   </>;
 }

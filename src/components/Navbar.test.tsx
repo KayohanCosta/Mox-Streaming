@@ -80,3 +80,15 @@ it('opens the dedicated search route and exposes the list shortcut', () => {
   expect(screen.getByTestId('route')).toHaveTextContent('/search');
   expect(screen.getByRole('button',{name:'Abrir busca'})).toHaveAttribute('aria-current','page');
 });
+
+it('opens the selected streaming catalog from the same navigation drawer', () => {
+  const opener = setup();
+  fireEvent.click(opener);
+  const drawer = within(screen.getByRole('dialog'));
+  for (const [label,slug] of [['Netflix','netflix'],['Prime Video','primevideo'],['Apple TV+','appletv'],['Disney+','disneyplus'],['HBO Max','hbomax'],['Globoplay','globoplay'],['Claro TV+','clarotv']]) {
+    expect(drawer.getByRole('link',{name:label})).toHaveAttribute('href','/category/'+slug);
+  }
+  fireEvent.click(drawer.getByRole('link',{name:'Netflix'}));
+  expect(screen.getByTestId('route')).toHaveTextContent('/category/netflix');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});

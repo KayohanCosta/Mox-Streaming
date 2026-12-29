@@ -1,0 +1,5 @@
+.platform-library {padding-inline:var(--home-gutter);padding-bottom:56px;min-height:75vh;}
+.platform-library-header{border-bottom:1px solid #ffffff13;padding-bottom:22px;margin-bottom:12px;}
+.platform-tabs{margin-bottom:28px;}
+.platform-grid + .platform-grid{margin-top:40px;}
+.platform-empty{padding:28px 0;color:#b9b0c6;font-size:15px;}

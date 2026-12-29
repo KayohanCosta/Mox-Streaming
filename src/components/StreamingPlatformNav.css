@@ -1,0 +1,9 @@
+html .nav-drawer-layer .nav-drawer-platform{gap:12px;}
+.nav-platform-logo{display:block;width:auto;height:25px;max-width:138px;flex:none;object-fit:contain;object-position:left center;filter:brightness(0) invert(1);opacity:.68;}
+.nav-drawer-platform:hover .nav-platform-logo,.nav-drawer-platform:focus-visible .nav-platform-logo{opacity:1;}
+.tv-mode .nav-platform-logo{height:30px;max-width:160px;}
+.nav-platform-wordmark{display:inline-flex;flex:none;}
+@supports (mask-image:url('')) or (-webkit-mask-image:url('')) {
+  .nav-platform-wordmark{background-color:currentColor;mask-size:contain;mask-position:left center;mask-repeat:no-repeat;-webkit-mask-size:contain;-webkit-mask-position:left center;-webkit-mask-repeat:no-repeat;}
+  .nav-platform-wordmark .nav-platform-logo{opacity:0!important;}
+}

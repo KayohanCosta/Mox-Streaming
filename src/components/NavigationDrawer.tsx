@@ -3,11 +3,16 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { X } from "lucide-react";
 
-export type NavigationItem = { label: string; path: string };
+export type NavigationItem = { label: string; path: string; logo?: string };
+function PlatformWordmark({label, logo}: {label:string;logo?:string}) {
+  const [failed, setFailed] = useState(false);
+  return logo && !failed ? <span className="nav-platform-wordmark" style={{maskImage: `url(${logo})`, WebkitMaskImage: `url(${logo})`}}><img className="nav-platform-logo" src={logo} alt={label} decoding="async" onError={() => setFailed(true)}/></span> : <span>{label}</span>;
+}
 type Props = {
   open: boolean;
   onClose: () => void;
   items: NavigationItem[];
+  platformItems?: NavigationItem[];
   genreItems?: NavigationItem[];
   pathname: string;
   activePath: string;
@@ -16,7 +21,7 @@ type Props = {
 
 import { isRemoteBack, remoteKey } from "@/lib/tv-navigation";
 
-export default function NavigationDrawer({ open, onClose, items, genreItems = [], pathname, activePath, trigger }: Props) {
+export default function NavigationDrawer({ open, onClose, items, platformItems = [], genreItems = [], pathname, activePath, trigger }: Props) {
   const [present, setPresent] = useState(open);
   const panel = useRef<HTMLElement>(null);
   const closeRef = useRef(onClose);
@@ -108,6 +113,15 @@ export default function NavigationDrawer({ open, onClose, items, genreItems = []
             onClick={event => { if (pathname === path) { event.preventDefault(); closeRef.current(); } }}>
             <span>{label}</span>
           </Link>)}
+          {platformItems.length > 0 && <>
+            <h3 className="nav-drawer-group-title">Streamings</h3>
+            {platformItems.map(({label,path,logo}) => <Link key={path} to={path} replace tabIndex={open ? 0 : -1}
+              className={`nav-drawer-link nav-drawer-platform${activePath === path ? " is-active" : ""}`} aria-label={label}
+              aria-current={pathname === path ? "page" : activePath === path ? "location" : undefined}
+              onClick={event => { if (pathname === path) { event.preventDefault(); closeRef.current(); } }}>
+              <PlatformWordmark label={label} logo={logo}/>
+            </Link>)}
+          </>}
           {genreItems.length > 0 && <>
             <h3 className="nav-drawer-group-title">Gêneros</h3>
             {genreItems.map(({label,path}) => <Link key={path} to={path} replace tabIndex={open ? 0 : -1}

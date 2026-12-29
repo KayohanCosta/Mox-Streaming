@@ -234,6 +234,11 @@ export async function fetchTop10Brasil(limit = 10): Promise<MediaItem[]> {
     }));
 }
 
+export async function fetchWatchProviders(type: "movie" | "tv"): Promise<Provider[]> {
+  const data = await tmdbFetch<{ results: Provider[] }>(`watch/providers/${type}?watch_region=BR`);
+  return data.results;
+}
+
 export async function fetchCategory(
   endpoint: string,
   page = 1
