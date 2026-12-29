@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
@@ -10,7 +10,7 @@ import ContentRow from '@/components/ContentRow';
 import useNearViewport from '@/hooks/useNearViewport';
 import CatalogNotice from '@/components/CatalogNotice';
 import { SkeletonCards } from '@/components/CatalogSkeleton';
-import { fetchPlatformCatalog, platformLogo, type StreamingPlatform, type StreamingType, type StreamingSort } from '@/lib/streaming-platforms';
+import { fetchPlatformCatalog, type StreamingPlatform, type StreamingType, type StreamingSort } from '@/lib/streaming-platforms';
 import { focusWithoutScroll, revealRemoteControl } from '@/lib/tv-navigation';
 import { setPageMetadata } from '@/lib/page-metadata';
 import './CatalogBrowser.css';
@@ -78,7 +78,7 @@ function PlatformShelf({ platform, type, sort, title }: { platform: StreamingPla
   </div>;
 }
 
-function PlatformHome({platform, selected}: {platform: StreamingPlatform; selected: 'todos' | 'filmes' | 'series'}) {
+function PlatformHome({platform, selected, filters}: {platform: StreamingPlatform; selected: 'todos' | 'filmes' | 'series'; filters: ReactNode}) {
   const showMovies = selected !== 'series', showSeries = selected !== 'filmes';
   const movies = usePlatformShelf(platform, 'movie', 'popular', showMovies);
   const series = usePlatformShelf(platform, 'tv', 'popular', showSeries);
@@ -89,10 +89,11 @@ function PlatformHome({platform, selected}: {platform: StreamingPlatform; select
   const unavailable = (!showMovies || movies.data?.unavailable) && (!showSeries || series.data?.unavailable);
   const related = (showMovies && movies.data?.related) || (showSeries && series.data?.related);
   return <div className="platform-home-content">
+    {!unavailable && (loading || highlights.length > 0) && <HeroBanner key={selected} items={highlights} isLoading={loading && !highlights.length}/>}
+    {filters}
     {related && <p className="platform-availability-note">A base identifica Claro Video, não a oferta completa da Claro TV+.</p>}
     {(showMovies && movies.isError || showSeries && series.isError) && <div className="platform-availability-note"><CatalogNotice onRetry={() => { if(showMovies) void movies.refetch(); if(showSeries) void series.refetch(); }}>Alguns títulos não carregaram.</CatalogNotice></div>}
     {unavailable ? <p className="platform-availability-note">O catálogo deste serviço não está identificado na base brasileira para esta seleção.</p> : <>
-      {(loading || highlights.length > 0) && <HeroBanner items={highlights} isLoading={loading && !highlights.length}/>}
       <div className="platform-shelves">
         {showMovies && <ContentRow title={`Top filmes ${platform.label}`} items={movieItems.filter(item => item.poster_path).slice(0,10)} mediaType="filme" isLoading={movies.isPending} browseHref="?tipo=filmes&view=grid&sort=popular"/>}
         {showSeries && <ContentRow title={`Séries em alta ${platform.label}`} items={seriesItems.filter(item => item.poster_path).slice(0,12)} mediaType="serie" isLoading={series.isPending} showSeasons browseHref="?tipo=series&view=grid&sort=popular"/>}
@@ -113,23 +114,21 @@ export default function StreamingPlatformPage({platform}: {platform: StreamingPl
   const requestedSort = params.get('sort');
   const sort = requestedSort === 'rating' || requestedSort === 'recent' ? requestedSort : 'popular';
   useEffect(() => { setPageMetadata(platform.label, '/category/' + platform.slug); }, [platform]);
-  return <div className="premium-home min-h-screen bg-background platform-page">
-    <Navbar/>
-    <main className="catalog-library platform-library">
-      <header className="catalog-library-header platform-library-header"><div>
-        <h1><img className="platform-page-logo" src={platformLogo(platform)} alt={platform.label}/></h1>
-        <p>Catálogo disponível no Brasil, segundo o TMDB e JustWatch.</p>
-      </div></header>
-      <div className="category-genre-track platform-tabs" role="group" aria-label="Tipo de conteúdo">
+  const filters = <div className="category-genre-track platform-tabs" role="group" aria-label="Tipo de conteúdo">
         {[['todos','Todos'],['filmes','Filmes'],['series','Séries']].map(([value,label]) => <button key={value} type="button" data-tv-initial-focus={value==='todos'?'':undefined} aria-pressed={selected===value && !grid} onClick={() => {
           setParams(value==='todos' ? {} : {tipo:value});
         }}>{label}</button>)}
-      </div>
+      </div>;
+  return <div className="premium-home min-h-screen bg-background platform-page">
+    <Navbar/>
+    <div className="home-top-space" aria-hidden="true" />
+    <main className="catalog-library platform-library" aria-label={platform.label}>
       {grid ? <>
+        {filters}
         <button className="platform-back-shelves" type="button" onClick={() => setParams(selected === 'todos' ? {} : {tipo:selected})}>Voltar às coleções</button>
         {selected !== 'series' && <PlatformGrid key={platform.slug+'movie'+sort} platform={platform} type="movie" sort={sort}/>}
         {selected !== 'filmes' && <PlatformGrid key={platform.slug+'tv'+sort} platform={platform} type="tv" sort={sort}/>}
-      </> : <PlatformHome key={platform.slug+selected} platform={platform} selected={selected}/>}
+      </> : <PlatformHome key={platform.slug} platform={platform} selected={selected} filters={filters}/>}
     </main>
     <SiteFooter/>
   </div>;
