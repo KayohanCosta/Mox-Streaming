@@ -1,4 +1,5 @@
-import { profileStorageKey, PROFILE_EVENT } from "@/lib/profiles";
+import { queueCloud } from "@/lib/account-storage";
+import { profileStorageKey, PROFILE_EVENT, activeProfileId } from "@/lib/profiles";
 import { useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { getTitle, getYear, type MediaItem } from '@/lib/tmdb';
@@ -9,10 +10,10 @@ function read(){const key=profileStorageKey(KEY);if(cacheKey!==key){cacheKey=key
 function notify(){for(const fn of listeners)fn();}
 function storage(event:StorageEvent){if(event.key===profileStorageKey(KEY)||event.key===null){cache=load();notify();}}
 function profileChanged(){cache=undefined;cacheKey='';notify();}
-function subscribe(fn:()=>void){listeners.add(fn);if(listeners.size===1){const fresh=load();if(JSON.stringify(cache)!==JSON.stringify(fresh))cache=fresh;window.addEventListener('storage',storage);window.addEventListener(PROFILE_EVENT,profileChanged);}return()=>{listeners.delete(fn);if(!listeners.size)window.removeEventListener('storage',storage);window.removeEventListener(PROFILE_EVENT,profileChanged);};}
+function subscribe(fn:()=>void){listeners.add(fn);if(listeners.size===1){const fresh=load();if(JSON.stringify(cache)!==JSON.stringify(fresh))cache=fresh;window.addEventListener('storage',storage);window.addEventListener(PROFILE_EVENT,profileChanged);}return()=>{listeners.delete(fn);if(!listeners.size){window.removeEventListener('storage',storage);window.removeEventListener(PROFILE_EVENT,profileChanged);}};}
 const empty:SavedTitle[]=[];
 export function useSavedTitles(){return useSyncExternalStore(subscribe,read,()=>empty);}
-function write(items:SavedTitle[]){try{localStorage.setItem(profileStorageKey(KEY),JSON.stringify(items));cache=items;notify();return true;}catch{toast.error('Não foi possível salvar neste navegador. Verifique o espaço e as permissões.');return false;}}
+function write(items:SavedTitle[]){try{const previous=read();const profile=activeProfileId()||"default";localStorage.setItem(profileStorageKey(KEY),JSON.stringify(items));cache=items;for(const item of items)if(!previous.some(old=>old.id===item.id&&old.type===item.type))queueCloud({kind:"favorite",profile,key:item.type+":"+item.id,value:{...item}});for(const old of previous)if(!items.some(item=>item.id===old.id&&item.type===old.type))queueCloud({kind:"favorite",profile,key:old.type+":"+old.id,value:null});notify();return true;}catch{toast.error('Não foi possível salvar neste navegador. Verifique o espaço e as permissões.');return false;}}
 export function toggleSavedTitle(item:MediaItem,type:'movie'|'tv'){
  const originKey=profileStorageKey(KEY);const current=read();const old=current.find(x=>x.id===item.id&&x.type===type);
  if(old){if(write(current.filter(x=>x!==old)))toast('Título removido da sua lista',{action:{label:'Desfazer',onClick:()=>{if(profileStorageKey(KEY)!==originKey)return;if(!read().some(x=>x.id===old.id&&x.type===old.type))write([old,...read()]);}}});return;}

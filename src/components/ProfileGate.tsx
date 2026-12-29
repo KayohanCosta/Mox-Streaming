@@ -8,6 +8,7 @@ import { COLLECTION_AVATARS, collectionAvatar, type AvatarGroup } from './avatar
 import WelcomeLanding, { markWelcomeSeen, welcomeSeen } from './WelcomeLanding';
 import { accountsEnabled, getRecovery, useAccount } from '@/lib/account';
 import AccountFlow from './AccountFlow';
+import { useProfileCloud } from '@/lib/profile-cloud';
 import ProfileVideoBackground from './ProfileVideoBackground';
 import { activeProfileId, clearPinFailures, createPin, getProfiles, isValidPin, kidsPathAllowed, pinLockSeconds, PROFILE_COLORS, PROFILE_EVENT, registerPinFailure, removeProfile, selectProfile, updateProfiles, verifyPin, type Profile } from '@/lib/profiles';
 
@@ -105,7 +106,7 @@ function PinPrompt({ profile, onCancel, onUnlock }: { profile: Profile; onCancel
 }
 export default function ProfileGate({ children }: { children: ReactNode }) {
   const location = useLocation(); const navigate = useNavigate();
-  const [profiles, setProfiles] = useState(getProfiles);
+  const [profiles, setProfiles] = useState(() => getProfiles());
   const [active, setActive] = useState(activeProfileId);
   const [managing, setManaging] = useState(false);
   const [editing, setEditing] = useState<Profile | null>(null);
@@ -127,6 +128,8 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   const [deleting, setDeleting] = useState(false);
   const [welcomed, setWelcomed] = useState(welcomeSeen);
   const account = useAccount();
+  const cloud = useProfileCloud(account.loading ? null : account.session?.user.id ?? null, accountsEnabled);
+  useEffect(() => { if (cloud.error && cloud.ready) toast.warning("Sincronização pendente. Seus dados serão enviados quando a conexão voltar."); }, [cloud.error, cloud.ready]);
   const [recovering, setRecovering] = useState(() => accountsEnabled && !!getRecovery());
   useEffect(() => {
     const refresh = () => { setProfiles(getProfiles()); setActive(activeProfileId()); };
@@ -141,7 +144,8 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
   if (recovering) return <AccountFlow initial="reset" onBack={() => setRecovering(false)} />;
   // Com contas ativas, só entra quem está logado e com assinatura válida (páginas legais seguem públicas).
   if (accountsEnabled && account.loading) return <main className="entry entry-loading" aria-busy="true"><span className="entry-spinner" role="status" aria-label="Carregando" /></main>;
-  if (accountsEnabled && !account.entitled && !/^\/(termos|privacidade|contato)\/?$/.test(location.pathname)) return <WelcomeLanding onEnter={() => undefined} returning={new URLSearchParams(location.search).get('pagamento') === 'retorno'} />;
+  if (accountsEnabled && (!account.session || !account.entitled) && !/^\/(termos|privacidade|contato)\/?$/.test(location.pathname)) return <WelcomeLanding onEnter={() => undefined} returning={new URLSearchParams(location.search).get('pagamento') === 'retorno'} />;
+  if (accountsEnabled && account.entitled && !cloud.ready) return <main className="entry entry-loading" aria-busy={!cloud.error}>{cloud.error ? <div role="alert"><p>Não foi possível sincronizar seus perfis.</p><button className="profile-primary" onClick={() => window.dispatchEvent(new Event("online"))}>Tentar novamente</button></div> : <span className="entry-spinner" role="status" aria-label="Sincronizando perfis" />}</main>;
   // Com contas ativas, quem chegou até aqui já está logado e assinante: segue direto para a escolha de perfil.
   if (choosing && !active && !welcomed && !accountsEnabled && location.pathname === '/') return <WelcomeLanding onEnter={() => { markWelcomeSeen(); setWelcomed(true); }} />;
   if (kidsBlocked) return null;
@@ -171,6 +175,7 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
       <button type="button" className="profile-modal-close" aria-label="Fechar" onClick={() => setEditing(null)}><X size={26}/></button>
       <h2 id="profile-modal-title">{profiles.some(p => p.id === editing.id) ? 'Editar perfil' : 'Adicionar um perfil'}</h2>
       <p className="profile-modal-sub">{profiles.some(p => p.id === editing.id) ? 'Atualize o nome, a cor e a proteção deste perfil.' : 'Crie um perfil no MOX para outra pessoa.'}</p>
+      <p className="profile-section-label">Identidade</p>
       <div className="profile-modal-identity">
         <button type="button" className="profile-avatar-edit" aria-expanded={avatarOpen} aria-controls="profile-avatar-picker" aria-label="Escolher avatar" onClick={() => setAvatarOpen(!avatarOpen)}><ProfileAvatar profile={editing}/><span className="profile-avatar-edit-badge" aria-hidden="true"><Pencil size={12}/></span></button>
         <div className="profile-modal-fields">
@@ -179,7 +184,7 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
         </div>
       </div>
       {avatarOpen && <AvatarGallery profile={editing} onChange={avatar => setEditing({ ...editing, avatar })}/>}
-      <hr className="profile-modal-rule"/>
+      <p className="profile-section-label profile-section-label-divided">Preferências</p>
         <div className="profile-options-card">
           <button type="button" role="switch" aria-checked={!!editing.kids} className={`profile-option-row profile-kids-switch${editing.kids ? ' is-on' : ''}`} onClick={() => setEditing({ ...editing, kids: !editing.kids })}>
             <Baby size={20} aria-hidden="true"/><span><strong>Perfil Kids</strong><small>Só filmes, séries e animes infantis (livre ou 10 anos). Sem novelas, TV ao vivo e acervo.</small></span><i aria-hidden="true"/>
@@ -192,8 +197,8 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
             {editing.pin && !pinRemove && <button type="button" className="profile-pin-remove" onClick={() => { setPinRemove(true); setPinDraft(''); }}>Remover PIN</button>}
           </div>}
         </div>
-      <div className="profile-modal-actions"><button className="profile-modal-save" type="submit" disabled={!editing.name.trim()}>Salvar</button><button type="button" className="profile-modal-cancel" data-tv-back onClick={() => setEditing(null)}>Cancelar</button></div>
-        {profiles.length > 1 && profiles.some(p => p.id === editing.id) && (deleting ? <div className="profile-delete-confirm"><p>Excluir este perfil e seu histórico neste navegador?</p><button type="button" className="profile-danger" onClick={() => { try { removeProfile(editing.id); setEditing(null); } catch { toast.error('Não foi possível excluir o perfil.'); } }}>Sim, excluir perfil</button><button type="button" className="profile-secondary" onClick={() => setDeleting(false)}>Manter perfil</button></div> : <button type="button" className="profile-delete" onClick={() => setDeleting(true)}><Trash2 size={15}/>Excluir perfil</button>)}
+      <div className="profile-modal-actions"><button className="profile-modal-save" type="submit" disabled={!editing.name.trim()}>Salvar</button><button type="button" className="profile-modal-cancel profile-modal-cancel-ghost" data-tv-back onClick={() => setEditing(null)}>Cancelar</button></div>
+        {profiles.length > 1 && profiles.some(p => p.id === editing.id) && (deleting ? <div className="profile-delete-confirm"><p>{accountsEnabled ? "Excluir este perfil e seu histórico da conta?" : "Excluir este perfil e seu histórico neste navegador?"}</p><button type="button" className="profile-danger" onClick={() => { try { removeProfile(editing.id); setEditing(null); } catch { toast.error('Não foi possível excluir o perfil.'); } }}>Sim, excluir perfil</button><button type="button" className="profile-secondary" onClick={() => setDeleting(false)}>Manter perfil</button></div> : <button type="button" className="profile-delete" onClick={() => setDeleting(true)}><Trash2 size={15}/>Excluir perfil</button>)}
     </form>
   </div>;
   return <main className={`profile-screen profile-with-video${managing ? " profile-managing" : ""}`}>

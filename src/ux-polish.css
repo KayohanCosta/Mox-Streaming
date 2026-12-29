@@ -1315,3 +1315,20 @@ html.tv-mode .profile-avatar-gallery-categories button:focus {
 /* Continue watching title artwork */
 .cw-logo{position:absolute;left:14px;bottom:12px;width:auto;height:auto;max-width:58%;max-height:34%;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 2px 10px #000c);pointer-events:none}
 .cw-art.has-logo>.cw-shade{background:linear-gradient(0deg,#000000e6 0%,#00000066 42%,transparent 72%)}
+
+/* 51. Modal "Editar perfil": hierarquia mais clara entre identidade, aparência e preferências */
+.profile-section-label{
+  margin:22px 0 10px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8d81a0;
+}
+.profile-modal-identity+.profile-section-label,
+.profile-section-label:first-of-type{margin-top:4px}
+.profile-section-label-divided{
+  padding-top:18px;border-top:1px solid #b9a6e01a;
+}
+/* Cancelar fica discreto (texto), Salvar continua sendo a ação principal, bem destacada */
+.profile-modal-cancel-ghost{
+  background:none!important;color:#b3a9c4;min-height:42px!important;font-weight:600!important;
+}
+.profile-modal-cancel-ghost:is(:hover):not(:disabled){filter:none!important;color:#fff}
+.profile-modal-actions{gap:6px!important}
+.profile-modal-save{box-shadow:0 10px 26px #ffffff1f}
