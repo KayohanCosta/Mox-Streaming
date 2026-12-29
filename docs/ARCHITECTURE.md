@@ -23,6 +23,14 @@ flowchart LR
 
 `src/lib/demo-titles.ts` define os vídeos licenciados. Em qualquer título, "Assistir" abre um deles como demonstração. O perfil infantil recebe só o de classificação livre.
 
+## Séries e episódios
+
+O endereço `/demo/<vídeo>?serie=<id>&t=<temporada>&e=<episódio>` guarda o contexto da série. O vídeo é um dos curtas licenciados, que se alternam por episódio; nome, lista e progresso são os da série.
+
+`useEpisodeGuide.ts` carrega as temporadas, filtra os episódios já lançados e calcula o próximo, inclusive na virada de temporada. Nos 15 segundos finais o player oferece o próximo episódio e avança sozinho, a menos que a pessoa escolha ver os créditos. O progresso é salvo por episódio, só neste navegador.
+
+`EpisodePanel.tsx` mostra a lista e a escolha de temporada. Os menus de qualidade e áudio exibem apenas as opções que o vídeo tem.
+
 ## Dados do usuário
 
 O navegador é a primeira camada: perfis, lista e progresso são gravados localmente e entram em uma fila de sincronização. Com uma conta ativa, `profile-cloud.ts` envia a fila ao Supabase. As políticas de RLS restringem cada linha ao dono, e um trigger limita a conta a cinco perfis.
